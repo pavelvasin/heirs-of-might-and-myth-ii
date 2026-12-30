@@ -1,0 +1,13 @@
+private/
+*.h2pack
+*.zip
+*.app/
+*.exe
+.DS_Store
+__pycache__/
+engine/fheroes2.*
+engine/files/lang/*.mo
+engine/src/dist/fheroes2/*
+!engine/src/dist/fheroes2/Makefile
+engine/src/dist/*.o
+engine/src/dist/*.d

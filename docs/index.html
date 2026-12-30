@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Heirs of Might &amp; Myth II · Retina Edition</title>
+<link rel="icon" href="art/icon.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="realms.css"><link rel="stylesheet" href="bestiary.css">
+<link rel="stylesheet" href="retina.css"><link rel="stylesheet" href="heirs.css"></head><body>
+<div id="land"></div>
+<canvas id="air" aria-hidden="true"></canvas>
+<main id="title">
+<div id="edging"></div>
+<section id="book">
+<div class="crown"><svg viewBox="0 0 164 68" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 44Q22 43 31 53T69 50M158 44Q142 43 133 53T95 50M42 41L55 53M122 41L109 53M54 22L68 34L82 11L96 34L110 22L100 49L64 49ZM65 54L99 54M82 21L75 38L82 45L89 38Z"/><path d="M82 0L85 6L82 12L79 6ZM50 15L57 18L54 23ZM114 15L107 18L110 23Z" fill="currentColor"/></svg></div>
+<h1>Heirs <span>of Might &amp; Myth</span><strong>II</strong></h1>
+<div class="gold"><i></i>Retina Edition<i></i></div>
+<nav>
+<button id="play" disabled>Войти в игру</button>
+<button id="maps">Атлас карт</button>
+<button id="gallery">Шесть замков</button>
+<button id="beasts">Бестиарий</button>
+<button id="incantations">Гримуар</button>
+<button id="settings">Настройки</button>
+</nav>
+<div id="progress"><div id="rail"><b></b></div><small id="status">Открываем летопись…</small></div>
+</section>
+<div id="legend"><small>Энрот</small><span>Войны за наследство &nbsp; ✦ &nbsp; Цена верности</span></div>
+</main>
+<div id="stage" hidden><button id="more" aria-label="Menu" title="Menu"></button><dialog id="pausemenu"></dialog>
+<div id="table"><canvas id="canvas" tabindex="0" width="960" height="600" aria-label="Heirs II"></canvas><canvas id="cities"></canvas><canvas id="glass"></canvas><canvas id="magic"></canvas></div>
+<aside id="left"><button data-act="home" title="Вернуться в меню" aria-label="Вернуться в меню">Ⅱ</button><span id="place"></span>
+<div id="unit" hidden><canvas width="352" height="392"></canvas><strong></strong><small></small></div>
+<button data-act="guide" title="Клавиши и подсказки">?</button></aside>
+<aside id="right">
+<button data-act="display" title="Переключить графику">HD</button>
+<button data-act="town" title="Панорамы замков">♜</button>
+<button data-act="beast" title="Бестиарий">♞</button>
+<button data-act="expand" title="На весь экран">⛶</button>
+</aside>
+</div>
+<div id="corner"><button id="language">Русский</button><button id="sound" aria-label="Музыка" title="Музыка меню">♫</button><button id="full" title="На весь экран" aria-label="На весь экран">⛶</button></div>
+<dialog id="scroll"><button class="cross" aria-label="Закрыть">×</button><article></article></dialog>
+<div id="toast" role="status"></div>
+<script src="language.js"></script><script src="Data/maps.js"></script><script src="atlas.js"></script>
+<script src="sound.js"></script><script src="realms.js"></script>
+<script src="units.js"></script><script src="Data/sprites.js"></script><script src="actors/actors.js"></script><script src="bestiary.js"></script>
+<section id="chancery" hidden></section>
+<script src="sorcery.js"></script><script src="grimoire.js"></script><script src="game.js"></script><script src="chancery.js"></script><script src="actors-bridge.js"></script><script src="spells-bridge.js"></script><script src="castle-bridge.js"></script><script src="map-bridge.js"></script><script src="Data/list.js"></script><script src="Data/data.js"></script><script src="Data/wasm.js"></script><script src="Data/core.js"></script></body></html>

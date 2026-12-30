@@ -1,0 +1,35 @@
+#stage #table{position:fixed;inset:0;margin:auto;width:min(100vw,160vh);height:min(100vh,62.5vw);aspect-ratio:8/5}
+#stage{background:#071526 url(art/dusk.webp) center/cover}
+#table #canvas{opacity:1;z-index:1;display:block;image-rendering:auto}
+#table #cities,#table #glass,#table #magic{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#table #glass{z-index:3}#table #magic{z-index:4}
+#stage #more{z-index:6;top:0;right:0;font-size:15px;opacity:.85}
+#chancery:not([hidden]){display:grid;position:fixed;inset:0;z-index:7;align-content:center;padding:5vh 7vw;color:#fceac7;background:linear-gradient(90deg,#040b19f5,#081728ad 33%,#0410240c 79%),url(art/dusk.webp) center/cover}
+#chancery:before{content:"";position:absolute;inset:2vh;border:1px solid #edc37894;pointer-events:none}
+#chancery button,#chancery input,#chancery select{color:#fcecc9;font:clamp(13px,2.5vh,24px) Georgia;background:linear-gradient(#21364bea,#071426e8);border:1px solid #e3c784a8;border-radius:4px;min-height:6.4vh;padding:0 1em;cursor:pointer}
+#chancery button:hover,#chancery button:focus-visible{color:#fffcea;border-color:#ffde85;background:#37536b}
+#chancery button.begin,#chancery button.standard,#chancery button.active{background:linear-gradient(#9f402a,#541816);border-color:#fec377}
+#chancery .sigil{letter-spacing:.27em;color:#e4c375;font:clamp(12px,1.8vh,21px) Georgia;letter-spacing:.22em;text-transform:uppercase}
+#chancery h2{font:normal min(6.6vh,5.2vw) Georgia;color:#ffe6a5;margin:1.1vh 0 4vh;text-shadow:0 .25em 1em #000}
+#chancery .columns{display:grid;gap:1.16vh;width:min(45vw,47vh)}
+#chancery .atlas-columns{display:grid;grid-template-columns:31% 1fr;gap:2vw;width:85vw;height:69vh}
+#chancery .folio,#chancery .scroll{padding:2.5vh;background:#061627e8;border:1px solid #e5c17e96}
+#chancery .scroll{display:flex;flex-direction:column;overflow:hidden}
+#chancery .scroll div{flex:1;overflow:auto;margin-top:1vh;scrollbar-color:#ba965e #0b1e2c}
+#chancery .scroll button{width:100%;text-align:left;border:none;display:block;font-size:clamp(12px,2.2vh,22px);min-height:5.2vh}
+#chancery .scroll button:not(.active):not(:hover){background:transparent}
+#chancery .folio{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) min(17vw,28vh);gap:1.3vw;align-content:space-between;overflow:auto}
+#chancery .folio h3{font:normal min(4.2vh,3.1vw) Georgia;color:#ffde9d;margin:1vh 0}
+#chancery .folio p{font:clamp(12px,2.05vh,21px)/1.5 Georgia;margin:.7em 0;color:#e7ddcf}
+#chancery .folio canvas{width:100%;aspect-ratio:1;border:1px solid #ffd07b96;image-rendering:pixelated}
+#chancery .row{display:flex;grid-column:1/-1;gap:1vh;flex-wrap:wrap}
+#chancery .row button{flex:1;font-size:min(2.12vh,1.5vw);padding:0 .5em}
+#chancery .scroll input{width:100%;min-width:0;box-sizing:border-box;cursor:text}
+#chancery .row+small{grid-column:1/-1;color:#deb579;font-size:2.1vh}
+@media(max-aspect-ratio:1/1){#chancery .atlas-columns{grid-template-columns:1fr;height:78vh;grid-template-rows:25% 1fr}#chancery .row button{font-size:13px}#chancery .columns{width:83vw}}
+
+#chancery .campaignGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2vh;width:85vw}
+#chancery .campaignGrid button{background-position:center;background-size:cover;height:28vh;padding:20vh .6em 1vh;font-size:min(2.95vh,2vw);box-shadow:0 18px 40px #01061163}
+#chancery .campaignGrid button:hover{box-shadow:inset 0 0 1px 2px #ffdf90,0 0 35px #eea03940}
+#chancery button.return{justify-self:start;margin-top:3vh;min-width:14vw}
+

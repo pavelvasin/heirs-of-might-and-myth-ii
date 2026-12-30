@@ -1,0 +1,1514 @@
+{
+ "/game/maps/ARRAX.MX2": [
+  47986,
+  "10851974d2ea966860d62c5d128848c9e922ee9a4988985d5ff1310b0108a406"
+ ],
+ "/game/maps/Alteris.mp2": [
+  268562,
+  "0ec482a4b31157c599f766bc740c986ddd08616d83ec519f0aeb9ea37efd575a"
+ ],
+ "/game/maps/Alteris2.mp2": [
+  304160,
+  "7fd1f231260eaf8820b931a78f3022ad0a426a60dd33f92443d3ae2abf5a0390"
+ ],
+ "/game/maps/BELTWAY.MP2": [
+  144738,
+  "4a9ba601b4984db1be718404dd9fac12db299fcddeef78dbea8e03ba175a57b0"
+ ],
+ "/game/maps/BROKENA.MP2": [
+  139387,
+  "128314bbe0980078992ca31bd241214c01ec7f06f91740b92b9a02f53d8071e8"
+ ],
+ "/game/maps/Betrayal.mp2": [
+  597083,
+  "bf0ce167a1fe4f80b1ae776e74c5ca3f579c10140950c065415e480282b52ad6"
+ ],
+ "/game/maps/BlackFor.mp2": [
+  377301,
+  "f29c68f84ac5aa1198bd5751eb513b52346341aaa1bb0386cc612806411b517f"
+ ],
+ "/game/maps/CAMP1_01.HXC": [
+  48167,
+  "498c1dd3dde4901f6310ba3235d77b0426ccbb9521c90135221ce282415390b9"
+ ],
+ "/game/maps/CAMP1_02.HXC": [
+  153838,
+  "154e993ba81960be04ec57199cc2d9427086a1eb013abc434b4762f5b5e9bc81"
+ ],
+ "/game/maps/CAMP1_03.HXC": [
+  150549,
+  "f78089b0ad8a4ea519d1daac562783ceec80ac48ce24bdb8f05da524890a4813"
+ ],
+ "/game/maps/CAMP1_04.HXC": [
+  47443,
+  "e719dfd47a9d43cecba91d3044a37f2a94e80ec52c4d6841d7f853da04d9fa1a"
+ ],
+ "/game/maps/CAMP1_05.HXC": [
+  46170,
+  "7549f1497ac18eb3418e82626f12c3c8d9888034e43096142c03e4a0531de495"
+ ],
+ "/game/maps/CAMP1_06.HXC": [
+  130302,
+  "b99f99fdfd5dc682d5128081916add1f6a64bd754f610a41c1a6e40f94898e29"
+ ],
+ "/game/maps/CAMP1_07.HXC": [
+  177122,
+  "d4607ff564c9bb697fc8e2a5a7a5dc8ab053aa17c23360e21f865479906e9a6f"
+ ],
+ "/game/maps/CAMP1_08.HXC": [
+  310407,
+  "4c826ed02255e50a95ac04430ee0f14ccc3fa8a5fc0de6d5da5b7d63332acc92"
+ ],
+ "/game/maps/CAMP2_01.HXC": [
+  41541,
+  "215a7737326627906e952f5fbb17c6bc7f548cf0c0182b909bac5ed59216f4a9"
+ ],
+ "/game/maps/CAMP2_02.HXC": [
+  144933,
+  "7472ef6180dc4f4a4e714d7079e77f5acf7ca0b9bf6e02dee811afeb110d1502"
+ ],
+ "/game/maps/CAMP2_03.HXC": [
+  130866,
+  "abfad66cb95e5bb30d8f1792fe637223434cfeee569128f2b00113a8137ccdce"
+ ],
+ "/game/maps/CAMP2_04.HXC": [
+  147724,
+  "9b05cac4abc2a8e1d119ebd1e34f3bd8c78daacb963427314db945203670c3c8"
+ ],
+ "/game/maps/CAMP2_05.HXC": [
+  330877,
+  "96de0bd7fc858d754ece9a573bdc568b8797e431ad4c82ec7861bcee035ee6db"
+ ],
+ "/game/maps/CAMP2_06.HXC": [
+  162770,
+  "ff740a1e35819258a5d4f9a693c23d190f41256bf0c8c21df62203f928bae9ed"
+ ],
+ "/game/maps/CAMP2_07.HXC": [
+  171196,
+  "df5600a0ed1d8d6a5067162372c73ad0ed4f1e407e49abf8e6eb1899ba4c8fa6"
+ ],
+ "/game/maps/CAMP2_08.HXC": [
+  326042,
+  "1f9502568b76bdfe56ff3e344526abfc509f2a6624ee04e62312831b0403e50e"
+ ],
+ "/game/maps/CAMP3_01.HXC": [
+  141440,
+  "522fcddbccbd59036b380a5fbb25e7e53ab55ab3cd967e19e6d935400a1cac81"
+ ],
+ "/game/maps/CAMP3_02.HXC": [
+  145547,
+  "3ed511e83c39cca316ff656a08db7cde967e8844ee3ed78422bfd1ba14e8c274"
+ ],
+ "/game/maps/CAMP3_03.HXC": [
+  222534,
+  "f6baa2a52d193418afdb4ad067a36a6476386b2705359b9e8d6c5c2d5f6a659b"
+ ],
+ "/game/maps/CAMP3_04.HXC": [
+  325736,
+  "005bda5d9aa97693239f571d5c9106247001666ee25fd319007930b3bf6b5de9"
+ ],
+ "/game/maps/CAMP4_01.HXC": [
+  37829,
+  "32b6c3f8356f75c3079b0f7174f1dd05f27af1930f9669c8678c9a99b043f1ca"
+ ],
+ "/game/maps/CAMP4_02.HXC": [
+  254327,
+  "d2a0f791b19dfc2ae42376d709db9c21e9c65f7795bcb6e216aca79c6284bfcf"
+ ],
+ "/game/maps/CAMP4_03.HXC": [
+  317933,
+  "9c5be1e81b29a8c9895926341043db3468c55fd91fdb670ce7beaee501515e6d"
+ ],
+ "/game/maps/CAMP4_04.HXC": [
+  324383,
+  "0fe37afc9bc455821b1efd823bc0c0cf203fbf32a85870c024bcc27d2764a2bd"
+ ],
+ "/game/maps/CAMPE01.H2C": [
+  144439,
+  "ba1d02f75d9a86a5bbb853c53c648e1c871e65815818d71fa150349fb9726a7c"
+ ],
+ "/game/maps/CAMPE02.H2C": [
+  41225,
+  "d0b6ad3e84d593c85b5a4c287d1603994254f4879559e0aef17ec212716eafb7"
+ ],
+ "/game/maps/CAMPE03.H2C": [
+  214743,
+  "5216d7e485970df598bbdc09d401753ca414cdd3b11ddd3cd0b8962710688145"
+ ],
+ "/game/maps/CAMPE04.H2C": [
+  153469,
+  "dc6abb1c7f8dd670fa5952d975702a746cf02236c5673cc9dbb5c592e4d1443b"
+ ],
+ "/game/maps/CAMPE05.H2C": [
+  41081,
+  "a6046eb0a373451dc5bdc2d0f3d913f09bf7d89fd0d011235f2b732170957a1e"
+ ],
+ "/game/maps/CAMPE05B.H2C": [
+  40638,
+  "bd45065081699c8c9cde38122c0928e0566059498308b31d8a38b3fa6359a160"
+ ],
+ "/game/maps/CAMPE06.H2C": [
+  132980,
+  "74006ac87c4361c58bb77918c2aab05e2d864e539b253c8a8d7975be01155791"
+ ],
+ "/game/maps/CAMPE07.H2C": [
+  161513,
+  "844e8de02a130dc3b8a599a2d974a4cea08e6f6b22cd41e5452a24e84fb5109d"
+ ],
+ "/game/maps/CAMPE08.H2C": [
+  141575,
+  "8c3c7aaf84c0dc8d06820ed257a304456dc4752b2e410c85a538e069a8cfd3c7"
+ ],
+ "/game/maps/CAMPE09.H2C": [
+  133376,
+  "0c0319895a4803a49d99b887d1c33f2bec365ec7fefe0a4f8d745fc9a6f0edae"
+ ],
+ "/game/maps/CAMPE10.H2C": [
+  203367,
+  "5d6ae75485c6215ad097c72bd72622ae9192993c526618678bcde1cb06498b46"
+ ],
+ "/game/maps/CAMPE11.H2C": [
+  443041,
+  "7fc839f6f3f6a1ceb9cb0c196de63293df68f35f1a07c2090533168ceb822271"
+ ],
+ "/game/maps/CAMPG01.H2C": [
+  163614,
+  "e6f39d8e2d100a34bb34949a06e2ab84c6ca10ec4d8abe16458da6443ba605a2"
+ ],
+ "/game/maps/CAMPG02.H2C": [
+  45165,
+  "b3a8158756e9f0f576295f63b8c15b44bda4b62b046214225531f674090915f8"
+ ],
+ "/game/maps/CAMPG03.H2C": [
+  153477,
+  "20463b8c843fd39c44b5f5bf7506a0033b46702e4e08e049aa974883a4201a1f"
+ ],
+ "/game/maps/CAMPG04.H2C": [
+  146498,
+  "27f130ea4c22a1123437188cd7ac8bf77ed85d7a35bb6b9bb9e1fcb5c246a4ee"
+ ],
+ "/game/maps/CAMPG05.H2C": [
+  41006,
+  "dbbb6d7d37a024ec5ae97d7e36e8acacf21708fad62968af5cbcf208ff8e5d6b"
+ ],
+ "/game/maps/CAMPG05B.H2C": [
+  40631,
+  "394228be33fe02200b992b8c79b4e31ad80b7651c71655a660b00c89aadf9635"
+ ],
+ "/game/maps/CAMPG06.H2C": [
+  125743,
+  "9d8f9c3dea3582e519be724d7d4dd38b18e6bd35bac658621c1050f80c3c7ee8"
+ ],
+ "/game/maps/CAMPG07.H2C": [
+  203196,
+  "11e66ee883be59d50c054c2a7fb26feb4ecf8c081184ca93ee53cdf80c34d615"
+ ],
+ "/game/maps/CAMPG08.H2C": [
+  133387,
+  "153fd501513dc3dd94705cf26e837ea71af4317d462a6b8d7f66dd6a269233c7"
+ ],
+ "/game/maps/CAMPG09.H2C": [
+  158357,
+  "47ec521ef057ada2e279f17553143e9f0154369f7caf1c6b9bd9eaf9db937747"
+ ],
+ "/game/maps/CAMPG10.H2C": [
+  423254,
+  "8a52d6f77e9b125e9f20d1b247707e75b43f1a6f8a4789f03ba2fe483ba08817"
+ ],
+ "/game/maps/CARMINE.MX2": [
+  141962,
+  "e94a4fff0fa6b2574889ae572920d8c08097da3a3cc4c3adfdfa7eb9d7d77ae5"
+ ],
+ "/game/maps/ClouXeen.MX2": [
+  490775,
+  "63634fde788e68f92e96c4986e433dcc1404e314a9373fde9fd929b37d4835f9"
+ ],
+ "/game/maps/ColosCav.MX2": [
+  653981,
+  "e844d1940d596f7ba0a685dd112db989ba4ea9f8a1fc95aa194e5bdfb8f91431"
+ ],
+ "/game/maps/DEATHG.MP2": [
+  151972,
+  "338fc4e8c6cb12e62d22c1c2d6abec7be6edd0f5b2e2e359801ae425ad71175a"
+ ],
+ "/game/maps/DECISION.MX2": [
+  267908,
+  "52368aea73bb8fc5750f8afdd3484484fa0d93bbc2c76568dd7c69ddc6ae496a"
+ ],
+ "/game/maps/DOMINION.MX2": [
+  582746,
+  "6b1ccfa7dc26a8bff26d4b97857a5b8af31541cc071eac2b06ea3de5c5808e2e"
+ ],
+ "/game/maps/DRAGON.MX2": [
+  131424,
+  "b142012f18ce53ece567b925b1cf8c830230908d61811bea2207cf177f0e256c"
+ ],
+ "/game/maps/DRAGONR.MP2": [
+  167026,
+  "63b6a287e28a308a32409d0046602616c8e3caefaeb60ddd43f64f6a87155019"
+ ],
+ "/game/maps/DRAGONW.MP2": [
+  659250,
+  "9da64d0a6b3dd296167a60962e74440b1acf55b134216943c44b5a9db03bef4e"
+ ],
+ "/game/maps/DdDragon.mp2": [
+  561888,
+  "a05301937607ce7e7b80c3e6ae618c8f39ce9eca483196f15eef6854b19638bc"
+ ],
+ "/game/maps/Dungeonb.mx2": [
+  44511,
+  "a045d337102f12fbe42fe40711d1be9d2632d1f975332d8d027b00ce66b9ddeb"
+ ],
+ "/game/maps/ENROTH.MP2": [
+  294681,
+  "81d1182d56af4e094f1f3d14c16f96995243c8dff132f450a29c371f7ca17baa"
+ ],
+ "/game/maps/FOOLGOLD.MX2": [
+  132880,
+  "cbb8677221fe1c3f9d7925597df5bf592367af0e16f8a601bf609ff80ac4487c"
+ ],
+ "/game/maps/FORHONOR.MX2": [
+  139907,
+  "384a91678e063042668b4097121ff06adba681aab5c3ca2c4133050d2768d011"
+ ],
+ "/game/maps/FORSAKEN.MP2": [
+  129555,
+  "f843cf8249382a35adcc8da1bb953006b66a2e36fa86e9c561ea222b22bd5f46"
+ ],
+ "/game/maps/FORTRESS.MX2": [
+  280472,
+  "b09fc6e4e77e66f158d331887ca3dd180fa6d4398255863a856776395010e292"
+ ],
+ "/game/maps/FULLHSE.MX2": [
+  546783,
+  "4a69b1daeb3819502bd585a3c9ab3d339eb7f2009c07a0b4e43411808860b630"
+ ],
+ "/game/maps/FamReun.MX2": [
+  153264,
+  "d3b35ba7292b27c4c9ed92567a863188840b495bba1e4e69b623ba4ca21d8744"
+ ],
+ "/game/maps/GOODVS.MP2": [
+  294397,
+  "a5bfb08878348d54c4673a693e0447fd053e865eb203b5316e08a57348ca32d0"
+ ],
+ "/game/maps/GREED.MX2": [
+  146359,
+  "bb58eac91d1c7ff5c2c4ac6e2d53f3cd161ad3ff85eff26e9193da3c8283dc72"
+ ],
+ "/game/maps/GROUNDZE.MX2": [
+  149689,
+  "12c0059d36003dbfead4cefba2b0cbecc8f8fe8443c6225133f84ad34fdc4983"
+ ],
+ "/game/maps/GRWar2.MX2": [
+  553802,
+  "3126591ac3ccdd08813d44dc79b9fa161dadc4bd6f49d4ae34de42a11518e0b0"
+ ],
+ "/game/maps/GUARDWAR.MX2": [
+  127428,
+  "815ba6df6c91024bbd5491f17323571c61bf9067bc0399c1c040ac0bf69d48c6"
+ ],
+ "/game/maps/GateHell.mp2": [
+  748431,
+  "6115310a3d74f489769207babe8c70d40f8ca42551d14ab51e31cb7bfc128ce2"
+ ],
+ "/game/maps/GhostPlt.MX2": [
+  655993,
+  "accf564c55b4a2f0273c31424499d3b47592ae832b1d380c76789ca5825e43a0"
+ ],
+ "/game/maps/GoAskAli.mp2": [
+  152116,
+  "98d6e1945e7c0beb776d163b326c075297e3671b9774b0db3f814b2ba07d9b86"
+ ],
+ "/game/maps/GrimReap.MP2": [
+  565794,
+  "1680f68e1eb5e6afacc115fbe5195cc08803a1cd73a60418bea65baa9bbe6b89"
+ ],
+ "/game/maps/HEROES.MP2": [
+  381804,
+  "ee4737b9b1317e8bde75c283fc6c3069189d191dbe2f4eb101fe9fedba6c10a8"
+ ],
+ "/game/maps/HOTSPOT.MP2": [
+  132267,
+  "4f604bb6921c096a84c3bbac0827e59b57e0a5e35bb47a58192a98aed2b3dcaa"
+ ],
+ "/game/maps/HUNICORN.MX2": [
+  154866,
+  "e0bfb33d4f39b9e4d367e043699a1b9b7ca9a1661564bc798586eff384991690"
+ ],
+ "/game/maps/ISLEMAZE.MX2": [
+  124396,
+  "4140d514b14036f8b61f7db49ce9c91ac40aa31389270036cef629d99f748111"
+ ],
+ "/game/maps/KINGDTH.MX2": [
+  41433,
+  "8237a47480c13bb39967c573cb07e1aa73d223431fe42595a649fc97ae409a65"
+ ],
+ "/game/maps/LOSTCON.MP2": [
+  478104,
+  "3754d081b3a4baee84a1f4d056c70577a05ec7b6970a8c8614e51bf3d39b73f9"
+ ],
+ "/game/maps/LOSTRELI.MP2": [
+  167585,
+  "5eb08c373195200983a6bf95165d251cca8061757a42dd28da504715cb07b2f9"
+ ],
+ "/game/maps/LastHope.mx2": [
+  45171,
+  "2344b36ac8fc84ba750a4d990beeaca9d5637c2ab55be217c6af2f7de269648a"
+ ],
+ "/game/maps/Leopoldv.mx2": [
+  598374,
+  "a6492a5c98994c44f1ff6b79a91d91b244c5989d21e8463030090c3b7a019f5b"
+ ],
+ "/game/maps/Ludicrou.mx2": [
+  247026,
+  "29d3657d745f82e99dcac72346a1025fe9ecc32c76eb59a6e77834adf7dbf5f2"
+ ],
+ "/game/maps/MAGIC3.MX2": [
+  132867,
+  "611fdd67d35781f5edfbc12fdf9b57b2842752f5b7db4d298899d07234f24123"
+ ],
+ "/game/maps/MIGHTV.MP2": [
+  283480,
+  "38a3c43b525507dcb95d2324999d1ceecbe2f8acfa7013f0fb6f02a90f87914a"
+ ],
+ "/game/maps/MINERALW.MP2": [
+  157809,
+  "30dcf46b1f7cc2f2a304cc91f9afa5c1a820aae348de7a1929f50bc92fd12c12"
+ ],
+ "/game/maps/MOUNT.MP2": [
+  150474,
+  "072efe58b4bf5ca2bd4aa050194ea6cc06a8fc238b042087915503aaa2c66421"
+ ],
+ "/game/maps/MerryMen.mp2": [
+  163573,
+  "e938717dd9567a47de6084ca3836938c2e9d18c4fecb0601fb75b2cf311e182b"
+ ],
+ "/game/maps/MireStra.MX2": [
+  136868,
+  "c33a631c3c1dc64b70db1018016febef7da821edd81f6d319e1cdbf629a740ed"
+ ],
+ "/game/maps/NEWENEMY.MX2": [
+  144655,
+  "f1d1c3e7734cc69f3e07cc421fe644f78ee31c170e865c12e363595fcd39eac3"
+ ],
+ "/game/maps/NVSS.MX2": [
+  134211,
+  "e1cd7000968a87a20a874ee8162a8ef8808ee5857022c872fad83325d377a9a7"
+ ],
+ "/game/maps/OVERLORD.MP2": [
+  145916,
+  "59fa1b3a5b3e83926327fd5b1a900ffc6d14cc1f173011f72d0b878be633e619"
+ ],
+ "/game/maps/PANDAMON.MP2": [
+  56962,
+  "18d199c21e51c30d1b5f6d43ac4a67472338d607cf1db827a77401cd6fa7668a"
+ ],
+ "/game/maps/PEASANTS.MX2": [
+  154086,
+  "9d0f7cfdc001ab83e04d849b555bb994b3b7234b0e04198ba6c2b43f326cbdaa"
+ ],
+ "/game/maps/PIRATE.MX2": [
+  516333,
+  "953d978dcc1763de840752a0f0bef33695e0bfd993efde360ff5ed69041659aa"
+ ],
+ "/game/maps/PORTALS.MX2": [
+  122144,
+  "10622e3f568bf2181721eccd17f791a19b1dee4437865770621154298b5164c5"
+ ],
+ "/game/maps/PYRAMID.MP2": [
+  137692,
+  "3422e91258ad311bcdd78d47b2c0d53cc392359f387d22ee8b59cb48bce51132"
+ ],
+ "/game/maps/PlainAek.MX2": [
+  645174,
+  "0395126e0b933ccc439b6eee58064f67e8cce7d85f4d40b87b0164ceae55f897"
+ ],
+ "/game/maps/Quadrup.mx2": [
+  181343,
+  "d30bb0e10fc00662c09a8214bbf43c05660e5b64959c356bbec63feb4cdaf493"
+ ],
+ "/game/maps/REVOLU.MP2": [
+  295377,
+  "5b7aea43d2f261c2393321d4f0b76d4d25c8a7f0c30aa97da4ab0b1621405bbd"
+ ],
+ "/game/maps/RIVER.MP2": [
+  42440,
+  "aa98911e65470575a18b3a807e8154a930f96a222f7c3737e22a6cc653f3ca2a"
+ ],
+ "/game/maps/RdHome.mp2": [
+  377639,
+  "c84abe45f667d6471b4cb78dc486966a88444c964a9cce84c3dcad812a7a5f7e"
+ ],
+ "/game/maps/RiddleMe.mp2": [
+  520731,
+  "9af58e9636eb6dd727033d0740d4bec4e31ee68ef9d40c97a7d4cb8a8a2b29ef"
+ ],
+ "/game/maps/RocRound.MX2": [
+  228044,
+  "732e22bd77494b42ff2ed122fa76c73c133b7c7faa3945f90a1160a42e256f86"
+ ],
+ "/game/maps/SANDTIME.MX2": [
+  116014,
+  "32f5b053a8835217e833626aa37128251253fc26aae1b1454879b3ba5e6ae000"
+ ],
+ "/game/maps/SCORCH.MP2": [
+  124275,
+  "0523bcad36115a8efaf37bb089ce4d81f6bf47f5616795560a4887949fa19e51"
+ ],
+ "/game/maps/SEASONS.MX2": [
+  139662,
+  "c5727617fcf70c6c803bcf187005a6b2a52bfb584c1e057406cc8fff81df5013"
+ ],
+ "/game/maps/SEVENL.MP2": [
+  292469,
+  "ba2076cfeb00bd7575e387572f194c9b3b502c00e958002f446564420312215e"
+ ],
+ "/game/maps/SHIPW.MP2": [
+  137882,
+  "dbdcb018efc8c11a8005f64ed466353d5d3fe4bcffd843305c5927d06dc26aa5"
+ ],
+ "/game/maps/SHRKANIA.MX2": [
+  137974,
+  "0424fcaa0d25eaac7d56e8f2ab53cf5e246db45ab2916bd74d05f2396c0f755c"
+ ],
+ "/game/maps/SKIRMISH.MX2": [
+  33623,
+  "2b19e6060dbc5473c834793643e1cc0572f022e1d9f4853b22318e96a3355ec4"
+ ],
+ "/game/maps/SLUGFEST.MP2": [
+  41586,
+  "612b083038d859f43c7db7e461585799091effaebdda5a1b875a903969b775e3"
+ ],
+ "/game/maps/SPELLC.MP2": [
+  148086,
+  "403b228012f4bf6c8aa56c7d1258006e87cbaca5aa5599570ccf35eca3e720c1"
+ ],
+ "/game/maps/SURFTURF.MX2": [
+  444270,
+  "7155939318089d6be047bd6a106499c8b350dc22c9112ad7905396052b3d29f5"
+ ],
+ "/game/maps/SlayerLeg.mp2": [
+  650790,
+  "d00102eae61881c80a59885a4df93eea6a9481546b30d028d1d4ef3a79af5310"
+ ],
+ "/game/maps/SuddenSe.mp2": [
+  479953,
+  "50761bd13a656a36b363672545413ddfb959482c4f8bcb016b345edbaa890260"
+ ],
+ "/game/maps/TELEPORT.MP2": [
+  274031,
+  "7035ff8f674018d575ffcd8b12910573ad3a248365b6c5f32290dc9a6fd13116"
+ ],
+ "/game/maps/TERRAF.MP2": [
+  123396,
+  "8e073ece1844fabb5169b4bb4fa2212282a2c7f5ff07296f06fedf1e80d25ba5"
+ ],
+ "/game/maps/TERRAIN.MX2": [
+  314007,
+  "367b75de512fefa091108b28c865fb70cfa49d83a08753ae16a3c5a406fbaee6"
+ ],
+ "/game/maps/THEBACK.MX2": [
+  36534,
+  "00171b011847a206399743cacde2a12b85a2877340c03a9445b5e4316baeb134"
+ ],
+ "/game/maps/THECLEAR.MP2": [
+  45819,
+  "ce571aac06ef7264aa5a4e7e190bd5c3d6bc5e1316ad1e09d8258550fa5188d1"
+ ],
+ "/game/maps/THEOTHER.MP2": [
+  37315,
+  "2699d53a977d7ffbbcd65c51b5490437f005fdeb85801728d1259143a35976d2"
+ ],
+ "/game/maps/Threedom.mx2": [
+  175456,
+  "aab56db9a73699ab7e98ebfade6908877c364fdfd3a737e1a133de5c80962d52"
+ ],
+ "/game/maps/Thunk.mx2": [
+  367073,
+  "bf29ca8146307d6836956b9171b125f7ca4b25f0688a20f83dfddd741162028b"
+ ],
+ "/game/maps/UNDEADA.MP2": [
+  134475,
+  "09ae299e36146609d822ee26504e82cde7247ee37ce3190cc78a08559e6d7da3"
+ ],
+ "/game/maps/UNHOLY.MP2": [
+  160047,
+  "3de8ff864f75eb08da09ef7359473a653a4bc0eff8720405ffb5e75787208c51"
+ ],
+ "/game/maps/VALLEY.MX2": [
+  135383,
+  "fc86d6fbe9d3a101205158330635fc3498a84d35e54c35dce2c6ddb1b861d9af"
+ ],
+ "/game/maps/VIKINGS.MP2": [
+  167571,
+  "c32d601154b9a990450124d948215453cc4ca2932408af51ef94a34856f2cbe1"
+ ],
+ "/game/maps/WARIORK.MP2": [
+  272154,
+  "d2be1e07c161ac90c1e2dafdd4e03bab456097c71d3b85ca6e773bfa29d57a3a"
+ ],
+ "/game/maps/WASTL.MP2": [
+  124726,
+  "517efa3830d7a7fe3de55c04dccd600cece4f274775e1c1c3d13a99df67f8d4e"
+ ],
+ "/game/maps/WHOAM.MP2": [
+  165981,
+  "4c8cac649b6c5a5003ce3a3558afe281dbbc9565e87c392879e694e8d86f906e"
+ ],
+ "/game/maps/WINTERL.MP2": [
+  349303,
+  "5c7ce415387d3c5c18be2607a1cd6581bd0a027a88180552bb0fa304f30a89bb"
+ ],
+ "/game/maps/WITCHHNT.MX2": [
+  285603,
+  "a7d39b4908239021ec0ab640cc637fda6319d76472bc6ac02d82afe9b12f14cd"
+ ],
+ "/game/maps/WIZLAND1.MP2": [
+  141330,
+  "fccc37b2d5b94fd3d3d0c02c8925ee0218cb8e5f2b1d6987547cb32ca21bcabb"
+ ],
+ "/game/maps/WIZLAND2.MX2": [
+  42714,
+  "8d9361fabb5de1347c7a36bf199f6603c77e192a4e950d2acfe0efa1fe9bfd73"
+ ],
+ "/game/maps/WIZLAND3.MX2": [
+  44814,
+  "efb2138cd97b415faa86323376400df5b555f1b0c0b2ac1956efa2322495ea18"
+ ],
+ "/game/data/heroes2.agg": [
+  43363026,
+  "7a11c86db8ec8fbf19d810c1f7ebf9d8520f63fbdc42d6f51f7538654004315d"
+ ],
+ "/game/data/heroes2x.agg": [
+  2598847,
+  "1f3edad1bb88052da50b3fae5d00e8f7e73dd977f356463022aab132b54f4d41"
+ ],
+ "/game/music/Track02.ogg": [
+  2644795,
+  "cd31e74da55aada382f22958babf8d7ef47a78296d505244f6663582a4a05159"
+ ],
+ "/game/music/Track03.ogg": [
+  2814671,
+  "7b9eaf5c8cfba339b73d92a5c3f7102562154e5aa26cd50a643a0bf77442bf38"
+ ],
+ "/game/music/Track04.ogg": [
+  2604742,
+  "f74a716058a827ef122ae2f4449e6cad0f02bb554e5c9321a357ef9fb8dec0f2"
+ ],
+ "/game/music/Track05.ogg": [
+  3431387,
+  "212711d8811b9a2797c4ac0c4d782e66731e50af5d423795b01321b32338da0f"
+ ],
+ "/game/music/Track06.ogg": [
+  3105372,
+  "6c87226c2046d7c96e3302a66baed1fb1651170c8545d1d8b14f34edaa3196a2"
+ ],
+ "/game/music/Track07.ogg": [
+  3188862,
+  "c4c18608efa3e9dae7df39bde6d13f3a1456428a23b00c50019849d1f9f86d78"
+ ],
+ "/game/music/Track08.ogg": [
+  3053043,
+  "cf1d651d004e4146824f944a4a93c67b7a5dcb6a908092692b98ef7c50ba2f1e"
+ ],
+ "/game/music/Track09.ogg": [
+  2980211,
+  "4280662f10ebfc84ec4fbbb4e594c85308f307aa68339ffb8f507f80f51418cb"
+ ],
+ "/game/music/Track10.ogg": [
+  3586776,
+  "71bae17b9d97fff7953bd6a6c9701405f21fd67b9ade458efa9badf0c7bec060"
+ ],
+ "/game/music/Track11.ogg": [
+  2315294,
+  "635f007a233e4e84a7b1d0a2b4b5146fb551e273434063addd9d5a77298a6889"
+ ],
+ "/game/music/Track12.ogg": [
+  2468345,
+  "2f31f6b78fc5c740221c2ee1c246b2531db1f37d05d9bb7736395022598100be"
+ ],
+ "/game/music/Track13.ogg": [
+  2464893,
+  "1684fbf678d5927be2ff114f1ef99b69117c9440f6566e4e9e376f8475281e62"
+ ],
+ "/game/music/Track14.ogg": [
+  2692035,
+  "9e6fe555f00fc3b2c73b2246c8e7f86c2f5aa317b68c715df23875d10ade85f0"
+ ],
+ "/game/music/Track15.ogg": [
+  3354436,
+  "00ba95b3c820c1938de1107df450ca1815c78e7143f6851c7901e7fe16695de5"
+ ],
+ "/game/music/Track16.ogg": [
+  2377018,
+  "9e52f005d5acd89d416528e2eb74f6ebc4a223443f7455f34d5b867882e13d2c"
+ ],
+ "/game/music/Track17.ogg": [
+  2690586,
+  "dc2164677feaefab4a58d280d3744ffc0d4ab39c2d08c766184c219f717a9391"
+ ],
+ "/game/music/Track18.ogg": [
+  2900083,
+  "31f2da59b784a5c5dc45f04c9153b635d4477f1a1f535797c8073d471f4655ec"
+ ],
+ "/game/music/Track19.ogg": [
+  412643,
+  "bf9c38de7e9c1219c8e4f023ac06ff923512db621925192f7913963dda01a886"
+ ],
+ "/game/music/Track20.ogg": [
+  94955,
+  "35f7b95e018e16fd8e1ae043420dc1376d6506396c8da73506f3b17238724a41"
+ ],
+ "/game/music/Track21.ogg": [
+  134223,
+  "3190004061d32b207079072e089d3e1937c4a7ea8181166932166deabce63ba3"
+ ],
+ "/game/music/Track22.ogg": [
+  1121909,
+  "5bf799b5938f66d92ff7589211e3db56ad3e6414c479db36bc0da8f1d04580f7"
+ ],
+ "/game/music/Track23.ogg": [
+  189095,
+  "f182a684d77bd0df67d75dc2d321c4e331a96c98e8755d3c68c5991c98e305c6"
+ ],
+ "/game/music/Track24.ogg": [
+  1121489,
+  "383eb2051bd72f5d5b2a3f5110998f452236a957148411a2f9b9848846fe47a8"
+ ],
+ "/game/music/Track25.ogg": [
+  56180,
+  "1e7fd37354424d5064a71086ea6445f14d745f31d3e6be0dad05fbbbe7af0e01"
+ ],
+ "/game/music/Track26.ogg": [
+  57366,
+  "c21c37db87614b8b7aacfc73a119539ad1cfa4f9c1e29fd9ccc7b8c55d36b044"
+ ],
+ "/game/music/Track27.ogg": [
+  56820,
+  "a2ac747705e689c3a1b925838a427721d55f95ef10fdace70e800cd3c4b69f9f"
+ ],
+ "/game/music/Track28.ogg": [
+  1249419,
+  "8cd70eca1e4d8b8845eb83a92bb9f0f059b278616582df18aff58423b74223ab"
+ ],
+ "/game/music/Track29.ogg": [
+  107006,
+  "ca646983fa8a66d6cdcd87c454b846b4ae1e856179e54c4178d23287c23caa89"
+ ],
+ "/game/music/Track30.ogg": [
+  67895,
+  "385ea688b107a62879779eb8060ba5ea394acb6b039c5eedd21ebcfb3d89baba"
+ ],
+ "/game/music/Track31.ogg": [
+  111713,
+  "9b216852c4edbaac68c541741693f846dd95520bdcee8053d2432be12ce40a7f"
+ ],
+ "/game/music/Track32.ogg": [
+  98793,
+  "bda5570336c5d16118552c7a5bf470b347c51f3a1e85b3b65352175970cb4ac2"
+ ],
+ "/game/music/Track33.ogg": [
+  142427,
+  "93b8111190736f3e17eab29bef4177a1d0a25cec8f33045e36355597b35456a3"
+ ],
+ "/game/music/Track34.ogg": [
+  71073,
+  "79f63dce4b109a2888af7a0a9561dd1951f058bdbf7775bba307c354887f8afe"
+ ],
+ "/game/music/Track35.ogg": [
+  90914,
+  "a684cb85ae9201d77730378bbfccfa6b25e4a5347ec05a01be1f21987f9fc92b"
+ ],
+ "/game/music/Track36.ogg": [
+  128902,
+  "7b4aa892a022d166c4b9b63849edcbb6981d150f557c7abd82e998a48288bea1"
+ ],
+ "/game/music/Track37.ogg": [
+  88554,
+  "b81b6a5e2aa93970d07b3deae53e67c345dfb42123ce981e6b5ae6a3a6356107"
+ ],
+ "/game/music/Track38.ogg": [
+  95270,
+  "16f3f3fb1496122a274c8703d0250e152a653930ec5f383d193f9a67b1b84861"
+ ],
+ "/game/music/Track39.ogg": [
+  95953,
+  "af684c8f7261cd1a4c65351aedd993a3eea90b8b6082594e12fa6bd666408e9c"
+ ],
+ "/game/music/Track40.ogg": [
+  82662,
+  "e07507f7b85bf8732e11158aadcbe5b50eb7aefc0d0e2608c8c556dfa6bed3fb"
+ ],
+ "/game/music/Track41.ogg": [
+  89667,
+  "3f44a3ed8c2a8da84d0a9c6691d77555277f52e2590c579e9ac9ed78943cfc56"
+ ],
+ "/game/music/Track42.ogg": [
+  1626405,
+  "fd53ddb65b8704eab2312dbfd0cc7ef61d6fdc911c9edd528ec3dfed5d7b218f"
+ ],
+ "/game/music/Track43.ogg": [
+  1544528,
+  "5d32b1ba44e37a561a25d62167c0958f8f810ed6533f1a69ef4b2e133ab4cde2"
+ ],
+ "/sw/Track05.ogg": [
+  5179373,
+  "9a6b396879aef2eea90a4ac8e68a78835cb5ded0833453ef656c0e7789572343"
+ ],
+ "/sw/Track06.ogg": [
+  2313492,
+  "ac2800021d0de575c9f72f260539a6c5b5cabeba295b20fbce71c2273a955659"
+ ],
+ "/sw/Track07.ogg": [
+  3020329,
+  "0b467acd0021134962fedba69c113dd64a186bf452e1ca2d68a09f949115ec50"
+ ],
+ "/sw/Track08.ogg": [
+  2942658,
+  "fbafb46fcf9b449f12a96be0d5412eb301a385320ea42a56d2acc0c17f6ca19d"
+ ],
+ "/sw/Track09.ogg": [
+  2509634,
+  "7cefef15869cd21dc012a3a585d22a8bde55a9d7a5704566f93ba14fb99e8fdb"
+ ],
+ "/sw/Track10.ogg": [
+  2494752,
+  "5252de26c703cd8078f377b0d373c9ebe831d691182e70d5b7ac3668f5e5a54f"
+ ],
+ "/game/data/H2XINTRO.SMK": [
+  2560400,
+  "548bb946aaaf8333f9055aa25d35583df5ef9e35d28fff5694cc035c6550358d"
+ ],
+ "/game/data/IVYDES.SMK": [
+  194808,
+  "53f92c6e71ac4ce3abf97e4d0b827dac3d0e3767e77c2c6ced11e18d743f753f"
+ ],
+ "/game/data/IVYPOL.SMK": [
+  185696,
+  "47adb203329a6d6130714e57df85745958cca91d8c5278be6b4811f32e8afbe4"
+ ],
+ "/game/data/IVYVOY.SMK": [
+  188080,
+  "45bb9e5b23f39f8e34de58d9e004a38a9b0b5a3ecfbe9fb87463fa32c5837254"
+ ],
+ "/game/data/IVYWIZ.SMK": [
+  151548,
+  "0d12630044b8d31a1af0cf99a49f6cfa2ff2d8b040eca99d109f0d811134c177"
+ ],
+ "/game/data/SH2XINTR.SMK": [
+  1645672,
+  "8dc6494a6398ed240e94c9d3e65c9de7dcbe2cecc523a2779cd772ac8cff0d99"
+ ],
+ "/game/anim/CHOOSE.SMK": [
+  1742576,
+  "f92008b6b60e01b8bd6259e460b67108587cf9db9bf49780353f35f1254f03b5"
+ ],
+ "/game/anim/CHOOSEW.SMK": [
+  22972,
+  "f1d3c92a773bf5f78ef89cb6179ef29b2ddfd8c94e691f58768518f5451cbf58"
+ ],
+ "/game/anim/CREDITS.SMK": [
+  332036,
+  "c35aaab922ee6aff093d3189f83676715cc55fa12adbb18fcdaba965435997ea"
+ ],
+ "/game/anim/CYBCREDS.SMK": [
+  775348,
+  "f39b9ad1c89b95a6bc076efa90100d5f2a7d25b90ea5d6e3cc4c14c2331328b5"
+ ],
+ "/game/anim/CYLOGO.SMK": [
+  790008,
+  "bd6ed5dd6ad0a87288342484ba79d13c652f5d00c2bad8aefccbf08a49035a6f"
+ ],
+ "/game/anim/DEFEAT.SMK": [
+  1035564,
+  "06f3e76d0273e8caf69559999f0711b2efbafc5a7bcb469c1e424e09a220d8e8"
+ ],
+ "/game/anim/DES10.SMK": [
+  1541524,
+  "c770ad67c65b505abebc9055d770aaab3fa0aed232ec0b5f599ea79858fdb4bb"
+ ],
+ "/game/anim/DES11.SMK": [
+  1126408,
+  "b51c5eeeb737406ccdfb8287609bf6b8ce6d5b001f4cf9a65f6459e4133a8ac0"
+ ],
+ "/game/anim/DES12.SMK": [
+  1135200,
+  "03aeccc03df12ca71774ce8b792d223db303b88943187a3906dab96c67907755"
+ ],
+ "/game/anim/DES13.SMK": [
+  1167364,
+  "2af0acb35abfa2e63d0ecd8b1f51e637fc934d458f3cc57258fc6a71de1573ce"
+ ],
+ "/game/anim/DES14.SMK": [
+  1082064,
+  "e76754ade3e41adc05934b963d1ee6bcd15268ab1ff1034283bb17d0020d1257"
+ ],
+ "/game/anim/DES15.SMK": [
+  1082072,
+  "f4c76583aa1415d689173a0deb4ebcc44cbeaef7a3603e3af7c799dd81ea8719"
+ ],
+ "/game/anim/DES9.SMK": [
+  914564,
+  "f7b7071f7d3de10580ac99bb3261566c39010e9e0b320920d4852bc72bd88327"
+ ],
+ "/game/anim/EARTH.SMK": [
+  1529628,
+  "cad448a424b22eea4f6ea8acb64472d74d99ab900cd984a5c1b9cca58ee689de"
+ ],
+ "/game/anim/EVIL01.SMK": [
+  345268,
+  "dcc8cd0f98e944e579ca2c739a553e5cbcbb8f22aafe2b111d4d8919c1e9df35"
+ ],
+ "/game/anim/EVIL01V.SMK": [
+  648820,
+  "de1186115dbe335aa42405ab36f1ee38a48cdbbd54756e22f71c00e9520243db"
+ ],
+ "/game/anim/EVIL02.SMK": [
+  564136,
+  "35d75cc3f84b0549fa24aa58d3e243b827e63ce8143005d79de082536168221c"
+ ],
+ "/game/anim/EVIL02W.SMK": [
+  601272,
+  "5a834a6753a766a92497e812c905ca4ee9c95463120d223f10d905dac6e42f8e"
+ ],
+ "/game/anim/EVIL03.SMK": [
+  2021360,
+  "a939bd4bbd2285bbd04ae8be4da0f3ae71961768a57bac75da83fda5432bbccb"
+ ],
+ "/game/anim/EVIL03QW.SMK": [
+  472892,
+  "ea176df5318200a57085df3d783910ec854588a04bab27d3c780deaa036eb431"
+ ],
+ "/game/anim/EVIL05.SMK": [
+  155000,
+  "fc4eb078eb33f3cab028e79d7b4b954792fdf9cbbde4e0e9867ac1bef0a1124e"
+ ],
+ "/game/anim/EVIL05AV.SMK": [
+  1902796,
+  "1ee22f6a4ed5348d13df8b85a950c17dc8f34a827e547412f034d0a5a0b816d1"
+ ],
+ "/game/anim/EVIL05BV.SMK": [
+  3002644,
+  "d05c6642cf2347114c0b4010fd5ea385a5d27f95f860aab9745c27484bc7cfb2"
+ ],
+ "/game/anim/EVIL06.SMK": [
+  888488,
+  "d7c5a193c58e10fee35c8efe90990a5d35122fced02cde56003b10348e118fef"
+ ],
+ "/game/anim/EVIL06AW.SMK": [
+  539096,
+  "9994fb253f9e75a8eb31710458ca6ed00a8a02e3d3cc5fa0902defc9d5ac782d"
+ ],
+ "/game/anim/EVIL06BW.SMK": [
+  407016,
+  "74ab212dc38759d9cc7a901cfb59017b64f095768226202b45112f80e96d6504"
+ ],
+ "/game/anim/EVIL07.SMK": [
+  1109692,
+  "103e0eced31cef00ef0fff71c8e1cde17c2c1f253f89d2c70ec9c43a2987a939"
+ ],
+ "/game/anim/EVIL07W.SMK": [
+  514444,
+  "f483354333ce306ff1c89df6cc3a175cb872978887821ad111be8d24d4b5582e"
+ ],
+ "/game/anim/EVIL08.SMK": [
+  4271016,
+  "8a2574bfecabf0abd99a16d0ad480e4a4b572f1ad40949a19df162eec151f989"
+ ],
+ "/game/anim/EVIL09.SMK": [
+  965888,
+  "d52a01d3f252881e3899954b955939ff404571a98715e8a418e5a17ecb085fd2"
+ ],
+ "/game/anim/EVIL09W.SMK": [
+  550304,
+  "1c1350c0d63974f852ade352f2b1abf7f76d5a94d50f5e4b71fc9f3192948cc1"
+ ],
+ "/game/anim/EVIL10.SMK": [
+  546804,
+  "f8a017fa30d40daf2e24047c5db0160745edb65b3207e3f08cec6befb10969ed"
+ ],
+ "/game/anim/EVIL11W.SMK": [
+  376252,
+  "1c2bd3465f9303223e86c81fe9e2da1b04690c567f5ca853b6e0c36b931c7f68"
+ ],
+ "/game/anim/GOOD01.SMK": [
+  228156,
+  "58791c9f535ab0c0c5b819f13d85ae3f1bb5ddef758ffd1f6517866b3b722337"
+ ],
+ "/game/anim/GOOD01V.SMK": [
+  1649372,
+  "29006c2188a802d3ba48f3a62598e405e855463cecbac012cd2dc3f6e96e7e5e"
+ ],
+ "/game/anim/GOOD02.SMK": [
+  409872,
+  "ef201ef093a27b26385504ce60d61265929a1331fb00dcaa864a868f1679ab4b"
+ ],
+ "/game/anim/GOOD02W.SMK": [
+  783336,
+  "388c8791793e655359a909cf01d747ed8a5f9a5d1b38986d6ef17b10ac52155e"
+ ],
+ "/game/anim/GOOD03.SMK": [
+  940348,
+  "d13c86161d404726b0a561047f3cf1478280d6f6b03d174dde53cd5c524cb97e"
+ ],
+ "/game/anim/GOOD03QW.SMK": [
+  775660,
+  "a34735f9f79cce5ac49fdae34592eaf7a4178d4942a345e9a703248627d0bc42"
+ ],
+ "/game/anim/GOOD04.SMK": [
+  1005756,
+  "d777dd3e04aef5f27f3322d314bf9af223d672523dcb4f4dfd2c4ea69b00255b"
+ ],
+ "/game/anim/GOOD04W.SMK": [
+  325760,
+  "7e89f128b585cb07a01f7ac1a8153020bc071fc7cd698cdd55a86a395d216985"
+ ],
+ "/game/anim/GOOD05.SMK": [
+  155000,
+  "fc4eb078eb33f3cab028e79d7b4b954792fdf9cbbde4e0e9867ac1bef0a1124e"
+ ],
+ "/game/anim/GOOD05V.SMK": [
+  2639972,
+  "fbb84517a369faf3841f9263317afd0e07720809afd3dd4517a9a8cd4e999cec"
+ ],
+ "/game/anim/GOOD06.SMK": [
+  180688,
+  "c6f4ecda184c44c64728524628eb52d376b5c87526ef29b66b08777bc3918fc7"
+ ],
+ "/game/anim/GOOD06AV.SMK": [
+  1025824,
+  "03f2789e5bb341ac89f28de174f33e279d8196bd209815bbda2fe94c2a830292"
+ ],
+ "/game/anim/GOOD06BV.SMK": [
+  906032,
+  "f1c2cee97a3c0dcee03757da160fadf8f60880c0c815c2e57366ab6146ecea15"
+ ],
+ "/game/anim/GOOD07.SMK": [
+  649872,
+  "a735100284dcfe24a93eb065c5bf5fe94c771491dfd08678b21c561edb94ac98"
+ ],
+ "/game/anim/GOOD07QW.SMK": [
+  462508,
+  "0482796e731d3e4e03e438e34cfad8ec12bdef37ace99bd7dd6f9e9f8da6ff76"
+ ],
+ "/game/anim/GOOD08.SMK": [
+  1926792,
+  "a5de458d31b845f1a1a63fb73931142a1e8ca0f5edd805f82c9bf7493fa6cecc"
+ ],
+ "/game/anim/GOOD08W.SMK": [
+  229544,
+  "d118b580a049b4d7ec51b3ddbddd4b55df3a6e95cefff490f4fbe1d3862353c3"
+ ],
+ "/game/anim/GOOD09.SMK": [
+  510436,
+  "c5f75e8358b713ab818a703cdb02b915ddd2364f4e37a6042763021f4bec0297"
+ ],
+ "/game/anim/GOOD09W.SMK": [
+  565776,
+  "49c9ded7af616b20202fecb0d303b94473546946bf989a86d900aa8e09ec7105"
+ ],
+ "/game/anim/GOOD10.SMK": [
+  2828080,
+  "7e58663ac5dd99af8234263c8f8359ee32eb5656392a73a807cfe6d07efd02c8"
+ ],
+ "/game/anim/GOOD10W.SMK": [
+  589292,
+  "f1c99c8c1344e944deff58d54874e61ec618a18838459e3c9af00f7c896fcfcd"
+ ],
+ "/game/anim/H2INTRO.SMK": [
+  2829540,
+  "bb5479ef684578dbf3f522809fb3821795ce669a65b53de25d793fef793eebab"
+ ],
+ "/game/anim/H2XINTRO.SMK": [
+  2833376,
+  "2c238e7721aea2984aa77c0c0325df40320a9cf6690764ba90e97411514699ee"
+ ],
+ "/game/anim/INTRO.SMK": [
+  21067816,
+  "b49f276cd205ea28c41be817caa4a8496a89b313e153798a0c587f60b4069bb7"
+ ],
+ "/game/anim/IVYBACK.SMK": [
+  142056,
+  "b1c88937c14659d9f995fe8de563bafa36b51358c97b6204967c74cad1060d44"
+ ],
+ "/game/anim/IVYDES.SMK": [
+  194808,
+  "53f92c6e71ac4ce3abf97e4d0b827dac3d0e3767e77c2c6ced11e18d743f753f"
+ ],
+ "/game/anim/IVYPOL.SMK": [
+  185696,
+  "47adb203329a6d6130714e57df85745958cca91d8c5278be6b4811f32e8afbe4"
+ ],
+ "/game/anim/IVYVOY.SMK": [
+  188080,
+  "45bb9e5b23f39f8e34de58d9e004a38a9b0b5a3ecfbe9fb87463fa32c5837254"
+ ],
+ "/game/anim/IVYWIZ.SMK": [
+  151548,
+  "0d12630044b8d31a1af0cf99a49f6cfa2ff2d8b040eca99d109f0d811134c177"
+ ],
+ "/game/anim/LIBRARY.SMK": [
+  695872,
+  "7e41010882f410c797b53f45381f2656bcb3d21197ad7603b78b0e1b953b3656"
+ ],
+ "/game/anim/LIBRARYW.SMK": [
+  325672,
+  "9c052b82dbff919d8a6e4462cb2cec44c20ad3d43f562d9ef2f6b2f67c849885"
+ ],
+ "/game/anim/LOSE.SMK": [
+  445112,
+  "26ecb1f11b9d9a9bcda82a5c7d1b39add0a1b99cb2ced2b3edac8bad8d67fa39"
+ ],
+ "/game/anim/MIXDES10.SMK": [
+  218736,
+  "8f9da10d1a965e8c903a14aae57da918297a5b15e95f831ed88af46925bf6c46"
+ ],
+ "/game/anim/MIXDES11.SMK": [
+  454056,
+  "7cc4a2ec9daba455bc797404a5372ecb4decc7bd3289873d7e040cb3332c9f7d"
+ ],
+ "/game/anim/MIXDES12.SMK": [
+  365300,
+  "991f0297a126cc4692c8651db57eee8f27421e990f43d3136dd4ef3a36eadb1c"
+ ],
+ "/game/anim/MIXDES13.SMK": [
+  339224,
+  "e456b19bc1c9807cd2d0c7d3d03eb7ea834d531282b034999eb8b206c94b2b5f"
+ ],
+ "/game/anim/MIXDES14.SMK": [
+  415672,
+  "e176b79057c6f7e5de8020a53f1232cf6886268280a75d635362443539436548"
+ ],
+ "/game/anim/MIXDES15.SMK": [
+  163496,
+  "03d8e1ddd323dc38525f48c0e5aabd3fcd1b242649e6007225e66c0aa61946e8"
+ ],
+ "/game/anim/MIXDES9.SMK": [
+  213264,
+  "bba0cdfd3c5e71a8a33595a6a36c871f6710581ab33616400d08834626cfb661"
+ ],
+ "/game/anim/MIXPOL1.SMK": [
+  335212,
+  "8b029c27d5d6484fbb0a5c93b593ecd2d3baaf5ef69a769696b5bcb0775b25ba"
+ ],
+ "/game/anim/MIXPOL2.SMK": [
+  400920,
+  "5f09ea7b8ac07dc17f9b95a8c7421a616d406f58c637b8831dd811016a4a9031"
+ ],
+ "/game/anim/MIXPOL3.SMK": [
+  426860,
+  "5c193ecf5a216ae126f7fb38b18e746ef07a909385e62670178a9e251b472eee"
+ ],
+ "/game/anim/MIXPOL4.SMK": [
+  409772,
+  "8f166bd1fea5659f5769fc1bc2a9d43cce89b554959ccf9190cc46fe9c061b68"
+ ],
+ "/game/anim/MIXPOL5.SMK": [
+  288172,
+  "857bdf23c1e04bae464de67c2c3224ca4acca730acd303d2ad1be0ff64d87243"
+ ],
+ "/game/anim/MIXPOL6.SMK": [
+  318140,
+  "248fee74b85faf5487e2ff011570c1e4eabf30ac7b826973c7892c75d29a04d3"
+ ],
+ "/game/anim/MIXPOL7.SMK": [
+  330284,
+  "7fd75f54793d57cb078f6eceff812f0d7e8641617b2ae70d20ac7b3cdc9a2026"
+ ],
+ "/game/anim/MIXPOL8.SMK": [
+  473804,
+  "75cc9bc3df72b606c245c03518e2757f263b7fd2b0bb900a9024c3b6e7064651"
+ ],
+ "/game/anim/MIXVOY21.SMK": [
+  200376,
+  "c4ba7f8c37c4cf8bcc169001295e370b7914237c231d0612c74b150ed9054604"
+ ],
+ "/game/anim/MIXVOY22.SMK": [
+  214120,
+  "9ba388585e40372470f134632ca47e42022dfcde6f7ed141aa3589e19a4dd8f8"
+ ],
+ "/game/anim/MIXVOY23.SMK": [
+  374712,
+  "b2a50f77b13a9a21a7075cdbb14cf98d40b74648d0f783d4c59800cea641b801"
+ ],
+ "/game/anim/MIXVOY24.SMK": [
+  161348,
+  "411fb18ec37492a797e9060c9f663bbd337423f2414fb7e2078dc09cb99b524c"
+ ],
+ "/game/anim/MIXVOY25.SMK": [
+  146660,
+  "9c110308de38f1a1dbb0702198191377ec3dab7d2c3940ca10e8ee48c2abea49"
+ ],
+ "/game/anim/MIXWIZ16.SMK": [
+  386812,
+  "bf3d2cdd16912a1771455311bb4996254c8bb821869be31a886fa23f55b43825"
+ ],
+ "/game/anim/MIXWIZ17.SMK": [
+  331512,
+  "616e41b5c701021a549e9bf3885bb066f794519b496f6adae0eedf8d2efb0e0e"
+ ],
+ "/game/anim/MIXWIZ18.SMK": [
+  369764,
+  "630f85b58685d4ce14967ab20893279d39b90de3d7e6bd0143ae013945f4d0aa"
+ ],
+ "/game/anim/MIXWIZ19.SMK": [
+  181852,
+  "42810ec5086ae4310cfc35ec75166c65725e693e73028a253497da9d0019fb1a"
+ ],
+ "/game/anim/MIXWIZ20.SMK": [
+  242212,
+  "5f12ccc3a57d5f70583e8d6dc21af2966501669f8057c9099ac337b5e3d89a83"
+ ],
+ "/game/anim/MM6.SMK": [
+  5314516,
+  "c394173d58eab4706e8f59e06de7dceee4215255d2b09258abdcc96208521c2f"
+ ],
+ "/game/anim/NWCLOGO.SMK": [
+  2195044,
+  "c5c77411672f67204cc0fd37d357826bfd100e9733f376e61578c4d21f811342"
+ ],
+ "/game/anim/POL1.SMK": [
+  1134204,
+  "a9efd4e6815b56f560b3d85720b90f2ab99f78fff70fcef76f016ddb3c8ab0e0"
+ ],
+ "/game/anim/POL2.SMK": [
+  1094884,
+  "c24dad593ca8634cfc7cf5428f443421710568badd13830285eecfca6c498a20"
+ ],
+ "/game/anim/POL3.SMK": [
+  1138196,
+  "8b0e3aefbd3f0145c6e7cb23eaa8d50ad3061cbd9338b59d098adc92b5e60ab5"
+ ],
+ "/game/anim/POL4.SMK": [
+  923372,
+  "386bd88ac37c5fbecc276558f94e35e4a82aea98ebcae8a4de124aa9c5929954"
+ ],
+ "/game/anim/POL5.SMK": [
+  1152840,
+  "af705e97509c7092d49916fda0c6ca77efe9e13b908a1174c0f106de5ac891da"
+ ],
+ "/game/anim/POL6.SMK": [
+  1015304,
+  "a5e9bf3776fef3673d149f5e87f521bd844e71989e26835dcb44f91ba09eedd2"
+ ],
+ "/game/anim/POL7.SMK": [
+  950180,
+  "e823cf917027f272f31ce6117b0d912e0ff4cb3e783d682bb19120d2719dabbe"
+ ],
+ "/game/anim/POL8.SMK": [
+  1128348,
+  "ac9646def6107d1eefce17aa7dcebd6f279ad25019a0b634d13dd2e221676d8c"
+ ],
+ "/game/anim/PRISON.SMK": [
+  7388460,
+  "820e20569235f5c8d4ba8ec4ed96492fad4bae7edaa4587707c3fceca654f93a"
+ ],
+ "/game/anim/RBETRAYV.SMK": [
+  1257804,
+  "92997c0365bb8469f9108f60fbf81e4bac7965e9bbf9d98ead59ed5318ce133b"
+ ],
+ "/game/anim/SBETRAYV.SMK": [
+  355932,
+  "478eee19765495c5adc747529666cba9b9241342fd63ec4f293c1b05b49e13ac"
+ ],
+ "/game/anim/SCHOOSE.SMK": [
+  380272,
+  "f26bf1b74176275a075ceb9ffb437959a987c9f20f3a8f8d8be0175002615d10"
+ ],
+ "/game/anim/SCYBCRED.SMK": [
+  573480,
+  "9d7da1dbf4fb78ce855a2163b6fd88ba0eb5f708495a338b34a1bd01cb4b38f7"
+ ],
+ "/game/anim/SCYLOGO.SMK": [
+  633120,
+  "77ea3295a07f31ca78adf975e258da52cf6170ceb948669f5784b3c4f093b0ee"
+ ],
+ "/game/anim/SDEFEAT.SMK": [
+  565000,
+  "8a0da700f3b123c0689f2c961f53dac79fb3365b1f62493bb57970dadbf6385f"
+ ],
+ "/game/anim/SDES10.SMK": [
+  999948,
+  "98912fac51d4ea201427adcab5792f736ee87345680ee15aaf278d611ddc36a0"
+ ],
+ "/game/anim/SDES11.SMK": [
+  635320,
+  "f993b6c38f1c63d0cb21bcee98e3c8bad59013fc522d914ea5d1a6c27f2f6339"
+ ],
+ "/game/anim/SDES12.SMK": [
+  655020,
+  "94747a94ff876b0a362670fbe15c460023553c080529f8d9ab162f15d8916ffb"
+ ],
+ "/game/anim/SDES13.SMK": [
+  667664,
+  "613503b7d5b20bfcc6e13cb673c4c65c789998f58ef533d515abd1f3ab20d0ff"
+ ],
+ "/game/anim/SDES14.SMK": [
+  609388,
+  "22bc3e4039369532b91eff368229e374c106965b3123b287078980529112cf19"
+ ],
+ "/game/anim/SDES15.SMK": [
+  642868,
+  "3ca5dec3046c3fb39dbc2b897c7c43c4a08aabaf6f6b948d5eb4c34cca3f777f"
+ ],
+ "/game/anim/SDES9.SMK": [
+  499044,
+  "12a46d45ee53c257879709501c648f8d0e70722dff345f0325ec6452d2e0e742"
+ ],
+ "/game/anim/SEVIL01.SMK": [
+  173972,
+  "27e13c8b4f2f6649a57f105b091b3ec2bee5b949f1525aaf2b1e2df93747404e"
+ ],
+ "/game/anim/SEVIL01V.SMK": [
+  467652,
+  "9f9b7437fbea473f3f9838371c250a4e60e09e90d1ca81b55ee36febb0356999"
+ ],
+ "/game/anim/SEVIL02.SMK": [
+  246356,
+  "6933da8923d45af55ae470a410330064e823daa4f276caa946c2e20ba44dba2e"
+ ],
+ "/game/anim/SEVIL03.SMK": [
+  414728,
+  "d9cfef2e45d08208ece3d55a4ef4e5a35819bf8b12a453f38fccd8d9e0ee95b7"
+ ],
+ "/game/anim/SEVIL05.SMK": [
+  81768,
+  "0db13ea3a5aa067aad8bba7f78005602b4549a0c333b34d2412acaa715187007"
+ ],
+ "/game/anim/SEVIL06.SMK": [
+  254640,
+  "8afe6d7364e371bc2408f85509fe5b172ac24c912ce4b28d0a5dd18c77c84c87"
+ ],
+ "/game/anim/SEVIL07.SMK": [
+  592208,
+  "5d48bd35447c3efc444163def4781c2beadc26710d8fde571fdda0ae981c96b3"
+ ],
+ "/game/anim/SEVIL08.SMK": [
+  914904,
+  "ee53cc1a5df306bb30c6d1cb6d2d94927d7626b83cabbc65c66ac9b78d3a67cd"
+ ],
+ "/game/anim/SEVIL09.SMK": [
+  281524,
+  "0ea0f58980a64c62e697ea448ef49f74ecb4efb472b1fb78dcebea469bb36a3a"
+ ],
+ "/game/anim/SEVIL10.SMK": [
+  286736,
+  "9f383b210b2cc9df61f9c4031f9a0b784d892eeda9a98df99cdb629da2e94c1a"
+ ],
+ "/game/anim/SEVIL5AV.SMK": [
+  530216,
+  "858362ff3a9a3357bbd5a51ee8eeb5b8f7adf9467477e9a65f2bcd2664dfd49f"
+ ],
+ "/game/anim/SEVIL5BV.SMK": [
+  847724,
+  "2b5256d9d6a9f5f63b41fbf9b0b89dddf100b18ddec7d859c715543720629346"
+ ],
+ "/game/anim/SGOOD01.SMK": [
+  123148,
+  "d3291d2e548fe7df8fb2fa61fdf4024ac58bf7ff5f7abcc96d65b91d6ac4e8ec"
+ ],
+ "/game/anim/SGOOD01V.SMK": [
+  751280,
+  "083045b59004b1bef7faf27d12bae48d649644990e381b22597a04f9329a9578"
+ ],
+ "/game/anim/SGOOD02.SMK": [
+  222364,
+  "860cab2fceceaceb7c31a5efd248d361fc7e4fdba81f7f12f497b3d2ffc35c69"
+ ],
+ "/game/anim/SGOOD03.SMK": [
+  319244,
+  "1efad961775c1538a0834eb1b9a099c2693bc0ce4c8aa71310319e9cd726337b"
+ ],
+ "/game/anim/SGOOD04.SMK": [
+  283240,
+  "3a5f00b14680a912cdb5d5d86b2d9f62001e1a6a9bb7897853a92520ee1e379a"
+ ],
+ "/game/anim/SGOOD05.SMK": [
+  81768,
+  "0db13ea3a5aa067aad8bba7f78005602b4549a0c333b34d2412acaa715187007"
+ ],
+ "/game/anim/SGOOD05V.SMK": [
+  886604,
+  "42013a24278bc8cc63a4d6ee17942c3ccff0b5ee560a1816b1e2e88a7be66da3"
+ ],
+ "/game/anim/SGOOD06.SMK": [
+  98244,
+  "b578cd01bdf6f767d355215f4b66782b62fd23704624c4aecddf3cdc858e154c"
+ ],
+ "/game/anim/SGOOD07.SMK": [
+  244348,
+  "836432ab86dc7d9c87e97ed799fdd1e6ca9b40b76f4453b41016c3bedd7e195e"
+ ],
+ "/game/anim/SGOOD08.SMK": [
+  498956,
+  "c44a8205496db1267dcdc445ff53eb175f2383e4b6d7dfc5a4385504eda95308"
+ ],
+ "/game/anim/SGOOD09.SMK": [
+  271668,
+  "a13b09fa793a21f37901afc951e601108fa4b4f4c68f8ad5540c177168b3d80b"
+ ],
+ "/game/anim/SGOOD10.SMK": [
+  724316,
+  "d4f43c9d4ddd406a622805f43cbc140f24878ddcb91bf257aa969a432f69fe52"
+ ],
+ "/game/anim/SGOOD6AV.SMK": [
+  519188,
+  "6845fbf310b966e14152bf05f1f288203874e5cf81243f37516823530257f288"
+ ],
+ "/game/anim/SGOOD6BV.SMK": [
+  454404,
+  "ce85824f2b46729e2b2431f24dbfb6d0206bf66a8564bcf49ba2c34b84b4da87"
+ ],
+ "/game/anim/SH2INTRO.SMK": [
+  497564,
+  "2eebfd41c8fe4f85f1b4f8b42bd68085894ca07005dfd68024bdd9992ba371f0"
+ ],
+ "/game/anim/SH2XINTR.SMK": [
+  1809960,
+  "22ee999ba79b87e3ea12bb68f7c1a038df605be14d0dec51fd3d2551e93a01ed"
+ ],
+ "/game/anim/SINTRO.SMK": [
+  2904756,
+  "d8b092644b8498dcc45de6e207c456ece1e2c15540e1b3f18768f56d9312d78d"
+ ],
+ "/game/anim/SLIBRARY.SMK": [
+  235280,
+  "f5671f126bb6ed1448c126bf646703c96cbb5b9dc3576c818d62376a239bf73f"
+ ],
+ "/game/anim/SLOSE.SMK": [
+  246316,
+  "9bdd09d063a3129b48cdc0a91d114a4ab17df314e75f69eb05a19f025b4fd5b5"
+ ],
+ "/game/anim/SMM6.SMK": [
+  2432448,
+  "877ceb0c3117cc84bce784f0644a48c3351bddb869fbe0780c3887b8d4f3f536"
+ ],
+ "/game/anim/SNWCLOGO.SMK": [
+  421996,
+  "8a0c9c46a4560a5374ec41e2078d2762ef0367c17273d9eb48ba75128ebca12a"
+ ],
+ "/game/anim/SPOL1.SMK": [
+  667468,
+  "cfaeacb3f895135b1d98ba8133f85abf57d62ed2a1dd2597d15af2ab5b29d328"
+ ],
+ "/game/anim/SPOL2.SMK": [
+  621932,
+  "ff286274a00b09167cb09b551876a22b4ad57661b40c0c2e040f81b2b65a73e0"
+ ],
+ "/game/anim/SPOL3.SMK": [
+  652904,
+  "28e7300c946e2815dbacec571011aebf4240bd06422c1ac026b99c99fb76146c"
+ ],
+ "/game/anim/SPOL4.SMK": [
+  522352,
+  "47fc216597dd02984175faa57ff6cffa8b7f669c9d588e1df3555044b024c1c5"
+ ],
+ "/game/anim/SPOL5.SMK": [
+  663088,
+  "5867f688efbf4768f6be36122c73aaa6ae815f33d9bb446cf29149dc8de9343f"
+ ],
+ "/game/anim/SPOL6.SMK": [
+  584932,
+  "d3988fc53e0e974da9c8b9f0b6661210ee7bc84993c73367bf01e19f9f166b6a"
+ ],
+ "/game/anim/SPOL7.SMK": [
+  562548,
+  "2984dac4112235fcc80e46c062b0a1259b8e0f3adf4271f232eb7cb262310f57"
+ ],
+ "/game/anim/SPOL8.SMK": [
+  652212,
+  "4ffa635d9b4c52e832e057a1718e6c97a5a7d94bb05836e65c4e66b6a605565d"
+ ],
+ "/game/anim/SPRISON.SMK": [
+  1478352,
+  "6bc45c54b9caaffb74794cf62030efb9b776d779ebcdca097c6f8f2e85eb47e8"
+ ],
+ "/game/anim/SVOY21.SMK": [
+  714388,
+  "9f307c8517c0bbe4e581719e1f696ae0b566d45a5a731dcd0874d9467aa25cf6"
+ ],
+ "/game/anim/SVOY22.SMK": [
+  602684,
+  "99e1b5c9cfe953b2c3ebdeb39c0c164c90becd559511ab29e2760b8b3303cd78"
+ ],
+ "/game/anim/SVOY23.SMK": [
+  1156792,
+  "3f2ddc7db26d3c8b7fab2e18c864f5b321f3e05b708a5207053daf8eba3e15a3"
+ ],
+ "/game/anim/SVOY24.SMK": [
+  1280020,
+  "363a5c0e3f0808ea9e9a67ca2c39edbe8137aefdc603c5dca2e64ec7a75d1664"
+ ],
+ "/game/anim/SVOY25.SMK": [
+  554716,
+  "9b743cf71a379398114aec8a7415112a9f2c616c43707828e13c4ffd9760f0cb"
+ ],
+ "/game/anim/SWINS.SMK": [
+  700684,
+  "af3258955c774891252c4b9ee9e5dbb2c7bdd750ae68658a15d9e5cefd5b69ff"
+ ],
+ "/game/anim/SWIZ16.SMK": [
+  598048,
+  "28afce8fab900ad2c14786aa4044f0193fd75e1b5f0adb88109e3865cfb8961d"
+ ],
+ "/game/anim/SWIZ17.SMK": [
+  614048,
+  "a77a8ae7ae8960e22adf72d0bfecd19bbd37156b648bd1d65daecfb6769c3299"
+ ],
+ "/game/anim/SWIZ18.SMK": [
+  512172,
+  "37b4152266b936dfa3fec4071148d40ccf1bc11d3a8770a12c5d28ea3bfd5f55"
+ ],
+ "/game/anim/SWIZ19.SMK": [
+  640960,
+  "1ac4cae0271b2f256854862cc7cd9ebc31d0ed38004e2f6d20d544f1e0cff21f"
+ ],
+ "/game/anim/SWIZ20.SMK": [
+  494864,
+  "f85e8560285f1822009e1574b883f683d82184ed3aedcd5d75cdf645eceef3da"
+ ],
+ "/game/anim/VOY21.SMK": [
+  1225136,
+  "a49d79a3a05074ee0d7957eb4cc3ab113ba7df653f9c89509bc8f4116776549a"
+ ],
+ "/game/anim/VOY22.SMK": [
+  1091228,
+  "7afbb999620a2fcb63ce96ee213f5d9bf7f0ac5d6087cc202cc71088f7b16894"
+ ],
+ "/game/anim/VOY23.SMK": [
+  1954264,
+  "84af3283f19ef7d654aec8ecee96b9ac686cf723486f478ed8302a125ed6ee21"
+ ],
+ "/game/anim/VOY24.SMK": [
+  2095708,
+  "50eb26bd0071a41f6db75ac309803e7327e29f18162c10beed7ecaa142d3ef65"
+ ],
+ "/game/anim/VOY25.SMK": [
+  849712,
+  "ee8cb428bf64886a4b398a5d3f50e1f587ca3244b5e9562982c20ec33d03f454"
+ ],
+ "/game/anim/WIN.SMK": [
+  2534028,
+  "d1ca158d9a680e27b1e306e578b2cdd1a0ed547e91361b9f99e4093bcd92baf8"
+ ],
+ "/game/anim/WIZ16.SMK": [
+  1047304,
+  "733b80f714037270310ab0705dda82a11acdf9d59b4bf819ca6f437d649f3c79"
+ ],
+ "/game/anim/WIZ17.SMK": [
+  1054284,
+  "c083bb2e0f6142470d14187ffe36ec9fc5b857d3a057cea3d5792968d726388d"
+ ],
+ "/game/anim/WIZ18.SMK": [
+  899888,
+  "79ea009be8154a50ff407d77c10a46126907bc89c048aa78da781724dcc1ad6f"
+ ],
+ "/game/anim/WIZ19.SMK": [
+  1135764,
+  "a9a2e17a37a12b1bf0256209654243b118e9abb1d46ca2b5bb012d96de615fd9"
+ ],
+ "/game/anim/WIZ20.SMK": [
+  852776,
+  "a24b4b8e3d191829a78aff6a02ee557b50b0a2a72187063a13948c4f9bd5ea48"
+ ]
+}
