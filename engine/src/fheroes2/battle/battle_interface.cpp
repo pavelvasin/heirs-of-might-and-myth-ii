@@ -111,6 +111,50 @@ namespace
     }
 #endif
 
+    // Siege pieces are emitted in the same order as the native blits. Only
+    // replace a sprite when the current browser layer has accepted it.
+    constexpr int32_t mainTowerSlot = -1;
+    constexpr int32_t gateArchSlot = -2;
+
+    void drawSiegePart( fheroes2::Image & surface, const Castle & castle, const fheroes2::Sprite & sprite, const int32_t x, const int32_t y,
+                        const int32_t slot, const int32_t state, const int32_t frame, const bool nativeVisible = true )
+    {
+#ifdef __EMSCRIPTEN__
+        if ( EM_ASM_INT( {
+                 return window.HeirsLand && window.HeirsLand.siege && window.HeirsBattle && window.HeirsBattle.prop
+                     && window.HeirsBattle.prop( HEAPU8, $0, 3, $1, $2, $3, $4, $5, $6, $7, $8, $9 ) ? 1 : 0;
+             }, surface.image(), x, y, sprite.width(), sprite.height(), castle.GetRace(), slot, state, frame, castle.isFortificationBuilt() ? 1 : 0 ) ) {
+            return;
+        }
+#else
+        (void)castle;
+        (void)slot;
+        (void)state;
+        (void)frame;
+#endif
+        if ( nativeVisible ) {
+            fheroes2::Blit( sprite, surface, x, y );
+        }
+    }
+
+    void drawSiegeCloud( fheroes2::Image & surface, const fheroes2::Point & point, const int32_t icn, const uint32_t frame, const bool secondary )
+    {
+        const fheroes2::Sprite & sprite = Assets::getImage( icn, frame );
+        const int32_t x = point.x + sprite.x();
+        const int32_t y = point.y + sprite.y();
+#ifdef __EMSCRIPTEN__
+        if ( EM_ASM_INT( {
+                 return window.HeirsLand && window.HeirsLand.siege && window.HeirsBattle && window.HeirsBattle.prop
+                     && window.HeirsBattle.prop( HEAPU8, $0, 4, $1, $2, $3, $4, $5, $6, $7, $8, 0 ) ? 1 : 0;
+             }, surface.image(), x, y, sprite.width(), sprite.height(), icn == ICN::LICHCLOD ? 1 : 0, secondary ? 1 : 0, Assets::getImageCount( icn ), frame ) ) {
+            return;
+        }
+#else
+        (void)secondary;
+#endif
+        fheroes2::Blit( sprite, surface, x, y );
+    }
+
     constexpr int32_t cellYOffset = -9;
 
     constexpr int32_t turnOrderMonsterIconSize = 43; // in both directions.
@@ -1686,6 +1730,12 @@ void Battle::Interface::Redraw()
 
 void Battle::Interface::RedrawPartialStart()
 {
+#ifdef __EMSCRIPTEN__
+    // Start before RedrawCover so the drawbridge can sit below passing units.
+    EM_ASM( {
+        if ( window.HeirsBattle ) window.HeirsBattle.begin( $0, $1, $2, $3 );
+    }, _interfacePosition.x, _interfacePosition.y, _mainSurface.width(), _mainSurface.height() );
+#endif
     RedrawCover();
 #ifdef __EMSCRIPTEN__
     EM_ASM({if(window.HeirsLand)window.HeirsLand.take(HEAPU8,$0,3);},_mainSurface.image());
@@ -1782,12 +1832,6 @@ namespace
 
 void Battle::Interface::RedrawArmies()
 {
-#ifdef __EMSCRIPTEN__
-    // Unit records are emitted in the same depth order used by the battlefield.
-    EM_ASM( {
-        if ( window.HeirsBattle ) window.HeirsBattle.begin( $0, $1, $2, $3 );
-    }, _interfacePosition.x, _interfacePosition.y, _mainSurface.width(), _mainSurface.height() );
-#endif
     // Continue the idle animation for all troops on the battlefield: update idle animation frames before rendering the troops.
     IdleTroopsAnimation();
 
@@ -2414,7 +2458,8 @@ void Battle::Interface::drawHitPointsBar( fheroes2::Image & output, const fheroe
 void Battle::Interface::RedrawTroopCount( const Unit & unit, const bool isHitPointsBarEnabled )
 {
     const fheroes2::Rect & rt = unit.GetRectPosition();
-    const fheroes2::Sprite & bar = Assets::getImage( ICN::TEXTBAR, GetIndexIndicator( unit ) );
+    const int indicator = GetIndexIndicator( unit );
+    const fheroes2::Sprite & bar = Assets::getImage( ICN::TEXTBAR, indicator );
     const bool isReflected = unit.isReflect();
 
     const int32_t monsterIndex = unit.GetHeadIndex();
@@ -2449,10 +2494,11 @@ void Battle::Interface::RedrawTroopCount( const Unit & unit, const bool isHitPoi
     const fheroes2::Text text( fheroes2::abbreviateNumber( static_cast<int32_t>( unit.GetCount() ) ), fheroes2::FontType::smallWhite() );
     text.draw( sx + ( bar.width() - text.width() ) / 2, sy + 2, _mainSurface );
 #ifdef __EMSCRIPTEN__
-    // Keep the native numbers and optional health meter above every troop.
+    // Snapshot the actual label before later effects, projectiles or windows
+    // cover it. The overlay must not depend on the colours in TEXTBAR.
     EM_ASM( {
-        if ( window.HeirsBattle ) window.HeirsBattle.reserve( $0, $1, $2, $3 );
-    }, sx, sy, bar.width(), bar.height() + ( isHitPointsBarEnabled ? 4 : 0 ) );
+        if ( window.HeirsBattle ) window.HeirsBattle.reserve( $0, $1, $2, $3, $4, $5, HEAPU8, $6, $7 );
+    }, sx, sy, bar.width(), bar.height() + ( isHitPointsBarEnabled ? 4 : 0 ), unit.GetUID(), indicator, _mainSurface.image(), _mainSurface.width() );
 #endif
 }
 
@@ -2461,15 +2507,23 @@ void Battle::Interface::RedrawCover()
     _redrawCoverStatic();
 
     const Bridge * bridge = Arena::GetBridge();
-    if ( bridge && ( bridge->isDown() || _bridgeAnimation.animationIsRequired ) ) {
-        uint32_t spriteIndex = bridge->isDestroyed() ? BridgeMovementAnimation::DESTROYED : BridgeMovementAnimation::DOWN_POSITION;
+    if ( bridge ) {
+        uint32_t spriteIndex = bridge->isDown() ? BridgeMovementAnimation::DOWN_POSITION : BridgeMovementAnimation::UP_POSITION;
 
         if ( _bridgeAnimation.animationIsRequired ) {
             spriteIndex = _bridgeAnimation.currentFrameId;
         }
+        else if ( bridge->isDestroyed() ) {
+            spriteIndex = BridgeMovementAnimation::DESTROYED;
+        }
 
-        const fheroes2::Sprite & bridgeImage = Assets::getImage( ICN::getCastleIcnId( Arena::GetCastle()->GetRace() ), spriteIndex );
-        fheroes2::Blit( bridgeImage, _mainSurface, bridgeImage.x(), bridgeImage.y() );
+        const Castle & castle = *Arena::GetCastle();
+        const fheroes2::Sprite & bridgeImage = Assets::getImage( ICN::getCastleIcnId( castle.GetRace() ), spriteIndex );
+        // The raised bridge is part of the native backdrop, but the painted
+        // battlefield needs it as an explicit layer in every frame.
+        const int32_t state = bridge->isDestroyed() ? 0 : ( bridge->isDown() ? 1 : 2 );
+        drawSiegePart( _mainSurface, castle, bridgeImage, bridgeImage.x(), bridgeImage.y(), Arena::CASTLE_GATE_POS, state, spriteIndex,
+                       bridge->isDown() || _bridgeAnimation.animationIsRequired );
     }
 
     const Cell * cell = Board::GetCell( _currentCellIndex );
@@ -2708,8 +2762,16 @@ void Battle::Interface::_redrawBattleGround()
 
     const Castle * castle = Arena::GetCastle();
     int castleBackgroundIcnId = ICN::UNKNOWN;
+    bool paintedSiege = false;
+#ifdef __EMSCRIPTEN__
+    if ( castle ) {
+        paintedSiege = EM_ASM_INT( {
+            return window.HeirsLand && window.HeirsLand.siege && window.HeirsLand.siege( $0, !!$1, !!$2 ) ? 1 : 0;
+        }, castle->GetRace(), castle->isBuild( BUILD_MOAT ) ? 1 : 0, castle->isFortificationBuilt() ? 1 : 0 ) != 0;
+    }
+#endif
 
-    if ( castle != nullptr ) {
+    if ( castle != nullptr && !paintedSiege ) {
         // Castle ground.
         switch ( castle->GetRace() ) {
         case Race::BARB:
@@ -2768,7 +2830,7 @@ void Battle::Interface::_redrawBattleGround()
     }
 
     // Castle top wall.
-    if ( castle != nullptr ) {
+    if ( castle != nullptr && !paintedSiege ) {
         const fheroes2::Sprite & sprite2 = Assets::getImage( castleBackgroundIcnId, castle->isFortificationBuilt() ? 4 : 3 );
         fheroes2::Blit( sprite2, _battleGround, sprite2.x(), sprite2.y() );
     }
@@ -2878,14 +2940,14 @@ void Battle::Interface::RedrawCastle( const Castle & castle, const int32_t cellI
 
     if ( Arena::CATAPULT_POS == cellId ) {
         const fheroes2::Sprite & sprite = Assets::getImage( ICN::CATAPULT, catapult_frame );
-        fheroes2::Blit( sprite, _mainSurface, 22 + sprite.x(), 390 + sprite.y() );
+        drawSiegePart( _mainSurface, castle, sprite, 22 + sprite.x(), 390 + sprite.y(), cellId, 1, catapult_frame );
     }
     else if ( Arena::CASTLE_GATE_POS == cellId ) {
         const Bridge * bridge = Arena::GetBridge();
         assert( bridge != nullptr );
         if ( bridge != nullptr && !bridge->isDestroyed() ) {
             const fheroes2::Sprite & sprite = Assets::getImage( castleIcnId, 4 );
-            fheroes2::Blit( sprite, _mainSurface, sprite.x(), sprite.y() );
+            drawSiegePart( _mainSurface, castle, sprite, sprite.x(), sprite.y(), gateArchSlot, 1, 4 );
         }
     }
     else if ( Arena::CASTLE_FIRST_TOP_WALL_POS == cellId || Arena::CASTLE_SECOND_TOP_WALL_POS == cellId || Arena::CASTLE_THIRD_TOP_WALL_POS == cellId
@@ -2944,7 +3006,7 @@ void Battle::Interface::RedrawCastle( const Castle & castle, const int32_t cellI
         }
 
         const fheroes2::Sprite & sprite = Assets::getImage( castleIcnId, index );
-        fheroes2::Blit( sprite, _mainSurface, sprite.x(), sprite.y() );
+        drawSiegePart( _mainSurface, castle, sprite, sprite.x(), sprite.y(), cellId, Board::GetCell( cellId )->GetObject(), index );
     }
     else if ( Arena::CASTLE_TOP_ARCHER_TOWER_POS == cellId ) {
         const Tower * ltower = Arena::GetTower( TowerType::TWR_LEFT );
@@ -2959,7 +3021,7 @@ void Battle::Interface::RedrawCastle( const Castle & castle, const int32_t cellI
         }
 
         const fheroes2::Sprite & towerSprite = Assets::getImage( castleIcnId, index );
-        fheroes2::Blit( towerSprite, _mainSurface, 443 + towerSprite.x(), 153 + towerSprite.y() );
+        drawSiegePart( _mainSurface, castle, towerSprite, 443 + towerSprite.x(), 153 + towerSprite.y(), cellId, index == 19 ? 0 : ( index == 18 ? 2 : 1 ), index );
     }
     else if ( Arena::CASTLE_BOTTOM_ARCHER_TOWER_POS == cellId ) {
         const Tower * rtower = Arena::GetTower( TowerType::TWR_RIGHT );
@@ -2974,25 +3036,26 @@ void Battle::Interface::RedrawCastle( const Castle & castle, const int32_t cellI
         }
 
         const fheroes2::Sprite & towerSprite = Assets::getImage( castleIcnId, index );
-        fheroes2::Blit( towerSprite, _mainSurface, 443 + towerSprite.x(), 405 + towerSprite.y() );
+        drawSiegePart( _mainSurface, castle, towerSprite, 443 + towerSprite.x(), 405 + towerSprite.y(), cellId, index == 19 ? 0 : ( index == 18 ? 2 : 1 ), index );
     }
     else if ( Arena::CASTLE_TOP_GATE_TOWER_POS == cellId ) {
         const int index = ( Board::GetCell( cellId )->GetObject() == 1 ) ? 19 : 17;
         const fheroes2::Sprite & towerSprite = Assets::getImage( castleIcnId, index );
-        fheroes2::Blit( towerSprite, _mainSurface, 399 + towerSprite.x(), 237 + towerSprite.y() );
+        drawSiegePart( _mainSurface, castle, towerSprite, 399 + towerSprite.x(), 237 + towerSprite.y(), cellId, index == 19 ? 0 : 1, index );
     }
     else if ( Arena::CASTLE_BOTTOM_GATE_TOWER_POS == cellId ) {
         const int index = ( Board::GetCell( cellId )->GetObject() == 1 ) ? 19 : 17;
         const fheroes2::Sprite & towerSprite = Assets::getImage( castleIcnId, index );
-        fheroes2::Blit( towerSprite, _mainSurface, 399 + towerSprite.x(), 321 + towerSprite.y() );
+        drawSiegePart( _mainSurface, castle, towerSprite, 399 + towerSprite.x(), 321 + towerSprite.y(), cellId, index == 19 ? 0 : 1, index );
     }
 }
 
 void Battle::Interface::RedrawCastleMainTower( const Castle & castle )
 {
-    const fheroes2::Sprite & sprite = Assets::getImage( ICN::getCastleIcnId( castle.GetRace() ), ( Arena::GetTower( TowerType::TWR_CENTER )->isValid() ? 20 : 26 ) );
-
-    fheroes2::Blit( sprite, _mainSurface, sprite.x(), sprite.y() );
+    const bool intact = Arena::GetTower( TowerType::TWR_CENTER )->isValid();
+    const int32_t index = intact ? 20 : 26;
+    const fheroes2::Sprite & sprite = Assets::getImage( ICN::getCastleIcnId( castle.GetRace() ), index );
+    drawSiegePart( _mainSurface, castle, sprite, sprite.x(), sprite.y(), mainTowerSlot, intact ? 2 : 0, index );
 }
 
 void Battle::Interface::_redrawGroundObjects( const int32_t cellId )
@@ -5977,11 +6040,9 @@ void Battle::Interface::RedrawActionCatapultPart1( const CastleDefenseStructure 
             RedrawPartialStart();
             // Start animation of the second smoke cloud only for the bridge and after 2 frames of the first smoke cloud.
             if ( isBridgeDestroyed && frame >= bridgeDestroySmokeDelay ) {
-                const fheroes2::Sprite & sprite = Assets::getImage( icn, frame - bridgeDestroySmokeDelay );
-                fheroes2::Blit( sprite, _mainSurface, pt1.x + sprite.x(), pt1.y + sprite.y() );
+                drawSiegeCloud( _mainSurface, pt1, icn, frame - bridgeDestroySmokeDelay, true );
             }
-            const fheroes2::Sprite & sprite = Assets::getImage( icn, frame );
-            fheroes2::Blit( sprite, _mainSurface, pt2.x + sprite.x(), pt2.y + sprite.y() );
+            drawSiegeCloud( _mainSurface, pt2, icn, frame, false );
             RedrawPartialFinish();
 
             ++frame;
@@ -6026,13 +6087,11 @@ void Battle::Interface::RedrawActionCatapultPart2( const CastleDefenseStructure 
             RedrawPartialStart();
             // Draw animation of the second smoke cloud only for the bridge.
             if ( isBridgeDestroyed ) {
-                const fheroes2::Sprite & sprite = Assets::getImage( icnId, frame - bridgeDestroySmokeDelay );
-                fheroes2::Blit( sprite, _mainSurface, pt2.x + sprite.x(), pt2.y + sprite.y() );
+                drawSiegeCloud( _mainSurface, pt2, icnId, frame - bridgeDestroySmokeDelay, true );
             }
             // Don't draw the smoke cloud after its animation has ended (in case the second smoke cloud is still animating).
-            if ( frame <= maxFrame ) {
-                const fheroes2::Sprite & sprite = Assets::getImage( icnId, frame );
-                fheroes2::Blit( sprite, _mainSurface, pt1.x + sprite.x(), pt1.y + sprite.y() );
+            if ( frame < maxFrame ) {
+                drawSiegeCloud( _mainSurface, pt1, icnId, frame, false );
             }
             RedrawPartialFinish();
 

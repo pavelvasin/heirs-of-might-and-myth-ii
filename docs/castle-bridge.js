@@ -248,6 +248,95 @@ function header(keep){
   region(x,0,size,61,3,'resource'+num,labels[num]+'  ·  '+view.funds[num]+'   /   '+L('Daily income','Ежедневный доход'))
  }
 }
+// Half of each house's gold setting. Mirror around the cabochon so a
+// longer muster count can widen the centre without stretching the ornament.
+const settings={
+ knight:['#377ace','#13294f','M-2 0Q3 0 11-6Q10-2 4 0L9-1Q7 2 3 2L6 3Q3 6-2 4Z'],
+ barbarian:['#fa7243','#4e0d1c','M-2-2Q6 1 9-9Q11 1 3 4L6 5L0 7Z'],
+ sorceress:['#70da94','#104232','M-2 0Q-1-5 10-7Q8 0 1 0Q4 0 7 4Q0 6-2 0Z'],
+ warlock:['#bb69c6','#451b4b','M-2 1L4-6L11-8L8-3L9 1Q5-2 5 3Q2 1 2 6L-1 4Z'],
+ wizard:['#68ccff','#10396d','M-1-5Q3 4 11-2Q9 3 3 3L5 6L-1 4ZM5-8L6-5L9-4L6-3L5-1L4-3L1-4L4-5Z'],
+ necro:['#53d7b1','#113832','M-2 2Q3-4 6-10L6-4L10-7Q5-2 5 5L2 2L1 7Z']
+};
+for(const s of Object.values(settings))s[2]=new Path2D(s[2]);
+const crown=new Path2D('M-8 3L-9-5L-5-2L-4-7L0-3L4-7L5-2L9-5L8 3Q0 0-8 3Z');
+const glint=new Path2D('M0 -1Q.06 -.06 .82 0Q.06 .06 0 1Q-.06 .06 -.82 0Q-.06 -.06 0 -1Z');
+function landmark(p,skin,t,over){
+ const {x,y,b,keep}=p,stock=b.tile<6,closed=keep&&blocks(view.status);
+ const [light,deep,leaf]=settings[skin];
+ c.save();c.translate(x,y);
+ if(view.raising===b.id)c.globalAlpha=.36+.64*view.fade/255;
+ c.font='bold 15px Georgia, serif';c.textAlign='center';c.textBaseline='middle';
+ const r=stock?13:keep?12:8.5,w=stock?max(r,c.measureText(String(b.count)).width/2+7):r;
+ const halo=over?46:w+12,glow=c.createRadialGradient(0,0,r*.5,0,0,halo);
+ glow.addColorStop(0,over?'#fffbdc':'#271202cc');glow.addColorStop(.48,over?'#ffcd6682':'#35190659');
+ glow.addColorStop(1,over?'#ffb84000':'#35190600');
+ c.fillStyle=glow;c.fillRect(-halo,-halo,2*halo,2*halo);
+ if(over)c.scale(1.12,1.12);
+ const metal=c.createLinearGradient(0,-r,0,r);
+ for(const [at,color] of [[0,'#fff6bd'],[.26,'#eaa448'],[.45,'#fff4ba'],[.68,'#a55a22'],[.93,'#ffd67e'],[1,'#fff6bf']])metal.addColorStop(at,color);
+ function goldwork(shape){
+  c.lineJoin='round';c.lineWidth=1.9;c.strokeStyle='#492109dc';c.stroke(shape);
+  c.fillStyle=metal;c.fill(shape)
+ }
+ for(const sign of [-1,1]){
+  c.save();c.scale(sign,1);c.translate(w,0);
+  if(!stock&&!keep)c.scale(.78,.78);
+  goldwork(leaf);c.restore()
+ }
+ const bezel=new Path2D();bezel.ellipse(0,0,w,r,0,0,turn);goldwork(bezel);
+ const enamel=c.createRadialGradient(-w*.17,-r*.8,0,0,-r*.28,r*1.45);
+ enamel.addColorStop(0,closed?'#ff9673':light);enamel.addColorStop(stock ? .31 : .68,closed?'#841a25':deep);
+ enamel.addColorStop(1,closed?'#d44d3b':light);
+ c.beginPath();c.ellipse(0,0,w-2,r-2,0,0,turn);
+ c.fillStyle=enamel;c.fill();c.strokeStyle='#5d3315';c.lineWidth=.85;c.stroke();
+ c.beginPath();c.ellipse(-w*.28,-r*.53,w*.34,r*.12,-.39,0,turn);
+ c.fillStyle=stock?'#fffdde54':'#fffde3ca';c.fill();
+ if(keep){
+  c.save();c.translate(0,-r);goldwork(crown);c.restore()
+ }
+ if(stock){
+  c.fillStyle=b.count?'#fff9dd':'#d0c9b6';c.shadowColor='#180c05';c.shadowBlur=3;
+  c.fillText(String(b.count),0,.9);c.shadowBlur=0
+ }else if(closed){
+  c.beginPath();c.moveTo(-4,-4);c.lineTo(4,4);c.moveTo(4,-4);c.lineTo(-4,4);
+  c.strokeStyle='#fff2cf';c.lineCap='round';c.lineWidth=2.4;c.stroke()
+ }else{
+  c.save();c.scale(r*.61,r*.69);c.fillStyle='#fff5bc';c.fill(glint);c.restore()
+ }
+ if(over){
+  c.translate(w*.75,-r*.66);const a=7+sin(t*.005);
+  c.scale(a,a);c.fillStyle='#fffce4';c.fill(glint)
+ }
+ c.restore()
+}
+// Only the selected building gets a caption. Choose the side with room
+// for the whole name, keeping the other markers and both command bars clear.
+function landmarkName(p,pts,bottom){
+ const title=p.b.name;
+ c.save();c.font='19px Georgia, "Times New Roman", serif';c.textAlign='center';c.textBaseline='middle';
+ const half=c.measureText(title).width/2+11;
+ let best,score=Infinity;
+ for(const offset of [0,-half*.65,half*.65])for(const sign of [1,-1]){
+  const x=max(half+8,min(W-half-8,p.x+offset)),y=p.y+sign*39;
+  if(y<83||y>bottom-22)continue;
+  let crowd=0;
+  for(const q of pts)if(q!==p&&Math.abs(q.x-x)<half+20&&Math.abs(q.y-y)<31)crowd+=q.b.tile<6||q.keep?3:1;
+  if(crowd<score){best={x,y};score=crowd}
+ }
+ c.translate(best.x,best.y);
+ c.save();c.scale(half+38,29);
+ const mist=c.createRadialGradient(0,0,.28,0,0,1);
+ mist.addColorStop(0,'#180f1ec9');mist.addColorStop(.55,'#221322a8');mist.addColorStop(1,'#24112200');
+ c.fillStyle=mist;c.fillRect(-1,-1,2,2);c.restore();
+ c.shadowColor='#1c0911';c.shadowBlur=5;c.lineWidth=2.3;c.strokeStyle='#210c119e';c.strokeText(title,0,0);
+ c.fillStyle='#fff6d7';c.fillText(title,0,0);c.shadowBlur=0;
+ const line=c.createLinearGradient(-half,0,half,0);
+ line.addColorStop(0,'#f6ae5400');line.addColorStop(.5,'#ffe4a0');line.addColorStop(1,'#f6ae5400');
+ c.strokeStyle=line;c.lineWidth=1;c.beginPath();c.moveTo(-half,11);c.quadraticCurveTo(0,16,half,11);c.stroke();
+ c.translate(0,13.5);c.scale(5,4);c.fillStyle='#ffefb2';c.fill(glint);
+ c.restore()
+}
 function homes(t,skin){
  const bottom=H-196,span=W+wing*2,hh=bottom-61;
  const img=images[skin],{focus,points}=hall();
@@ -278,7 +367,7 @@ function homes(t,skin){
   pts.push({...p,b,keep:b.tile===19})
  }
  header(ss.find(b=>b.tile===19));
- const hover=[];
+ let hover;
  for(const p of pts){
   const {x,y,b,keep}=p;
   const sep=min(...pts.filter(q=>p!==q).map(q=>nearest(p,q)));
@@ -288,31 +377,10 @@ function homes(t,skin){
   const notice=keep?L('Construction','Строительство')+(blocked?'  ·  '+reason(view.status):''):(b.hint||current);
   const rw=min(r,x-1,W-x-1),rh=min(r*.74,y-62,bottom-y-1);
   const over=region(x-rw,y-rh,2*rw,2*rh,b.pos,'house'+b.id,notice);
-  const tone=over?'#fff9d7':palace();
-  c.save();
-  if(view.raising===b.id)c.globalAlpha=.36+.64*view.fade/255;
-  const aura=c.createRadialGradient(x,y,0,x,y,over?59:25);
-  aura.addColorStop(0,tone+(over?'96':'71'));aura.addColorStop(1,tone+'00');
-  c.fillStyle=aura;c.fillRect(x-61,y-61,122,122);
-  c.translate(x,y);c.rotate(Math.PI/4);
-  c.shadowColor='#000';c.shadowBlur=5;
-  c.strokeStyle='#ffe5ad';c.lineWidth=1;c.fillStyle='#121111e9';
-  c.fillRect(-6,-6,12,12);c.strokeRect(-6,-6,12,12);c.fillStyle=tone;c.fillRect(-3.2,-3.2,6.4,6.4);c.restore();
-  if(blocked)badge(x,y,view.status,14);
-  if(over||ss.length<8||keep||b.count>0){
-   const label=()=>{
-    c.save();c.font=(over?'17':'15')+'px Georgia,serif';
-    const ww=min(over?196:max(74,sep*.94),176,max(74,c.measureText(current).width+24)),cy=y+(blocked?28:23);
-    const g=c.createLinearGradient(x-ww*.6,0,x+ww*.6,0);
-    g.addColorStop(0,'#04051200');g.addColorStop(.22,'#040510d9');g.addColorStop(.78,'#040510d9');g.addColorStop(1,'#04051200');
-    c.fillStyle=g;c.fillRect(x-ww*.6,cy-12,ww*1.2,24);
-    c.shadowColor='#000';c.shadowBlur=3;
-    text(current,x,cy+1,over?17:15,over?tone:white,'center',ww-12);c.restore()
-   };
-   if(over)hover.push(label);else label()
-  }
+  if(over)hover=p;
+  else landmark(p,skin,t,false)
  }
- hover.forEach(draw=>draw());
+ if(hover){landmark(hover,skin,t,true);landmarkName(hover,pts,bottom)}
  inset(-wing,bottom,span,196,false,1.65);
  const hero=view.heroes[0],width=(W-414)/5;
  for(let j=0;j<2;j++){

@@ -59,6 +59,11 @@ public:
 
     std::vector<uint8_t> getCurrentPalette() const;
 
+    bool isIllustratedReel() const
+    {
+        return !_illustrations.empty();
+    }
+
     const std::vector<std::vector<uint8_t>> & getAudioChannels() const
     {
         return _audioChannel;
@@ -90,6 +95,17 @@ public:
     }
 
 private:
+    // Heirs reels use a single palette, final-size illustrations held for a number of ticks, and PCM tracks.
+    bool _readReel( const std::string & filePath );
+    struct Illustration
+    {
+        uint32_t endFrame;
+        std::vector<uint8_t> pixels;
+    };
+    std::vector<Illustration> _illustrations;
+    std::vector<uint8_t> _reelPalette;
+    uint32_t _illustrationId{ 0 };
+
     std::vector<std::vector<uint8_t>> _audioChannel;
     int32_t _width{ 0 };
     int32_t _height{ 0 };

@@ -365,7 +365,8 @@ window.Grimoire=(()=>{
   controls[1].onclick=()=>{paused=!paused;if(!paused)cue(performance.now());caption()};caption();
   catalog.forEach((id,i)=>{
    const b=document.createElement('button'),im=document.createElement('canvas');im.height=im.width=164;
-   fx.icon(im.getContext('2d'),id,82,82,65);
+   const drawIcon=()=>fx.icon(im.getContext('2d'),id,82,82,73);
+   if(!drawIcon())fx.ready.then(()=>{if(im.isConnected&&im.width>1)drawIcon()});
    b.title=fx.name(id);b.setAttribute('aria-label',b.title);b.append(im);list.append(b);b.onclick=()=>update(i)
   });
   update(index)

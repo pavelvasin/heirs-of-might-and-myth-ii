@@ -27,6 +27,7 @@
 #include <cstdio>
 #include <cstring>
 #include <ostream>
+#include <utility>
 
 #include "exception.h"
 #include "image.h"
@@ -61,8 +62,83 @@ namespace
     }
 }
 
+bool SMKVideoSequence::_readReel( const std::string & filePath )
+{
+    StreamFile file;
+    if ( !file.open( filePath, "rb" ) || file.getLE32() != 0x31455248 ) { // HRE1
+        return false;
+    }
+    // Consume malformed HRE1 files here: callers skip a sequence with zero frames.
+    const auto reject = [&filePath]() {
+        ERROR_LOG( "Invalid HRE1 sequence: " << filePath )
+        return true;
+    };
+    const size_t fileSize = file.size();
+    if ( fileSize < 28 + 768 || fileSize > 128 * 1024 * 1024 ) {
+        return reject();
+    }
+
+    const uint32_t width = file.getLE32();
+    const uint32_t height = file.getLE32();
+    const uint32_t frames = file.getLE32();
+    const uint32_t interval = file.getLE32();
+    const uint32_t keyCount = file.getLE32();
+    const uint32_t tracks = file.getLE32();
+    if ( width == 0 || width > 4096 || height == 0 || height > 4096 || interval < 1000 || frames == 0 || keyCount == 0 || keyCount > frames
+         || keyCount > 65536 || tracks > 7 ) {
+        return reject();
+    }
+
+    const size_t pixels = width * height;
+    if ( keyCount > ( fileSize - 28 - 768 ) / ( 4 + pixels ) ) {
+        return reject();
+    }
+    std::vector<uint8_t> palette = file.getRaw( 768 );
+    std::vector<Illustration> illustrations;
+    illustrations.reserve( keyCount );
+    uint32_t endFrame = 0;
+    for ( uint32_t i = 0; i < keyCount; ++i ) {
+        const uint32_t duration = file.getLE32();
+        if ( duration == 0 || duration > frames - endFrame ) {
+            return reject();
+        }
+        endFrame += duration;
+        illustrations.push_back( { endFrame, file.getRaw( pixels ) } );
+    }
+    if ( file.fail() || endFrame != frames ) {
+        return reject();
+    }
+
+    std::vector<std::vector<uint8_t>> audio;
+    for ( uint32_t i = 0; i < tracks; ++i ) {
+        const uint32_t length = file.getLE32();
+        if ( file.fail() || length < audioHeaderSize || length > fileSize - file.tell() ) {
+            return reject();
+        }
+        const auto & wav = audio.emplace_back( file.getRaw( length ) );
+        if ( file.fail() || std::memcmp( wav.data(), "RIFF", 4 ) != 0 || std::memcmp( wav.data() + 8, "WAVEfmt ", 8 ) != 0 ) {
+            return reject();
+        }
+    }
+    if ( file.tell() != fileSize ) {
+        return reject();
+    }
+
+    _width = static_cast<int32_t>( width );
+    _height = static_cast<int32_t>( height );
+    _microsecondsPerFrame = interval;
+    _frameCount = frames;
+    _audioChannel = std::move( audio );
+    _illustrations = std::move( illustrations );
+    _reelPalette = std::move( palette );
+    return true;
+}
+
 SMKVideoSequence::SMKVideoSequence( const std::string & filePath )
 {
+    if ( _readReel( filePath ) ) {
+        return;
+    }
     verifyVideoFile( filePath );
 
     _videoFile.reset( smk_open_file( filePath.c_str(), SMK_MODE_MEMORY ) );
@@ -225,6 +301,8 @@ SMKVideoSequence::SMKVideoSequence( const std::string & filePath )
 
 void SMKVideoSequence::resetFrame()
 {
+    _currentFrameId = 0;
+    _illustrationId = 0;
     if ( !_videoFile ) {
         return;
     }
@@ -232,21 +310,19 @@ void SMKVideoSequence::resetFrame()
     if ( const signed char returnValue = smk_first( _videoFile.get() ); returnValue < 0 ) {
         ERROR_LOG( "smk_first() failed with error code: " << static_cast<int>( returnValue ) )
     }
-
-    _currentFrameId = 0;
 }
 
 void SMKVideoSequence::getCurrentFrame( fheroes2::Image & image, const int32_t x, const int32_t y, int32_t & width, int32_t & height,
                                         std::vector<uint8_t> & palette ) const
 {
-    if ( !_videoFile || image.empty() || x < 0 || y < 0 || x >= image.width() || y >= image.height() || !image.singleLayer() ) {
+    if ( ( !_videoFile && _illustrations.empty() ) || image.empty() || x < 0 || y < 0 || x >= image.width() || y >= image.height() || !image.singleLayer() ) {
         width = 0;
         height = 0;
         return;
     }
 
-    const uint8_t * data = smk_get_video( _videoFile.get() );
-    const uint8_t * paletteData = smk_get_palette( _videoFile.get() );
+    const uint8_t * data = _videoFile ? smk_get_video( _videoFile.get() ) : _illustrations[_illustrationId].pixels.data();
+    const uint8_t * paletteData = _videoFile ? smk_get_palette( _videoFile.get() ) : _reelPalette.data();
 
     width = _width;
     height = _height;
@@ -302,12 +378,49 @@ void SMKVideoSequence::getCurrentFrame( fheroes2::Image & image, const int32_t x
 
     palette.resize( 256 * 3 );
     memcpy( palette.data(), paletteData, 256 * 3 );
+
+    // Dissolve between held illustrations within the original time budget. Portraits and
+    // short animation keys must stay sharp. HRE1 shares the game's non-cycling palette.
+    if ( _width >= 320 && _height >= 200 && _illustrationId + 1 < _illustrations.size() ) {
+        const uint32_t start = _illustrationId == 0 ? 0 : _illustrations[_illustrationId - 1].endFrame;
+        const uint32_t end = _illustrations[_illustrationId].endFrame;
+        constexpr double transitionUs = 420000;
+        const double remaining = ( end - _currentFrameId ) * _microsecondsPerFrame;
+        if ( ( end - start ) * _microsecondsPerFrame >= 1600000 && remaining < transitionUs ) {
+            const double t = 1 - remaining / transitionUs;
+            const int weight = static_cast<int>( 256 * t * t * ( 3 - 2 * t ) );
+            const uint8_t * next = _illustrations[_illustrationId + 1].pixels.data();
+            for ( int32_t row = 0; row < height; ++row, next += _width ) {
+                uint8_t * out = image.image() + ( y + row ) * image.width() + x;
+                for ( int32_t col = 0; col < width; ++col ) {
+                    if ( out[col] == next[col] ) {
+                        continue;
+                    }
+                    const uint8_t * a = paletteData + 3 * out[col];
+                    const uint8_t * b = paletteData + 3 * next[col];
+                    const auto mix = [a, b, weight]( const int channel ) {
+                        return static_cast<uint8_t>( ( a[channel] * ( 256 - weight ) + b[channel] * weight + 128 ) >> 8 );
+                    };
+                    out[col] = fheroes2::GetColorId( mix( 0 ), mix( 1 ), mix( 2 ) );
+                }
+            }
+        }
+    }
 }
 
 void SMKVideoSequence::skipFrame()
 {
+    if ( _currentFrameId >= _frameCount ) {
+        return;
+    }
     ++_currentFrameId;
     if ( _currentFrameId < _frameCount ) {
+        if ( !_illustrations.empty() ) {
+            if ( _currentFrameId >= _illustrations[_illustrationId].endFrame ) {
+                ++_illustrationId;
+            }
+            return;
+        }
         if ( const signed char returnValue = smk_next( _videoFile.get() ); returnValue < 0 ) {
             ERROR_LOG( "smk_next() failed with error code: " << static_cast<int>( returnValue ) )
         }
@@ -316,8 +429,9 @@ void SMKVideoSequence::skipFrame()
 
 std::vector<uint8_t> SMKVideoSequence::getCurrentPalette() const
 {
-    assert( _videoFile );
-
+    if ( !_videoFile ) {
+        return _reelPalette;
+    }
     const uint8_t * paletteData = smk_get_palette( _videoFile.get() );
     assert( paletteData != nullptr );
 

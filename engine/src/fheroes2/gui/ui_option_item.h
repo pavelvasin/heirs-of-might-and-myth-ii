@@ -56,9 +56,17 @@ namespace fheroes2
     // Default option icon size for game settings dialogs.
     inline constexpr int32_t optionIconSize{ 65 };
 
+    // Stable keys shared with the painted settings atlas. Independent of the localized labels.
+    enum class OptionPicture : int32_t
+    {
+        Speed, Interface, AutoSpell, Audio, HotKeys, TurnOrder, Grid, Damage, ShadowMovement, ShadowCursor, MovementArea, HitPoints,
+        Music, Effects, MusicType, SpatialAudio, General
+    };
+
     class Sprite;
 
-    void drawOption( const Rect & optionRoi, const Sprite & icon, std::string titleText, std::string valueText, const int32_t textMaxWidth );
+    void drawOption( const Rect & optionRoi, const Sprite & icon, std::string titleText, std::string valueText, const int32_t textMaxWidth,
+                     const OptionPicture picture = OptionPicture::General, const bool enabled = true );
 
     void drawScrollSpeed( const fheroes2::Rect & optionRoi, const int speed );
 

@@ -30,6 +30,7 @@
 #include "screen.h"
 #include "settings.h"
 #include "translations.h"
+#include "ui_heirs.h"
 #include "ui_language.h"
 #include "ui_text.h"
 
@@ -43,7 +44,8 @@ namespace fheroes2
 {
     enum class SupportedLanguage : uint8_t;
 
-    void drawOption( const Rect & optionRoi, const Sprite & icon, std::string titleText, std::string valueText, const int32_t textMaxWidth )
+    void drawOption( const Rect & optionRoi, const Sprite & icon, std::string titleText, std::string valueText, const int32_t textMaxWidth,
+                     const OptionPicture picture, const bool enabled )
     {
         Display & display = Display::instance();
 
@@ -55,6 +57,11 @@ namespace fheroes2
 
         title.draw( textHorizontalOffset, optionRoi.y - textVerticalOffset + title.height() - title.height( textMaxWidth ), textMaxWidth, display );
         name.draw( textHorizontalOffset, optionRoi.y + optionRoi.height + nameVerticalOffset, textMaxWidth, display );
+
+        if ( Heirs::isPainted( display ) ) {
+            Heirs::glyph( display, optionRoi, "option", static_cast<int32_t>( picture ) | ( enabled ? 0 : 32 ), title.text().c_str(), name.text().c_str() );
+            return;
+        }
 
         Copy( icon, 0, 0, display, optionRoi.x, optionRoi.y, icon.width(), icon.height() );
         fheroes2::addGradientShadow( icon, display, { optionRoi.x, optionRoi.y }, { -5, 5 } );
@@ -95,7 +102,8 @@ namespace fheroes2
         assert( scrollSpeedIconIcn != ICN::UNKNOWN );
 
         const fheroes2::Sprite & scrollSpeedIcon = Assets::getImage( scrollSpeedIconIcn, scrollSpeedIconId );
-        fheroes2::drawOption( optionRoi, scrollSpeedIcon, _( "Scroll Speed" ), std::move( scrollSpeedName ), fheroes2::UiOptionTextWidth::TWO_ELEMENTS_ROW );
+        fheroes2::drawOption( optionRoi, scrollSpeedIcon, _( "Scroll Speed" ), std::move( scrollSpeedName ), fheroes2::UiOptionTextWidth::TWO_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::Speed );
     }
 
     void drawInterfaceType( const fheroes2::Rect & optionRoi, const InterfaceType interfaceType, const int32_t textMaxWidth )
@@ -119,27 +127,32 @@ namespace fheroes2
             break;
         }
 
-        fheroes2::drawOption( optionRoi, Assets::getImage( ICN::SPANEL, icnInx ), _( "Interface Type" ), std::move( value ), textMaxWidth );
+        fheroes2::drawOption( optionRoi, Assets::getImage( ICN::SPANEL, icnInx ), _( "Interface Type" ), std::move( value ), textMaxWidth,
+                              fheroes2::OptionPicture::Interface );
     }
 
     void drawCursorType( const fheroes2::Rect & optionRoi, const bool isMonochromeCursor, const int32_t textMaxWidth )
     {
         if ( isMonochromeCursor ) {
-            fheroes2::drawOption( optionRoi, Assets::getImage( ICN::SPANEL, 20 ), _( "Mouse Cursor" ), _( "Black & White" ), textMaxWidth );
+            fheroes2::drawOption( optionRoi, Assets::getImage( ICN::SPANEL, 20 ), _( "Mouse Cursor" ), _( "Black & White" ), textMaxWidth,
+                                  fheroes2::OptionPicture::ShadowCursor );
         }
         else {
-            fheroes2::drawOption( optionRoi, Assets::getImage( ICN::SPANEL, 21 ), _( "Mouse Cursor" ), _( "Color" ), textMaxWidth );
+            fheroes2::drawOption( optionRoi, Assets::getImage( ICN::SPANEL, 21 ), _( "Mouse Cursor" ), _( "Color" ), textMaxWidth,
+                                  fheroes2::OptionPicture::ShadowCursor );
         }
     }
 
     void drawHotKeyOptions( const fheroes2::Rect & optionRoi, const int32_t textMaxWidth )
     {
-        fheroes2::drawOption( optionRoi, Assets::getImage( ICN::GAME_OPTION_ICON, 0 ), _( "Hot Keys" ), _( "Configure" ), textMaxWidth );
+        fheroes2::drawOption( optionRoi, Assets::getImage( ICN::GAME_OPTION_ICON, 0 ), _( "Hot Keys" ), _( "Configure" ), textMaxWidth,
+                              fheroes2::OptionPicture::HotKeys );
     }
 
     void drawAudioOptions( const fheroes2::Rect & optionRoi, const int32_t textMaxWidth )
     {
-        fheroes2::drawOption( optionRoi, Assets::getImage( ICN::SPANEL, 1 ), _( "Audio" ), _( "Settings" ), textMaxWidth );
+        fheroes2::drawOption( optionRoi, Assets::getImage( ICN::SPANEL, 1 ), _( "Audio" ), _( "Settings" ), textMaxWidth,
+                              fheroes2::OptionPicture::Audio );
     }
 
     void drawGraphics( const fheroes2::Rect & optionRoi, const int32_t textMaxWidth )

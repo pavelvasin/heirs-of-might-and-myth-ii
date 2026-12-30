@@ -72,6 +72,11 @@ namespace Interface
             _hide = f;
         }
 
+        bool heirsHidden() const
+        {
+            return _hide;
+        }
+
         void QueueEventProcessing();
         bool QueueEventProcessingForWorldView( ViewWorld::ZoomROIs & roi ) const;
 

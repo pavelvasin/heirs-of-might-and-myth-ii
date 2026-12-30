@@ -3,7 +3,7 @@
 window.HeirsMusic=(()=>{
  'use strict';
  const KEEP=3,books=new Map(),tracks=new Map(),mixed=new Set(),installed=new Set();
- const resident=new Map(),stats={loads:0,hits:0,evictions:0,failures:0};
+ const resident=new Map(),stats={loads:0,hits:0,evictions:0,failures:0,arrangements:0,fallbacks:0};
  const name=id=>'Track'+String(id).padStart(2,'0')+'.ogg';
  const path=id=>'/game/music/'+name(id);
  // Only the first and last volumes also contain non-audio files. The test in
@@ -35,6 +35,22 @@ window.HeirsMusic=(()=>{
   alternate=!!sw;playing=true;return true
  }
  function available(id){return enabled&&tracks.has(path(id))}
+ // The arrangement and its source share an engine track ID, so all SDL
+ // volume, pause, resume and battle transitions still go through the mixer.
+ // Leave short effects, fanfares and end-of-game stings at their exact length.
+ function edition(source){
+  if(!Gold.pref?.lounge)return null;
+  const {id}=tracks.get(source);
+  if(id>18&&![22,24,28,42].includes(id))return null;
+  return String(id).padStart(2,'0')+(source.startsWith('/sw/')?'s':'')
+ }
+ function take(key,base64){
+  if(!active||active.mix!==key)return;
+  const audio=Gold.bytes(base64);
+  if(audio.length<4096||audio[0]!==79||audio[1]!==103||audio[2]!==103||audio[3]!==83)return;
+  document.currentScript.unpacked=key;
+  if(wanted===active.source)active.bytes=audio
+ }
  function capture(index,data){
   if(!enabled)return false;
   const music=index.find(([key])=>tracks.has(key));
@@ -53,7 +69,7 @@ window.HeirsMusic=(()=>{
      Module.FS.mkdirTree(key.slice(0,key.lastIndexOf('/')));
      Module.FS.writeFile(key,data.slice(offset,offset+length),{canOwn:true})
     }
-   }else if(active?.source===key&&wanted===key){
+   }else if(active?.source===key&&wanted===key&&!active.mix){
     if(data[offset]!==79||data[offset+1]!==103||data[offset+2]!==103||data[offset+3]!==83)throw new Error('Invalid Ogg '+key);
     active.bytes=data.slice(offset,offset+length)
    }
@@ -73,23 +89,34 @@ window.HeirsMusic=(()=>{
  }
  async function load(source){
   const {book,id}=tracks.get(source);
-  active={source};
+  const mix=edition(source);
+  active={source,mix};
   try{
-   await HeirsMedia.volume(book,books.get(book));
-   if(wanted!==source)return;
+   if(mix){
+    try{
+     await HeirsMedia.volume('lounge/'+mix+'.js?v=136',mix);
+     if(active.bytes)stats.arrangements++
+    }catch(error){
+     if(wanted!==source)return;
+     stats.fallbacks++;active.mix=null;
+     console.warn('Using original music',source,error)
+    }
+   }
+   if(!active.mix)await HeirsMedia.volume(book,books.get(book));
+   if(wanted!==source||mix!==edition(source))return;
    if(!active.bytes)throw new Error('Missing recording '+source);
    if(playing)install(id,active.bytes);
-   else previewTrack=active;
+   else previewTrack={source,mix,bytes:active.bytes};
    stats.loads++
   }catch(error){
    if(wanted!==source)return;
    stats.failures++;
    console.warn('Music',source,error);
    if(playing)Gold.toast(tr('Could not load this track','Не удалось загрузить музыку'));
-   else previewTrack={source} // Don't repeat all the volume retries on every gallery poll.
+   else previewTrack={source,mix} // Don't repeat all the volume retries on every gallery poll.
   }finally{
    active=null;
-   if(wanted===source)wanted=null;
+   if(wanted===source&&mix===edition(source))wanted=null;
    // The gallery may have switched towns or started a game while we waited.
    if(wanted)load(wanted)
   }
@@ -102,7 +129,7 @@ window.HeirsMusic=(()=>{
   if(!enabled||playing)return;
   const source=key.replace('/game/MUSIC/','/game/music/');
   if(!tracks.has(source))return;
-  if(previewTrack?.source===source){
+  if(previewTrack?.source===source&&previewTrack.mix===edition(source)){
    wanted=null;return previewTrack.bytes
   }
   request(source)
@@ -115,7 +142,7 @@ window.HeirsMusic=(()=>{
   }
   request(alternate&&id>=5&&id<=10?'/sw/'+name(id):path(id))
  }
- return{init,defer,capture,begin,available,preview,want,stats,ready:id=>resident.has(id),
+ return{init,defer,capture,take,begin,available,preview,want,stats,ready:id=>resident.has(id),
         get enabled(){return enabled},get pending(){return !!wanted},
         get resident(){return [...resident.keys()]},get bytes(){return [...resident.values()].reduce((a,b)=>a+b,0)}}
 })();

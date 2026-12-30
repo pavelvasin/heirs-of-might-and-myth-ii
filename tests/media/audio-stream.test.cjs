@@ -36,7 +36,8 @@ function fixture(streamMusic=true){
   },
   unlink(key){assert.ok(files.delete(key),key)}
  };
- const Gold={toast:msg=>toasts.push(msg)},opts={};
+ const Gold={toast:msg=>toasts.push(msg),pref:{lounge:false},bytes:s=>Uint8Array.from(Buffer.from(s,'base64'))},opts={};
+ const document={currentScript:{}};
  vm.runInNewContext(read('Data/list.js'),{Gold});
  const sizes=new Map(Gold.parts);
  function unpack(file){
@@ -47,19 +48,26 @@ function fixture(streamMusic=true){
  const HeirsMedia={async volume(file,size){
   requests.push(file);await tick();
   if(opts.fail)throw new Error('Missing volume');
+  if(file.startsWith('lounge/')){
+   if(opts.missingMix)throw new Error('Missing mix');
+   document.currentScript={};
+   vm.runInNewContext(read('Data/'+file.split('?')[0]),{HeirsMusic:music});
+   assert.equal(document.currentScript.unpacked,size);
+   return
+  }
   assert.equal(size,sizes.get(file));unpack(file)
  }};
  const window={};
- vm.runInNewContext(read('audio-stream.js'),{window,Gold,HeirsMedia,Module:{streamMusic,FS},
+ vm.runInNewContext(read('audio-stream.js'),{window,Gold,HeirsMedia,document,Module:{streamMusic,FS},
   tr:text=>text,console:{warn:(...args)=>warnings.push(args)}});
  const music=window.HeirsMusic;
  music.init();
  async function settle(){
   for(let i=0;i<8&&music.pending;i++)await tick();
   assert.equal(music.pending,false);
-  if(!opts.fail)assert.equal(warnings.length,0,warnings[0]?.join(' '))
+  if(!opts.fail&&!opts.missingMix)assert.equal(warnings.length,0,warnings[0]?.join(' '))
  }
- return {music,files,requests,toasts,warnings,opts,unpack,settle}
+ return {music,files,requests,toasts,warnings,opts,unpack,settle,pref:Gold.pref}
 }
 
 test('Older engines continue mounting all volumes, including both soundtracks',()=>{
@@ -140,4 +148,47 @@ test('Eviction, failure and retry preserve the current song and reacquire a cach
  assert.equal(music.ready(2),false);assert.deepEqual([...music.resident],[18,7,29]);
  opts.fail=false;warnings.length=0;music.want(2);await settle();
  check(track(2),files.get(track(2)));assert.deepEqual([...music.resident],[7,29,2])
+});
+test('All 27 lounge cues use distinct stereo Vorbis recordings on the same three SDL paths',async()=>{
+ const seen=new Set();
+ for(const sw of [true,false]){
+  const {music,pref,files,requests,settle}=fixture();
+  pref.lounge=true; music.begin(sw);
+  const sequence=sw?[5,6,7,8,9,10]:[...Array.from({length:17},(_,i)=>i+2),22,24,28,42];
+  for(const id of sequence){
+   music.want(id);await settle();
+   const suffix=String(id).padStart(2,'0')+(sw?'s':'');
+   assert.equal(requests.at(-1).split('?')[0],'lounge/'+suffix+'.js');
+   const ogg=Buffer.from(files.get(track(id)));
+   assert.equal(ogg.toString('ascii',0,4),'OggS');
+   assert.equal(ogg.toString('ascii',29,35),'vorbis');
+   assert.equal(ogg[39],2);assert.equal(ogg.readUInt32LE(40),32000);
+   const last=ogg.lastIndexOf('OggS');
+   assert.ok(ogg[last+5]&4,'missing end-of-stream marker');
+   assert.ok(Number(ogg.readBigUInt64LE(last+6))>=32000*48,'incomplete recording');
+   seen.add(createHash('sha256').update(ogg).digest('hex'));
+   assert.ok(music.resident.length<=3);
+  }
+  assert.equal(music.stats.arrangements,sequence.length);
+  music.want(29);await settle();
+  check(track(29),files.get(track(29)))
+ }
+ assert.equal(seen.size,27)
+});
+test('Changing the gallery edition or losing a lounge recording retains the original music',async()=>{
+ const {music,pref,files,opts,settle}=fixture();
+ pref.lounge=true;
+ music.preview(track(5));await settle();
+ assert.ok(music.preview(track(5)));
+ pref.lounge=false;
+ assert.equal(music.preview(track(5)),undefined);await settle();
+ check(track(5),music.preview(track(5)));
+ pref.lounge=true;music.preview(track(6,true));
+ pref.lounge=false;music.begin(true);music.want(6);await settle();
+ check(track(6,true),files.get(track(6)));
+ pref.lounge=true;opts.missingMix=true;
+ music.want(8);await settle();
+ check(track(8,true),files.get(track(8)));
+ assert.equal(music.stats.fallbacks,1);
+ assert.equal(music.stats.failures,0)
 });

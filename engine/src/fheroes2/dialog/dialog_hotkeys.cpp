@@ -46,6 +46,7 @@
 #include "ui_button.h"
 #include "ui_constants.h"
 #include "ui_dialog.h"
+#include "ui_heirs.h"
 #include "ui_text.h"
 #include "ui_window.h"
 
@@ -389,7 +390,10 @@ namespace fheroes2
         listbox.SetAreaItems( { hotKeyRoi.x, hotKeyRoi.y + 3, hotKeyRoi.width - 3, hotKeyRoi.height - 4 } );
 
         int32_t scrollbarOffsetX = roi.x + roi.width - 35;
-        background.renderScrollbarBackground( { scrollbarOffsetX, hotKeyRoi.y, hotKeyRoi.width, hotKeyRoi.height }, isEvilInterface );
+        const Rect scrollArea( scrollbarOffsetX, hotKeyRoi.y, 16, hotKeyRoi.height );
+        if ( !Heirs::isPainted( display ) ) {
+            background.renderScrollbarBackground( scrollArea, isEvilInterface );
+        }
 
         const int32_t topPartHeight = 19;
         const int listIcnId = isEvilInterface ? ICN::SCROLLE : ICN::SCROLL;
@@ -401,6 +405,15 @@ namespace fheroes2
         listbox.setScrollBarImage( Assets::getImage( listIcnId, 4 ) );
         listbox.SetAreaMaxItems( ( hotKeyRoi.height - 7 ) / fheroes2::getFontHeight( fheroes2::FontSize::NORMAL ) );
 
+        const auto redrawList = [&listbox, &display, &scrollArea]() {
+            listbox.Redraw();
+            if ( Heirs::isPainted( display ) ) {
+                const auto & slider = listbox.GetScrollbar();
+                Heirs::absorb( display, scrollArea );
+                Heirs::glyph( display, scrollArea, "scroll", slider.y() - scrollArea.y, nullptr, std::to_string( slider.height() ).c_str() );
+            }
+        };
+
         std::optional<Game::HotKeyCategory> selectedCategory;
 
         std::vector<CategorySelection> categorySelections;
@@ -408,7 +421,7 @@ namespace fheroes2
 
         listbox.SetListContent( allHotKeyEvents );
         listbox.updateScrollBarImage();
-        listbox.Redraw();
+        redrawList();
 
         display.render( background.totalArea() );
 
@@ -457,7 +470,7 @@ namespace fheroes2
                 drawHotKeyCategories( categoryRoi, selectedCategory, categoryWidth, categorySelections );
 
                 listbox.updateScrollBarImage();
-                listbox.Redraw();
+                redrawList();
                 display.render( roi );
 
                 continue;
@@ -477,7 +490,7 @@ namespace fheroes2
                 continue;
             }
 
-            listbox.Redraw();
+            redrawList();
             display.render( roi );
         }
     }

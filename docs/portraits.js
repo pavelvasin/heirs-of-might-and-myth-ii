@@ -272,7 +272,7 @@ function belongings(d,t){
   }
   const magic=a.id===81;
   light(x,y,33,magic?'#b783e262':'#f0cb902e');
-  emblemTile(relic[a.id]??21,x,y-6,44);
+  if(!HeirsTreasury.draw(c,a.id,x,y-6,44))emblemTile(relic[a.id]??21,x,y-6,44);
   text(a.name||L('Spell Book','Книга магии'),x,y+23,9,gold,r.w-8,true);
   if(magic)for(let j=0;j<5;j++){
    const phase=j*3+t*.0006;

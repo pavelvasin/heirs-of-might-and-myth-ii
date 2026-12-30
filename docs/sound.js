@@ -1,4 +1,4 @@
-// Enroth · original orchestral score and synthesized game sounds
+// Enroth · orchestral and lounge arrangements and synthesized game sounds
 (() => {
   'use strict';
 
@@ -7,7 +7,7 @@
   const tracks = new Map();
   const names = ['map', 'castle', 'battle'];
   const base = document.currentScript?.src || document.baseURI;
-  let current = 'map', volume = .65, unlocked = false, frame = 0;
+  let current = 'map', volume = .65, lounge = false, unlocked = false, frame = 0;
   let ctx, effects, noise;
 
   function play(track) {
@@ -18,14 +18,31 @@
     }).finally(() => { track.pending = false; });
   }
 
+  // Load just the chosen edition on the first gesture. Older tracks stay
+  // paused so the title can resume after a visit to the atlas or bestiary.
+  function selected(arranged = lounge) {
+    if (current === 'off') return;
+    const key = arranged ? current + '-lounge' : current;
+    if (!tracks.has(key)) {
+      const player = new Audio(new URL('audio/' + key + '.mp3', base).href);
+      player.loop = true;
+      player.volume = 0;
+      if (arranged) player.addEventListener('error', () => mix(180), {once:true});
+      tracks.set(key, { player, pending: false });
+    }
+    const track = tracks.get(key);
+    return arranged && track.player.error ? selected(false) : track;
+  }
+
   function mix(duration = 720) {
     const audible = unlocked && volume > 0 && !document.hidden;
     if (effects) effects.gain.setTargetAtTime(audible ? volume : 0, ctx.currentTime, .015);
     if (!unlocked) return;
     cancelAnimationFrame(frame);
-    for (const [name, t] of tracks) {
+    const next = audible && selected();
+    for (const t of tracks.values()) {
       t.from = t.player.volume;
-      t.to = audible && current === name ? volume * .64 : 0;
+      t.to = t === next ? volume * .64 : 0;
       if (t.to) play(t);
     }
     const start = performance.now();
@@ -74,17 +91,10 @@
   function unlock() {
     if (!unlocked) {
       unlocked = true;
-      for (const name of names) {
-        const player = new Audio(new URL('audio/' + name + '.mp3', base).href);
-        player.loop = true;
-        player.preload = 'auto';
-        player.volume = 0;
-        tracks.set(name, { player, pending: false });
-      }
       try { initEffects(); } catch { effects = null; }
       mix(450);
-    } else if (volume && !document.hidden && tracks.has(current)) {
-      play(tracks.get(current));
+    } else if (volume && !document.hidden && current !== 'off') {
+      play(selected());
     }
     if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
   }
@@ -92,15 +102,17 @@
   function scene(name) {
     if ((!names.includes(name) && name !== 'off') || name === current) return;
     current = name;
-    if (unlocked && name === 'battle') tracks.get(name).player.currentTime = 0;
+    if (unlocked && volume && name === 'battle') selected().player.currentTime = 0;
     mix(name === 'battle' ? 430 : 890);
   }
 
-  function setVolume(value) {
+  function setVolume(value, arranged = lounge) {
     const level = Number(value);
     if (!Number.isFinite(level)) return;
     volume = Math.max(0, Math.min(1, level));
-    mix(volume ? 75 : 0);
+    const changed = lounge !== arranged;
+    lounge = arranged;
+    mix(volume ? (changed ? 440 : 75) : 0);
   }
 
   // Frequencies are in Hz. Each source stops itself, including scheduled tails.

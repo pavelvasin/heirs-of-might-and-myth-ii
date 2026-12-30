@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 async function probe(){
  const M=window.HeirsMap;
- await M.ready;
+ if(!(await M.ready).every(Boolean))throw Error('Missing adventure art');
  const island=AtlasData.find(m=>m.name==='Isle Maze'),cells=atob(island.cells);
  const terrain=[21,80,139,191,251,312,353,401,424];
  const w=960,h=600,nx=25,ny=19;
@@ -30,12 +30,14 @@ async function probe(){
   return draw.call(this,image,...args)
  };
  window.Gold={pref:{hd:true}};
- function scene(x0,sea=false,side=0,scenery=false){
+ function scene(x0,sea=false,side=0,scenery=false,fixture){
   M.begin([w,h,nx,ny,x0,24,0,0,16,16,768,568,island.w,island.h,4,1,1,side],[32,5,34,5,5,5,7900]);
   M.piece(false,18,33,1,side,1,0,0,1,1,0,0,8,900,1000,9,10,18,1);
   M.army(new Uint32Array(10),0);
+  blocks.fill(0);
   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
    const k=(x+y*nx)*11;
+   if(fixture){blocks.set(fixture(x0+x,24+y),k);continue}
    blocks[k]=sea?21:terrain[cells.charCodeAt(x0+x+(24+y)*island.w)&15];
    blocks[k+5]=blocks[k+6]=-1;blocks[k+10]=1
    if(scenery){
@@ -93,7 +95,45 @@ async function probe(){
   };
   const original=forest(36,0,0),shifted=forest(37,1,1),restored=forest(36,0,0);
   const grove=check(shifted,original),revisit=check(restored,original);
-  return {sea,first,steps,reverse,back,forward,again,sideImmediate,grove,revisit,silhouettes:crops.size,errors:M.stats.errors}
+  const silhouettes=crops.size;
+  // Representative engine rows from Broken Alliance. A shadow crosses the
+  // gate road, a walkable forest edge continues east, and the lake's top
+  // layer crosses both meadow and road. Neither edge may hide a route.
+  const fixture=(x,y)=>{
+   const row=(obj,set,frame,over,road=-1,pass=1,t=80)=>[t,obj,set,frame,over,road,-1,+(road>=0),obj,0,pass];
+   if(y===28&&[26,29,32,35,38].includes(x))return row(128+[10,85,72,14,16][(x-26)/3],48,7,0);
+   if(y===31&&x===28)return row(0,44,34,36,31);
+   if(y===31&&x>=29&&x<=31)return row(99,44,35,36);
+   if(y===31&&x===32)return row(0,27,45,30,0);
+   if(y===33&&x>=30&&x<=32)return row(104,x===32?30:0,x===32?7:255,51,x===32?7:-1);
+   if(y===34&&x>=28&&x<=32)return row(104,51,54+x-28,0,-1,0);
+   if(y===36&&x===30)return row(103,0,255,40,-1,0,21);
+   if(y===37&&x===30)return row(103,40,2,0,-1,0,21);
+   if(y===37&&x===34)return row(99,0,255,44,-1,0,21);
+   return row(0,0,255,0,-1,y<36?1:0,y<36?80:21)
+  };
+  const sprites=[];
+  proto.drawImage=function(sheet,...args){
+   if(this.canvas===map&&args.length===8&&sheet.naturalWidth)sprites.push(args);
+   return drawSprite.call(this,sheet,...args)
+  };
+  scene(21,false,1,false,fixture);
+  const t=map.width/(nx+6);
+  function colour(x,y){
+   const data=map.getContext('2d').getImageData((x-21+3.5)*t-4,(y-24+3.5)*t-4,8,8).data;
+   return [0,1,2].map(i=>Math.round(data.reduce((n,v,j)=>n+(j%4===i?v:0),0)/64))
+  }
+  const marks=sprites.filter(a=>a[5]<8*32);
+  const landings={
+   buildings:new Set(marks.map(a=>a.slice(0,4).join(','))).size,
+   reefs:sprites.filter(a=>a[5]>13*32).length,
+   gate:colour(28,31),road:colour(32,31),grass:colour(30,33),lake:colour(30,34),
+   across:sprites.filter(a=>a[5]<10.5*32&&a[5]+a[7]>10.5*32).length
+  };
+  const coastView=pixels();
+  scene(22,false,0,false,fixture);
+  landings.drift=check(pixels(1),coastView).drift;
+  return {sea,first,steps,reverse,back,forward,again,sideImmediate,grove,revisit,silhouettes,landings,errors:M.stats.errors}
  }finally{
   window.requestAnimationFrame=request;proto.putImageData=put;proto.drawImage=drawSprite;ctx.drawImage=draw
  }
@@ -120,6 +160,11 @@ async function run(){
   assert.equal(result.errors,0);assert(result.sideImmediate);
   assert(result.grove.drift<40);assert.equal(result.revisit.drift,0);
   assert(result.silhouettes>=30);
+  const {buildings,reefs,gate,road,grass,lake,across,drift}=result.landings;
+  assert.equal(buildings,5);assert.equal(reefs,2);
+  assert.equal(across,0);assert(drift<40);
+  for(const [r,g,b] of [gate,road])assert(r>g&&g>b);
+  assert(grass[1]>grass[2]);assert(lake[2]>lake[1]);
   assert(first.uploads>128);
   assert.equal(reverse.uploads,0);assert.equal(forward.uploads,0);
   for(const step of steps){
@@ -127,7 +172,7 @@ async function run(){
    assert(step.uploads<40);
    assert(Math.abs(step.offsets.at(-1)-step.offsets[0]-3*32*1.24)<.01)
   }
-  console.log('PASS',JSON.stringify({cold:first,steps:steps.length,worstPhaseMs:Math.max(...steps.flatMap(s=>s.phases)),maxUploads:Math.max(...steps.map(s=>s.uploads)),back:result.back,again:result.again,silhouettes:result.silhouettes,grove:result.grove,revisit:result.revisit}))
+  console.log('PASS',JSON.stringify({cold:first,steps:steps.length,worstPhaseMs:Math.max(...steps.flatMap(s=>s.phases)),maxUploads:Math.max(...steps.map(s=>s.uploads)),back:result.back,again:result.again,silhouettes:result.silhouettes,grove:result.grove,revisit:result.revisit,landings:result.landings}))
  }finally{await browser.close()}
 }
 if(require.main===module)run().catch(error=>{console.error(error);process.exitCode=1});

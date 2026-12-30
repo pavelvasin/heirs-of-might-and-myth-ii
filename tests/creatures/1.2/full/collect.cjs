@@ -95,15 +95,15 @@ try{
   // Preserve live getters. Spreading A would freeze pendingBattle at false
   // and let the instrumented engine enter combat before the assets arrive.
   const stream=window.proof.stream=A.prepareBattle?{checks:0,unready:0}:undefined;
-  window.Actors=Object.create(A,{draw:{value(ctx,id,pose,x,y,h,flip){
+  window.Actors=Object.create(A,{draw:{value(ctx,id,pose,x,y,h,flip,flags){
     if(stream&&row&&ctx.canvas===g){
-      const cache=A.cache,sheet=id+(A.inspect(id,pose)?.pose>=16?100:0);
+      const cache=A.cache,sheet=id+(A.inspect(id,pose,flags)?.pose>=16?100:0);
       stream.checks++;
       if(A.pendingBattle||!cache.pinned.includes(sheet)||!cache.resident.includes(sheet))stream.unready++;
     }
     const needed=row&&id===row.id&&ctx.canvas===g&&!witnesses[id]?.[pose];
     const before=needed&&prepare(ctx,x,y,h);
-    const rendered=A.draw(ctx,id,pose,x,y,h,flip);
+    const rendered=A.draw(ctx,id,pose,x,y,h,flip,flags);
     if(!row||!rendered||ctx.canvas!==g)return rendered;
     const a=B.units.find(u=>u.id===id&&u.x===x&&u.y===y&&u.frame===pose);
     if(!a)return rendered;

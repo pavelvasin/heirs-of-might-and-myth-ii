@@ -92,20 +92,22 @@ window.HeirsBattle = (() => {
         for(const {decoration:p} of mounts)p.banner={index:p.reverse?defender:attacker,phase};
         return true
     }
-    function reserve(x, y, width, height) {
-        if (!draft) return;
-        // RedrawTroopCount emits the bars in troop order. Reflection shifts
-        // its lower edge 12px up (16px with a meter). Match the feet as well
-        // as the direction, even when the unit has turned during retaliation.
-        const owner = draft.actors.find(a => {
-            if (!a.count || a.nativeBar) return false;
-            const baseline = y + height + (a.flip ? 12 + height - 11 : 0);
-            const reach = (x + width / 2 - a.x) * (a.flip ? -1 : 1) - (a.wide ? 22 : 0);
-            return Math.abs(a.y - baseline) < 1 && reach >= 2 && reach < 44;
-        });
-        const bar = { x, y, width, height };
-        if (owner) owner.nativeBar = bar;
+    function reserve(x, y, width, height, uid, indicator, mem, ptr, stride) {
+        if (!draft || x < 0 || y < 0 || x+width > draft.width || y+height > draft.height) return;
+        const owner = draft.actors.find(a => a.uid === uid && a.count);
+        const bar = { x, y, width, height, indicator };
         draft.counters.push(bar);
+        if (!owner || !ptr || !mem) return;
+        owner.nativeBar = bar;
+        bar.pixels = new Uint8Array(width*height);
+        for (let j=0, p=ptr+y*stride+x; j<height; j++,p+=stride)
+            bar.pixels.set(mem.subarray(p,p+width),j*width);
+        if (height === 15) {
+            const hp = 12*width+1;
+            let fill=1;
+            while (fill<width-2 && bar.pixels[hp+fill]===bar.pixels[hp]) fill++;
+            bar.health = fill/(width-2);
+        }
     }
 
     const live = a => a.count > 0 && !(a.flags & 128);
@@ -114,74 +116,31 @@ window.HeirsBattle = (() => {
     const rect = (x, y, w, h) => ({ left:x, top:y, right:x+w, bottom:y+h });
     const propBox = p => rect(p.x - p.w/2, p.y - p.h, p.w, p.h);
 
-    // The engine's 20 × 11 bar has a one-pixel border, a flat second scanline
-    // identifying the spell tint, and an optional four-pixel HP strip. Never
-    // erase a native popup or wall. A flying missile may cross the border.
+    // Compare with the captured counter instead of guessing its palette.
+    // A projectile crossing the label must stay visible above the terrain.
     function readBar(bar, mem, start, stride) {
-        const { x, y, width, height } = bar;
+        const { x, y, width, height, pixels } = bar;
         bar.replaced = false;
         bar.cover = null;
-        if (x < 0 || y < 0 || width !== 20 || (height !== 11 && height !== 15)
-            || x + width > scene.width || y + height > scene.height) return;
-        const pos = start + y*stride + x;
-        const tone = mem[pos + stride + 1];
-        const edge = tone === 118 ? 58 : 117;
-        if (![141,94,118,188].includes(tone)) return;
-        let damaged = 0;
-        for (let i = 0; i < width; i++) {
-            if (mem[pos+i] !== edge) damaged++;
-            if (mem[pos+10*stride+i] !== edge) damaged++;
-        }
-        for (let j = 1; j < 10; j++) {
-            if (mem[pos+j*stride] !== edge) damaged++;
-            if (mem[pos+j*stride+width-1] !== edge) damaged++;
-        }
-        if (damaged) {
-            // The plain bar uses ink 10, rim 117 and fill 140..151. Keep
-            // foreign pixels (e.g. a missile tip) in both foreground masks.
-            if (tone !== 141 || damaged > 5) return;
-            const cover = new Uint8Array(11*width);
-            let lost = 0;
-            for (let j = 0; j < 11; j++) for (let i = 0; i < width; i++) {
-                const v = mem[pos+j*stride+i];
-                const rim = i === 0 || j === 0 || i === width-1 || j === 10;
-                if (rim ? v !== edge : v !== 10 && (v < 140 || v > 151)) {
-                    if (++lost > 16) return;
-                    cover[j*width+i] = 1;
-                }
+        if (!pixels) return;
+        let changed = 0;
+        for (let j=0, p=start+y*stride+x; j<height; j++,p+=stride) {
+            for (let i=0; i<width; i++) {
+                const k=j*width+i;
+                if (mem[p+i]===pixels[k]) continue;
+                if (++changed > 16) { bar.cover = null; return; }
+                bar.cover ||= new Uint8Array(pixels.length);
+                bar.cover[k]=1;
             }
-            bar.cover = cover;
-        }
-        bar.tone = tone;
-        if (height === 15) {
-            const hp = pos + 12*stride + 1;
-            let fill = 1;
-            while (fill < width-2 && mem[hp+fill] === mem[hp]) fill++;
-            bar.health = fill / (width-2);
         }
         bar.replaced = true;
     }
 
-    // Keep the standing silhouette inside its hex when two stacks touch.
-    // Base spacing on the standing size, never on changing wing or sword
-    // extents. Contact on a strike and overflight remain intentional.
+    // The field has a fixed scale. Only labels move aside on contact.
+    // Neighbours change on every step, even for a stationary defender.
     function formation(units) {
         for (const a of units) {
-            a.baseHeight ??= a.h;
-            a.h = a.baseHeight;
-            const reach = Actors.measure(a.id) * a.baseHeight/2;
-            for (const b of units) {
-                if (a === b || (a.flags | b.flags) & 64) continue;
-                const dx = Math.abs(a.x-b.x), dy = a.y-b.y;
-                const span = reach + Actors.measure(b.id) * (b.baseHeight || b.h)/2;
-                if (dx >= span + 3) continue;
-                if (Math.abs(dy) < 1 && dx > 0) {
-                    a.h = Math.min(a.h, a.baseHeight * Math.max(.74, (dx-4)/span));
-                } else if (dy >= 36 && dx < span-3) {
-                    a.h = Math.min(a.h, Math.max(a.baseHeight*.62, dy-3));
-                }
-            }
-            a.bounds = Actors.bounds(a.id, a.frame, a.x, a.y, a.h, a.flip);
+            a.bounds = Actors.bounds(a.id, a.frame, a.x, a.y, a.h, a.flip, a.flags);
         }
     }
 
@@ -217,7 +176,7 @@ window.HeirsBattle = (() => {
         // Defeat sets the count to zero at the start of the collapse.
         // Still reserve the falling silhouette for other stacks' badges.
         const blocked = scene.actors.map(a => live(a) ? a.bounds
-            : Actors.bounds(a.id,a.frame,a.x,a.y,a.h,a.flip));
+            : Actors.bounds(a.id,a.frame,a.x,a.y,a.h,a.flip,a.flags));
         const omens = [];
         for (const layer of scene.layers) {
             const p = layer.decoration;
@@ -249,7 +208,7 @@ window.HeirsBattle = (() => {
                 const side = !!(a.flags & 512);
                 const anchorX = Math.max(left,Math.min(x,right));
                 const badge = { ...box, uid:a.uid, text, side, anchorX, anchorY:a.y,
-                    tone:bar?.tone, health:bar?.health };
+                    indicator:bar?.indicator, health:bar?.health };
                 scene.badges.push(badge);
                 blocked.push(badge);
             }
@@ -298,7 +257,7 @@ window.HeirsBattle = (() => {
             const cx = (l+r)/2;
             const edge = b.side ? '#f1ad71' : '#92cef4';
             const body = b.side ? '#4e211c' : '#112a49';
-            const aura = { 94:'#226844',118:'#886422',188:'#9b1d2b' }[b.tone];
+            const aura = { 12:'#226844',13:'#886422',14:'#9b1d2b' }[b.indicator];
             const face = ctx.createLinearGradient(l,t,l,y);
             face.addColorStop(0,aura || body);
             face.addColorStop(1,'#0b1118');
@@ -336,14 +295,13 @@ window.HeirsBattle = (() => {
             if ((id === 40 || id === 41) && frame >= 40 && frame < 46) frame -= 34;
             if ((id === 5 || id === 6) && frame === 45) {
                 frame = 3;
-                y -= 1.15;
             }
             // fheroes2 corrects the Dwarves' fatal sequence to 49…55.
             // The seven painted collapse poses occupy ICN slots 47…53.
             // Keep the final fallen pose under the graveyard, too.
             if ((flags & 128) && (id === 21 || id === 22) && frame >= 49 && frame <= 55) frame -= 2;
             if (engineFrame !== frame) stats.extended++;
-            if (!unit || !Actors.inspect(id, frame) || !Number.isFinite(x + y) || !ptr) {
+            if (!unit || !Actors.inspect(id, frame, flags) || !Number.isFinite(x + y) || !ptr) {
                 stats.fallbacks++;
                 return false;
             }
@@ -353,7 +311,9 @@ window.HeirsBattle = (() => {
             // mark. Use the normal figure height rather than that image extent.
             const sourceHeight = id === 38 ? 55 : -(stand?.[1] || -66);
             const aspect = Math.max(0.4, Actors.measure(id));
-            const h = Math.max(37, Math.min(101, sourceHeight * 1.03, (wide ? 101 : 51) / aspect));
+            // Each hex is 44 px across and rows are 42 px apart. Leave a
+            // little space for the next stack in the usual two-row spacing.
+            const h = Math.min(79, sourceHeight * 1.03, (wide ? 84 : 42) / aspect);
             const reach = Math.ceil(h * 1.45 + 6);
             const left = Math.max(0, Math.floor(x - reach));
             const top = Math.max(0, Math.floor(y - h * 1.58 - 8));
@@ -463,7 +423,7 @@ window.HeirsBattle = (() => {
                 ctx.filter = 'grayscale(.9) sepia(1) hue-rotate(148deg) saturate(2)';
                 ctx.globalAlpha *= .8;
             }
-            if (Actors.draw(ctx, id, frame, x, y, h, flip)) stats.draws++;
+            if (Actors.draw(ctx, id, frame, x, y, h, flip, flags)) stats.draws++;
             else stats.fallbacks++;
         } finally {
             ctx.restore();

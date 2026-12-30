@@ -18,7 +18,19 @@ The Mac app bundles the same game in WebKit. It targets macOS 13 or later on App
 | ![Live battle](preview/battle.jpg) | ![Spell practice](preview/magic.jpg) |
 | **66 creatures** with illustrated army rolls, combat animation and a frame viewer in the Bestiary | **67 effects** in the Grimoire, including two creature abilities |
 
-The package contains six campaigns with 47 mission files, 184 videos and 48 music files, including alternate town themes in Settings. The game runs without a separate installation or a file import.
+The package contains six campaigns with 47 mission files, 184 illustrated scene and audio files and 48 original music tracks, including alternate town themes in Settings. The game runs without a separate installation or a file import.
+
+## Version 1.3.2
+
+Each faction has new fortifications. The gate, towers, breached walls, moat and catapult follow the battle state. Troops keep a consistent scale on approach and attack. The commander, combat settings, spoils and retreat screens share the new artwork. All 100 artifacts have painted illustrations.
+
+A captured mine flies its owner’s flag above the entrance. When the game hides the minimap during another player’s turn, an hourglass marks the wait.
+
+The **Music · Deep House & Lounge** setting starts on. It switches 30 arrangements for menus, exploration, towns and battles. Turn it off to hear the original music. Campaigns use illustrated scenes with the existing voice tracks and timings.
+
+The Mage Guild, spellbook and practice gallery share new paintings for all 65 spells and two creature abilities. In town, gold and enamel markers show how many troops you can recruit. Hover over a building to see its name.
+
+You can see the approach to the castle and the path along the lake before selecting a route. The Gazebo, Witch’s Hut, Halfling Hole and goblin dwelling each have their own silhouette. White surf traces the rocks and small wooded islands. Movement rules and save files are unchanged.
 
 ## Version 1.3.1
 
@@ -38,7 +50,10 @@ Combat has new mounted commanders, obstacle art and morale effects. The log now 
 
 The [menus](preview/menu.jpg) use illuminated orders. On the adventure map, **+** and **−** magnify the terrain and **0** resets the view. The map starts at 124%. Double-click the rider to inspect the [hero](preview/hero.jpg). In town, use the name or the glowing diamond on a building to enter. The necromancer has a new panorama extending to the edges of widescreen windows. Select the skull gate to [build](preview/construction.jpg) and the excavation to recruit. The town name depends on the scenario.
 
-The [illustration notes](tests/illustrations.json) document the new art. The [media audit](tests/media) checks 4,998 records in 439 updated native image sets, including technical entries. This remains a mixed-media edition. Of 997 graphics files checked in the two archives, 558 match Gold byte for byte. The new renderers cover many of these on screen. Some dialogs, the editor, campaign screens and movies retain classic artwork.
+
+## Artwork checks
+
+The [archive test](tests/media/artwork.test.cjs) compares 997 image sets with the supplied source. The 996 sets carrying artwork have been replaced. The remaining file, `DUMMY.ICN`, is an empty 1 × 1 end marker. Simple selection outlines and single dots can still have identical pixels. All 229 engine images in the preloaded H2D bundle have changed. The [scene test](tests/media/reels.test.cjs) parses all 184 entries, including alternate resolutions and audio cues. The engine keeps their filenames for compatibility and reads HRE1 illustrated sequences with 116 preserved audio tracks. These checks cover packaged resources. They do not verify the appearance of every screen.
 
 ## Build and verify
 
@@ -51,6 +66,7 @@ python3 tools/rebuild.py
 python3 tools/verify.py
 python3 tests/magic/validate.py
 node tests/media/verify.cjs docs
+node --test tests/media/*.test.cjs
 node tests/creatures/round2/audit.cjs . tests/creatures/round2/natural.json
 (cd tests/rules && python3 -B smoke.py)
 (cd tests/ai && python3 -B verify.py)
@@ -68,4 +84,4 @@ bash mac/build.sh docs 'Heirs of Might & Myth II.app'
 
 ## Credits and licensing
 
-See the [GPL license for the engine](LICENSE), [upstream credits](engine/README.md) and [upstream artwork terms](engine/LICENSE-ART). The game uses scenario, audio, video and graphics resources from Heroes of Might and Magic II Gold. The engine license does not grant a license to those assets or trademarks. The proprietary game source, executable and installer are absent. This is an unofficial project.
+See the [GPL license for the engine](LICENSE), [upstream credits](engine/README.md) and [upstream artwork terms](engine/LICENSE-ART). The game retains scenarios, sound, music, voice recordings, palette and gameplay data from Heroes of Might and Magic II Gold. The engine license does not grant a license to those assets or trademarks. The proprietary game source, executable and installer are absent. This is an unofficial project.

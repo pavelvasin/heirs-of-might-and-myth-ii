@@ -62,6 +62,47 @@ namespace
         }
     }
 
+    // Catch the light on a few warm highlights without moving or stretching the illustration.
+    // The clock spans video loops. Each pass starts from freshly copied pixels, before subtitles.
+    void glint( fheroes2::Image & screen, const fheroes2::Rect & area, const std::vector<uint8_t> & palette, const uint32_t ms )
+    {
+        if ( area.width < 320 || area.height < 200 || area.x < 0 || area.y < 0 || area.x + area.width > screen.width()
+             || area.y + area.height > screen.height() || palette.size() != 768 ) {
+            return;
+        }
+        const auto brighten = [&palette]( uint8_t & pixel, const int intensity ) {
+            const uint8_t * rgb = palette.data() + 3 * pixel;
+            const auto channel = [intensity]( const int value, const int target ) {
+                return static_cast<uint8_t>( value + std::max( 0, target - value ) * intensity / 700 );
+            };
+            pixel = fheroes2::GetColorId( channel( rgb[0], 252 ), channel( rgb[1], 248 ), channel( rgb[2], 219 ) );
+        };
+        uint32_t seed = 8612;
+        for ( int i = 0; i < 192; ++i ) {
+            seed = seed * 1664525U + 1013904223U;
+            const int phase = static_cast<int>( ( ms + seed ) % 5300 );
+            if ( phase >= 1400 ) {
+                continue;
+            }
+            const int x = area.x + 2 + static_cast<int>( ( seed >> 16 ) % ( area.width - 4 ) );
+            const int y = area.y + 2 + static_cast<int>( ( seed & 65535 ) % ( area.height - 4 ) );
+            uint8_t * center = screen.image() + y * screen.width() + x;
+            const uint8_t * source = palette.data() + *center * 3;
+            if ( source[0] < 176 || source[1] < 126 || source[0] < source[2] + 28 ) {
+                continue;
+            }
+            const int light = 700 - std::abs( phase - 700 );
+            brighten( *center, light );
+            if ( light > 210 ) {
+                const int radius = ( light - 210 ) / 2;
+                brighten( center[-1], radius );
+                brighten( center[1], radius );
+                brighten( center[-screen.width()], radius );
+                brighten( center[screen.width()], radius );
+            }
+        }
+    }
+
     // Internal video state structure during playback.
     struct VideoState final
     {
@@ -165,6 +206,19 @@ namespace Video
             sequences.emplace_back( state, std::move( video ) );
         }
 
+        // Narration tracks also carry a small facial animation for the old composition.
+        // Keep its timing and audio but don't paste a rectangle over the new full scene.
+        const bool hasIllustration = std::any_of( sequences.begin(), sequences.end(), []( const auto & sequence ) {
+            return sequence.second->isIllustratedReel() && sequence.second->width() >= 320 && ( sequence.first.control & VideoControl::PLAY_VIDEO );
+        } );
+        if ( hasIllustration ) {
+            for ( auto & [state, video] : sequences ) {
+                if ( video->isIllustratedReel() && video->width() < 100 && state.control == VideoControl::PLAY_CUTSCENE ) {
+                    state.control = VideoControl::PLAY_AUDIO;
+                }
+            }
+        }
+
         // Center the video in the middle of the application.
         fheroes2::Display & display = fheroes2::Display::instance();
         const fheroes2::Point videoOffset{ ( display.width() - videoRoi.width ) / 2, ( display.height() - videoRoi.height ) / 2 };
@@ -224,11 +278,11 @@ namespace Video
                 }
 
                 video->getNextFrame( display, state.area.x, state.area.y, state.area.width, state.area.height, prevPalette );
+                screenRestorer.changePalette( prevPalette.data() );
             }
             else {
                 video->skipFrame();
             }
-            screenRestorer.changePalette( prevPalette.data() );
 
             state.nextFrameInMs -= minDelayInMs;
         }
@@ -310,7 +364,7 @@ namespace Video
                             state.nextFrameInMs -= minDelayInMs;
                         }
 
-                        if ( prevPalette != currPalette ) {
+                        if ( ( state.control & VideoControl::PLAY_VIDEO ) && prevPalette != currPalette ) {
                             screenRestorer.changePalette( currPalette.data() );
                             std::swap( currPalette, prevPalette );
                         }
@@ -321,6 +375,9 @@ namespace Video
                 }
 
                 timePassed += minDelayInMs;
+                if ( hasIllustration ) {
+                    glint( display, videoRoi, prevPalette, timePassed );
+                }
                 // Render subtitles on the prepared frame.
                 for ( const Subtitle & subtitle : subtitles ) {
                     if ( subtitle.needRender( timePassed ) ) {

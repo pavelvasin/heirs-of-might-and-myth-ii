@@ -79,14 +79,16 @@ namespace
             break;
         }
 
-        fheroes2::drawOption( optionRoi, turnOrderIcon, _( "Turn Order" ), description, fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+        fheroes2::drawOption( optionRoi, turnOrderIcon, _( "Turn Order" ), description, fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::TurnOrder, state != BattleTurnOrderState::OFF );
     }
 
     void drawGrid( const fheroes2::Rect & optionRoi )
     {
         const bool isShowBattleGridEnabled = Settings::Get().BattleShowGrid();
         const fheroes2::Sprite & battleGridIcon = Assets::getImage( ICN::CSPANEL, isShowBattleGridEnabled ? 9 : 8 );
-        fheroes2::drawOption( optionRoi, battleGridIcon, _( "Grid" ), isShowBattleGridEnabled ? _( "On" ) : _( "Off" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+        fheroes2::drawOption( optionRoi, battleGridIcon, _( "Grid" ), isShowBattleGridEnabled ? _( "On" ) : _( "Off" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::Grid, isShowBattleGridEnabled );
     }
 
     void drawDamageInfo( const fheroes2::Rect & optionRoi )
@@ -94,7 +96,8 @@ namespace
         const bool isShowBattleDamageInfoEnabled = Settings::Get().isBattleShowDamageInfoEnabled();
         const fheroes2::Sprite & damageInfoIcon = Assets::getImage( ICN::CSPANEL, isShowBattleDamageInfoEnabled ? 4 : 3 );
         fheroes2::drawOption( optionRoi, damageInfoIcon, _( "Damage Info" ), isShowBattleDamageInfoEnabled ? _( "On" ) : _( "Off" ),
-                              fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+                              fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::Damage, isShowBattleDamageInfoEnabled );
     }
 
     void drawShadowMovement( const fheroes2::Rect & optionRoi )
@@ -102,7 +105,8 @@ namespace
         const bool isShowMoveShadowEnabled = Settings::Get().BattleShowMoveShadow();
         const fheroes2::Sprite & moveShadowIcon = Assets::getImage( ICN::CSPANEL, isShowMoveShadowEnabled ? 11 : 10 );
         fheroes2::drawOption( optionRoi, moveShadowIcon, _( "Shadow Movement" ), isShowMoveShadowEnabled ? _( "On" ) : _( "Off" ),
-                              fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+                              fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::ShadowMovement, isShowMoveShadowEnabled );
     }
 
     void drawShadowCursor( const fheroes2::Rect & optionRoi )
@@ -110,7 +114,8 @@ namespace
         const bool isShowMouseShadowEnabled = Settings::Get().BattleShowMouseShadow();
         const fheroes2::Sprite & mouseShadowIcon = Assets::getImage( ICN::CSPANEL, isShowMouseShadowEnabled ? 13 : 12 );
         fheroes2::drawOption( optionRoi, mouseShadowIcon, _( "Shadow Cursor" ), isShowMouseShadowEnabled ? _( "On" ) : _( "Off" ),
-                              fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+                              fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::ShadowCursor, isShowMouseShadowEnabled );
     }
 
     fheroes2::Image createHexagonShadow()
@@ -161,7 +166,8 @@ namespace
                             cursor.height() );
         }
 
-        fheroes2::drawOption( optionRoi, image, _( "Movement Area" ), isMovementAreaEnabled ? _( "On" ) : _( "Off" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+        fheroes2::drawOption( optionRoi, image, _( "Movement Area" ), isMovementAreaEnabled ? _( "On" ) : _( "Off" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::MovementArea, isMovementAreaEnabled );
     }
 
     void drawHitPointsBarOption( const fheroes2::Rect & optionRoi )
@@ -189,7 +195,8 @@ namespace
             Battle::Interface::drawHitPointsBar( image, troopCountBar, { troopCountBarX, troopCountBarY }, hitPointsBarHeight, 2, 3 );
         }
 
-        fheroes2::drawOption( optionRoi, image, _( "Hit Points" ), isHitPointsBarEnabled ? _( "On" ) : _( "Off" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+        fheroes2::drawOption( optionRoi, image, _( "Hit Points" ), isHitPointsBarEnabled ? _( "On" ) : _( "Off" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::HitPoints, isHitPointsBarEnabled );
     }
 
     void openInterfaceBattleOptionDialog( bool & saveConfiguration, const bool isTurnOrderInsideWindow )

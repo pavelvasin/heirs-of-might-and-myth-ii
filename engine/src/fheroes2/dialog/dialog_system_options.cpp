@@ -108,7 +108,8 @@ namespace
             value = std::to_string( heroSpeed );
         }
 
-        fheroes2::drawOption( optionRoi, heroSpeedIcon, _( "Hero Speed" ), std::move( value ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+        fheroes2::drawOption( optionRoi, heroSpeedIcon, _( "Hero Speed" ), std::move( value ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::Speed );
     }
 
     void drawEnemySpeed( const fheroes2::Rect & optionRoi )
@@ -136,7 +137,8 @@ namespace
             value = std::to_string( aiSpeed );
         }
 
-        fheroes2::drawOption( optionRoi, aiSpeedIcon, _( "Enemy Speed" ), std::move( value ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+        fheroes2::drawOption( optionRoi, aiSpeedIcon, _( "Enemy Speed" ), std::move( value ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::Speed );
     }
 
     void drawInterfaceSettings( const fheroes2::Rect & optionRoi )
@@ -144,7 +146,8 @@ namespace
         const bool isEvilInterface = Settings::Get().isEvilInterfaceEnabled();
         const fheroes2::Sprite & interfaceThemeIcon = Assets::getImage( ICN::SPANEL, isEvilInterface ? 17 : 16 );
 
-        fheroes2::drawOption( optionRoi, interfaceThemeIcon, _( "Interface" ), _( "Settings" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+        fheroes2::drawOption( optionRoi, interfaceThemeIcon, _( "Interface" ), _( "Settings" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::Interface );
     }
 
     void drawBattles( const fheroes2::Rect & optionRoi )
@@ -155,11 +158,13 @@ namespace
             std::string value = spellcast ? _( "Auto Resolve" ) : _( "Auto, No Spells" );
 
             const fheroes2::Sprite & autoBattleIcon = Assets::getImage( ICN::CSPANEL, spellcast ? 7 : 6 );
-            fheroes2::drawOption( optionRoi, autoBattleIcon, _( "Battles" ), std::move( value ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+            fheroes2::drawOption( optionRoi, autoBattleIcon, _( "Battles" ), std::move( value ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                                  fheroes2::OptionPicture::AutoSpell );
         }
         else {
             const fheroes2::Sprite & autoBattleIcon = Assets::getImage( ICN::SPANEL, 18 );
-            fheroes2::drawOption( optionRoi, autoBattleIcon, _( "Battles" ), _( "combatMode|Manual" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+            fheroes2::drawOption( optionRoi, autoBattleIcon, _( "Battles" ), _( "combatMode|Manual" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                                  fheroes2::OptionPicture::AutoSpell );
         }
     }
 

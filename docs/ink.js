@@ -133,7 +133,15 @@ function caption(bytes,p){
 function glyph(a,p,x,y,w,h,kind,id,title,detail){
  const s=enclosing(p,x,y,w,h);
  if(!s||w<8||h<8||id<0)return;
- s.glyphs.set(x+'/'+y,{x,y,w,h,kind:caption(a,kind),id,title:caption(a,title),detail:caption(a,detail),sample:take(a,p,x,y,w,h)});
+ const name=caption(a,kind);
+ if(name==='trophy'){
+  for(const [key,g] of s.glyphs)if(g.kind==='casualty')s.glyphs.delete(key);
+  // The quick-battle summary has two actions before the loot page
+  // replaces them with one centred confirmation button.
+  for(const [key,b] of s.controls)if(b.key!==1||Math.abs(b.x+b.w/2-(s.x+s.w/2))>4)s.controls.delete(key);
+ }
+ if(['commander','outcome','option','scroll','trophy','campaign-choice'].includes(name))s.painted=true;
+ s.glyphs.set(x+'/'+y,{x,y,w,h,kind:name,id,title:caption(a,title),detail:caption(a,detail),sample:take(a,p,x,y,w,h)});
  last=''
 }
 function intact(a,p,{x,y,w,h,sample},inset=0){
@@ -177,12 +185,36 @@ function emblem({x,y,w,h,kind,id}){
  }
  stats.glyphs++;ctx.restore()
 }
+// Keep each seal centred on the engine's hit area, including the selected
+// rim. Difficulty is an ordinal within the campaign, not a scenario id.
+function campaignChoice(x,y,w,h,id){
+ const cx=x+w/2,cy=y+h/2,r=Math.min(w,h)/2-3,on=id>=3,size=r*1.58;
+ ctx.save();
+ const enamel=ctx.createRadialGradient(cx,cy-r*.32,1,cx,cy,r);
+ enamel.addColorStop(0,on?'#996529':'#32516e');enamel.addColorStop(1,on?'#492513':'#08162b');
+ ctx.fillStyle=enamel;ctx.strokeStyle=on?'#ffe09a':'#987248';ctx.lineWidth=on?2.5:1;
+ ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+ if(on){
+  ctx.lineWidth=.8;ctx.beginPath();ctx.arc(cx,cy,r-3.5,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#fff2c6';
+  for(const side of [-1,1]){
+   const u=cx+side*r;
+   ctx.beginPath();ctx.moveTo(u,cy-5);ctx.lineTo(u+3,cy);ctx.lineTo(u,cy+5);ctx.lineTo(u-3,cy);ctx.closePath();ctx.fill();
+  }
+ }
+ ctx.globalCompositeOperation='lighten';
+ window.HeirsMap.icon(ctx,[13,0,11][id%3],cx-size/2,cy-size/2,size);
+ ctx.restore()
+}
 function heraldry(active){
  for(const glyph of active){
   const {x,y,w,h,kind,id,title,detail}=glyph;
   let atlas=relics,cell,cols=6;
   switch(kind){
-   case 'relic':cell=window.HeirsHero?.relicTile(id);break;
+   case 'campaign-choice':campaignChoice(x,y,w,h,id);stats.glyphs++;continue;
+   case 'option':case 'scroll':case 'commander':case 'casualty':case 'outcome':case 'trophy':
+    HeirsTreasury.paint(ctx,glyph);stats.glyphs++;continue;
+   case 'relic':atlas=null;break;
    case 'secondary':cell=window.HeirsHero?.skillTile(id);break;
    case 'resource':atlas=goods;cols=4;cell=id;break;
    case 'market':window.HeirsCastle?.building(ctx,id,x,y,w,h);continue;
@@ -211,7 +243,8 @@ function heraldry(active){
   if(kind==='unit'){
    const pose=window.Sprites?.units?.[id]?.seq?.[7]?.[0]??1;
    Actors.fit(ctx,id,pose,cx,cy,w-7,side);
-  }else if(kind==='spell')Sorcery.icon(ctx,id,cx,cy,side/2);
+  }else if(kind==='relic')HeirsTreasury.draw(ctx,id,cx,cy,side*.92);
+  else if(kind==='spell')Sorcery.icon(ctx,id,cx,cy,side/2);
   else{
    const u=atlas.naturalWidth/cols,v=atlas.naturalHeight/cols;
    const inset=atlas===goods?4:2,dim=side*(plate?.90:.98);
@@ -301,6 +334,29 @@ function buttons(s){
  }
 }
 function illustrated(s){
+ const items=Array.from(s.glyphs.values());
+ const commander=items.find(g=>g.kind==='commander');
+ if(commander){HeirsTreasury.paint(ctx,commander);return true}
+ const loot=items.find(g=>g.kind==='trophy');
+ if(loot?.title){
+  HeirsMap.royal(ctx,s.x,s.y,s.w,s.h);
+  const heading=items.find(g=>g.kind==='outcome');
+  if(heading)HeirsTreasury.paint(ctx,{...heading,id:5});
+  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffe7b4';
+  ctx.font='bold 15px Georgia,serif';
+  const rows=[];let line='';
+  for(const word of loot.detail.split(/\s+/)){
+   const next=line?line+' '+word:word;
+   if(line&&ctx.measureText(next).width>s.w-82){rows.push(line);line=word}else line=next
+  }
+  if(line)rows.push(line);
+  const cx=s.x+s.w/2,cy=(loot.y+(heading?heading.y+heading.h:s.y))/2;
+  rows.forEach((v,i)=>ctx.fillText(v,cx,cy+19*(i-(rows.length-1)/2),s.w-52));
+  HeirsTreasury.paint(ctx,loot);
+  ctx.font='bold 12px Georgia,serif';ctx.fillStyle='#fff0d0';
+  ctx.fillText(loot.title,cx,loot.y+loot.h+12,s.w-52);ctx.restore();
+  buttons(s);return true
+ }
  if(s.offer){hirePanel(s);return true}
  if(s.council){HeirsCouncil.draw(ctx,s,heraldry,dusk);return true}
  if(window.HeirsScenario?.draw(ctx,s))return true;
@@ -323,7 +379,7 @@ function verify(a,p,s){
  if(s.surface){
   // Fade frames and child windows overwrite the underlying pixels.
   // Illustrated windows have an explicit lifetime supplied by the engine.
-  if(s.owner&&(s.menu||s.almanac||s.promotion||s.offer))return true;
+  if(s.owner&&(s.painted||s.menu||s.almanac||s.promotion||s.offer))return true;
   let hit=0,count=0;
   for(let i=1;i<18;i++){
    const u=Math.floor(i*s.w/19),v=Math.floor(i*s.h/19);
@@ -455,7 +511,10 @@ function display(a,p,w,h,rx,ry,rw,rh,pal){
  try{
  ticks++;if(!inspector&&!window.HeirsScout?.active)floor(a,p,w,h);
  lines=[];boxes=[];
- for(const [key,s] of strips){if(verify(a,p,s))lines.push(s);else strips.delete(key)}
+ for(const [key,s] of strips){
+  if(verify(a,p,s))lines.push(s);
+  else if(!Array.from(frames.values()).some(f=>f.painted&&f.owner&&f.x<=s.x&&f.y<=s.y&&f.x+f.w>=s.x+s.w&&f.y+f.h>=s.y+s.h))strips.delete(key)
+ }
  for(const [key,s] of frames){
   if(inspector&&s.id<=inspector.serial)continue;
   if(verify(a,p,s))boxes.push(s);else frames.delete(key)
@@ -499,7 +558,7 @@ function paint(a,p,pal,stack){
  if(s.council)signature+='|'+s.council.revision;
  const active=[];
  for(const glyph of s.glyphs.values()){
-  const visible=intact(a,p,glyph);
+  const visible=(s.painted&&['option','commander','scroll','casualty','outcome','trophy','campaign-choice'].includes(glyph.kind))||intact(a,p,glyph);
   // The marketplace cursor replaces the rim of a resource slot.
   const selected=!visible&&glyph.kind==='resource'&&glyph.w===34&&glyph.h===34&&intact(a,p,glyph,4);
   // The sparse window sample below can miss a small occlusion of an icon.
@@ -530,7 +589,7 @@ function paint(a,p,pal,stack){
    const pos=z[k],at=(Math.floor(pos/W)-y)*w+(pos%W-x);
    if(s.surface[at]===z[k+2])same++;all++
   }
-  if(same<all*.68||v.text.length===1&&v.w<=3)continue;
+  if((!s.painted&&same<all*.68)||v.text.length===1&&v.w<=3)continue;
   rows.push(v);
   for(let k=0;k<z.length;k+=3){
    const pos=z[k],at=(Math.floor(pos/W)-y)*w+(pos%W-x);
@@ -548,7 +607,10 @@ function paint(a,p,pal,stack){
  }
  window.HeirsMap.royal(ctx,x,y,w,h);
  underpaint(s);
- if(window.HeirsCastle?.covered){
+ if(s.painted){
+  // The engine owns the hit areas. The full panel is opaque even when
+  // native sprites or text are being restored beneath a child dialog.
+ }else if(window.HeirsCastle?.covered){
   // Child dialogs such as trade have sliders, borders and prices of their own.
   // Draw only those widget pixels over the panel. The town stays opaque.
   for(let i=0;i<curr.length;i++)if(curr[i]!==s.surface[i]){

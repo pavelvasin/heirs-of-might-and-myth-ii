@@ -77,7 +77,8 @@ namespace
             value = _( "Show" );
         }
 
-        fheroes2::drawOption( optionRoi, interfaceStateIcon, _( "Interface" ), std::move( value ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+        fheroes2::drawOption( optionRoi, interfaceStateIcon, _( "Interface" ), std::move( value ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::Interface );
     }
 
     void drawArmyNumberEstimationOption( const fheroes2::Rect & optionRoi )

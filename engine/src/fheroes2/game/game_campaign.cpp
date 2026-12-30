@@ -74,6 +74,7 @@
 #include "ui_campaign.h"
 #include "ui_dialog.h"
 #include "ui_font.h"
+#include "ui_heirs.h"
 #include "ui_language.h"
 #include "ui_text.h"
 #include "ui_tool.h"
@@ -398,7 +399,16 @@ namespace
 
         fheroes2::Text mapDescription( scenario.getDescription(), fheroes2::FontType::normalWhite() );
         mapDescription.setUniformVerticalAlignment( false );
+#ifdef __EMSCRIPTEN__
+        // The illuminated frame leaves 128 pixels for the description. A
+        // long translation may otherwise cross the gilt divider below it.
+        if ( mapDescription.height( 356 ) > 128 ) {
+            mapDescription.set( scenario.getDescription(), fheroes2::FontType::smallWhite() );
+        }
+        mapDescription.draw( top.x + 34, top.y + 196 - mapDescription.height( 356 ) / 2, 356, display );
+#else
         mapDescription.draw( top.x + 34, top.y + 134, 356, display );
+#endif
 
         const int textChoiceWidth = 160;
         const fheroes2::Point initialOffset{ top.x + 425, top.y + 211 };
@@ -1012,6 +1022,10 @@ namespace
                 // Did you add a new difficulty level for campaigns? Add the logic above!
                 assert( 0 );
                 break;
+            }
+            for ( int32_t i = 0; i < 3; ++i ) {
+                const bool selected = currentDifficulty == Campaign::CampaignDifficulty::Decreased + i;
+                Heirs::glyph( display, difficultyArea[i], "campaign-choice", i + ( selected ? 3 : 0 ) );
             }
         };
 

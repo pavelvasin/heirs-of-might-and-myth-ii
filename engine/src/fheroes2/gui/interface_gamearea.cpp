@@ -467,13 +467,23 @@ void Interface::GameArea::Redraw( fheroes2::Image & dst, int flag, bool isPuzzle
     }
 
 #ifdef __EMSCRIPTEN__
-    const bool heirsVisible = !isPuzzleDraw && &dst == &fxDisplay && renderFog && !_interface.isEditor()
-                              && !Settings::Get().isHideInterfaceEnabled() && tileROI.width*tileROI.height<=4096;
+    const Player * viewer = nullptr;
+    if ( !isPuzzleDraw && &dst == &fxDisplay && renderFog && !_interface.isEditor() && !Settings::Get().isHideInterfaceEnabled()
+         && tileROI.width * tileROI.height <= 4096 ) {
+        // CurrentColor follows the turn, including AI opponents. Keep the
+        // human view and never publish an opponent's funds, list or fog.
+        viewer = Settings::Get().GetPlayers().GetCurrent();
+        if ( !viewer || ( !viewer->isControlHuman() && !viewer->isAIAutoControlMode() ) ) {
+            const auto humans = Players::HumanColors();
+            viewer = Color::Count( humans ) == 1 ? Players::Get( Color::GetFirst( humans ) ) : nullptr;
+        }
+    }
+    const bool heirsVisible = viewer != nullptr;
     if ( heirsVisible ) {
         const auto & origin = GetRelativeTilePosition( { tileROI.x, tileROI.y } );
-        const auto & kingdom = world.GetKingdom( Settings::Get().CurrentColor() );
+        const auto & kingdom = world.GetKingdom( viewer->GetColor() );
         const auto & funds = kingdom.GetFunds();
-        const auto flags = Players::FriendColors();
+        const auto flags = viewer->GetFriends();
         const int32_t header[]={dst.width(), dst.height(), tileROI.width, tileROI.height, tileROI.x, tileROI.y, origin.x, origin.y,
             _windowROI.x,_windowROI.y,_windowROI.width,_windowROI.height,worldWidth,worldHeight,int(world.GetDay()),int(world.GetWeek()),
             int(world.GetMonth()),Color::GetIndex(kingdom.GetColor()),funds.wood,funds.mercury,funds.ore,funds.sulfur,funds.crystal,funds.gems,funds.gold};
@@ -537,6 +547,20 @@ void Interface::GameArea::Redraw( fheroes2::Image & dst, int flag, bool isPuzzle
             inspect(part);
             for(const auto & p:tile.getGroundObjectParts())inspect(p);
             for(const auto & p:tile.getTopObjectParts())inspect(p);
+            // The overlay set occupies only the low byte. Retain the 11-word
+            // record and report the visible object's owner even under a hero.
+            const auto object = tile.getMainObjectType( false );
+            if ( MP2::isCaptureObject( object ) ) {
+                const auto owner = Maps::getColorFromTile( tile );
+                const int32_t color = owner == PlayerColor::NONE ? -1 : Color::GetIndex( owner );
+                row[4] |= ( color + 2 ) << 8;
+                if ( object == MP2::OBJ_MINE || object == MP2::OBJ_SAWMILL || object == MP2::OBJ_ALCHEMIST_LAB ) {
+                    const auto resource = Maps::getDailyIncomeObjectResources( tile ).getFirstValidResource().first;
+                    if ( resource != Resource::UNKNOWN ) {
+                        row[4] |= ( Resource::getIconIcnIndex( resource ) + 1 ) << 12;
+                    }
+                }
+            }
             row[7]=tile.isRoad();
             row[8]=tile.getMainObjectType();
             if (row[1]==MP2::OBJ_CASTLE) addTown(world.getCastleEntrance({x,y}),false);

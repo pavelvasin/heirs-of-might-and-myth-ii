@@ -342,6 +342,99 @@
   return {events,poses,width,height,basis,ratio:poses[0].ww};
  }
  const acts=units.map((_,id)=>plan(id));
+
+ // A combat step is one continuous strip of drawings. The inspection
+ // gallery above seeks coverage of every cel and can alternate a sprint
+ // with a walk or borrow an unused anticipation for an idle frame.
+ // Keep its catalogue intact, but register the arena tracks separately.
+ const stride=new Set([0,1,2,3,4,5,6,7,8,9,11,14,17,18,19,23,24,29,32,33,38,43,44,47,57,58,62]);
+ const limit=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+ // Some source tracks share an index. A live dwarf looking around
+ // uses 47–48, also the first two cells of its remapped death track.
+ // Keep the engine's frame IDs in the scene, disambiguate only for paint.
+ function battleIndex(id,n,flags){
+  if(flags&128)return n;
+  if((id===21||id===22)&&(n===47||n===48))return n-3;
+  if(id===29&&n===60)return 61;
+  if(id>=35&&id<=37&&n===35)return 1;
+  if(id===42&&!(flags&64)&&(n===8||n===11||n===14))return 20;
+  if(id===61&&n===18)return 19;
+  if(id===59&&!(flags&64)&&n>=2&&n<=8)return n%2?1:9;
+  return n
+ }
+ function battlePose(id,e,grid){
+  if(e.track<0||!grid)return e.pose;
+  if(e.state===1){
+   // Stand, look up, settle. The archer's extra row starts with a
+   // stride. The veteran pikeman and second troll have torn cels.
+   if(id===1||id===4||id===18)return 1;
+   const row=units[id].seq[e.track];
+   return row.length===1?17:row.length===2?16+e.phase:16+Math.round(2*Math.sin(Math.PI*e.phase));
+  }
+  // Both swordsmen have a dedicated high, middle and low sword arc.
+  // Keep the level lunge in order through the point of contact.
+  if((id===5||id===6)&&e.frame>=12&&e.frame<=18)return [6,28,29,30,31,32,8][e.frame-12];
+  if(e.state===2||e.state===3){
+   // Hand-drawn running, walking and wingbeat cycles use different
+   // exposure counts. Preserve the engine's exact progress along the hex.
+   if(id===52||id===53||id===50)return e.pose;
+   if(e.state===3){
+    if(id===20||id===60||id===63||id===59)return take([2,3,4,5],e.phase);
+    const first=16+grid;
+    // Wing down, shoulder, apex and back. A repeated frame can be
+    // shared by a grounded attack or the end of the landing.
+    if(e.track===0||e.track===4)return first+Math.round(e.phase*(grid-1));
+    return first+Math.round((grid-1)*(.5-.5*Math.cos(2*Math.PI*e.phase)));
+   }
+   if(e.track===0&&(id===5||id===6||id===47))return e.phase===0?1:2;
+   if(e.track===4||e.track===3)return 1;
+   const run=stride.has(id),count=run?4:grid;
+   const phase=units[id].seq[e.track].length>=count*2.5 ? (e.phase*2)%1 : e.phase;
+   return (run?2:16+grid)+Math.floor(count*phase);
+  }
+  return e.pose
+ }
+ function battlePlan(a,id){
+  if(!a)return null;
+  const atlas=data[id],stand=a.poses[a.events[1].pose],base=stand.hh;
+  const shared=new Set(units[id].seq.slice(16).flat());
+  const events=a.events.map(e=>({...e,pose:battlePose(id,e,atlas.bonus?.grid)}));
+  const cells=events.map(e=>{
+   const n=e.pose,p=a.poses[n];
+   const sheet=n<16?atlas:atlas.bonus;
+   const [cx]=sheet.frameMask[n<16?n:n-16];
+   // Measure the figure from its own rest pose. Gentle movement has
+   // little change of stature. Reserve the full vertical range for the
+   // fold of a wing, a thrust, a hit or a collapse. Scale both axes
+   // together so a longer weapon never stretches an arm.
+   let height=p.hh;
+   if(e.state===1)height=base+limit((p.hh-base)*.25,-.018,.018);
+   if(e.state===2)height=base*.96+limit((p.hh-base*.96)*.28,-.04,.04);
+   if(e.state===3){
+    const wing=id!==20&&id!==59&&id!==60&&id!==63;
+    if(wing){
+     // Wing travel dominates height. Register by the length of the body.
+     const ratio=stand.ww/p.ww;
+     height=p.hh*limit(1+(ratio-1)*.62,.94,1.08)
+    }else height=.94+limit((p.hh-.94)*.4,-.08,.08)
+   }
+   if(e.state>=4&&e.state!==6){
+    // Keep crouches and raised weapons, while tempering the difference
+    // in physical scale between an atlas's primary and secondary sheets.
+    height=base*.95+(p.hh-base*.95)*.73
+   }
+   const k=height/p.hh;
+   const pivot=e.state===6?p.pivot:limit(cx/p.w,.26,.74);
+   const cell={...p,ww:p.ww*k,hh:height,massY:p.massY*k,pivot};
+   if(e.state===3){
+    const lift=shared.has(e.frame) ? .015 : .095+.016*Math.sin(e.phase*Math.PI*2);
+    e.airY=limit(cell.massY-stand.massY-lift,-.2,.025)
+   }
+   return cell
+  });
+  return {events,cells,shadow:Math.max(.2,stand.ww*.48),ratio:stand.ww/base}
+ }
+ const cast=acts.map(battlePlan);
  function shadow(c,x,y,w,alpha) {
   c.save();c.translate(x,y);c.scale(w,Math.min(.105,w*.24));
   const g=c.createRadialGradient(0,0,0,0,0,1);
@@ -400,27 +493,31 @@
  }
  // Use the same registration for the drawing and for battlefield label placement.
  // Deliberately exclude the soft ground shadow, sparks and weapon trails.
- function offset(id,ev){
+ function offset(id,ev,arena){
   const state=ev.state,t=ev.phase;
   let dx=0,dy=0;
-  if(state===2)dy=-.035*Math.abs(Math.sin(t*4*Math.PI));
+  if(state===2&&!arena)dy=-.035*Math.abs(Math.sin(t*4*Math.PI));
   if(state===3)dy=ev.airY;
   if(state===4)dx=-.06*t;
   if(state===5)dx=-.045*(1-t);
   if(state===6)dx=-.082*Math.sin(Math.PI*t);
   if(state===7||state===9)dx=.115*t*t-.04*Math.sin(Math.PI*t);
   if(state===8||state===10)dx=.096*(1-t);
-  if(state===1&&wings.has(id))dy=-.023*Math.abs(Math.sin(t*3.14+ev.frame*.47));
+  if(state===1&&!arena&&wings.has(id))dy=-.023*Math.abs(Math.sin(t*3.14+ev.frame*.47));
   return {dx,dy};
  }
- function bounds(id,n,x,y,h,flip=false){
-  const a=acts[id],ev=a.events[n]||a.events[1],p=a.poses[ev.pose];
-  const {dx,dy}=offset(id,ev);
+ function bounds(id,n,x,y,h,flip=false,flags=0){
+  n=battleIndex(id,n,flags);
+  const a=cast[id],ev=a.events[n]||a.events[1],p=a.cells[ev.frame];
+  const {dx,dy}=offset(id,ev,true);
   const left=x+h*(flip?(p.pivot-1)*p.ww-dx:dx-p.pivot*p.ww);
   return {left,top:y+h*(dy-p.hh),right:left+h*p.ww,bottom:y+h*dy};
  }
- function draw(c,id,n,x,y,h,flip=false){
-  const a=acts[id];
+ function draw(c,id,n,x,y,h,flip=false,flags=0){
+  return render(c,id,battleIndex(id,n,flags),x,y,h,flip,true)
+ }
+ function render(c,id,n,x,y,h,flip,arena){
+  const a=arena?cast[id]:acts[id];
   if(!a||!Number.isFinite(h)||h<=0)return false;
   const ev=a.events[n]||a.events[1],sheet=id+(ev.pose>=16?100:0);
   let img=pages[sheet];
@@ -429,7 +526,7 @@
    if(!portraits.naturalWidth)return false;
    // A stationary painted figure is preferable to the indexed artwork
    // even if a file is missing. The next requested frame retries later.
-   const p=a.poses[0],k=188/Math.max(p.w,p.h);
+   const p=acts[id].poses[0],k=188/Math.max(p.w,p.h);
    loading.previews++;if(pinned.has(sheet))loading.battlePreviews++;
    c.save();c.translate(x,y);c.scale(flip?-h:h,h);
    shadow(c,0,0,Math.max(.2,p.ww*.49),.64);
@@ -440,11 +537,11 @@
   used.set(sheet,performance.now());
   // Build the matted copy when the unit first appears, not for the whole cast.
   if(mattePages.has(sheet)&&img.naturalWidth)img=pages[sheet]=texture(sheet,img);
-  const p=a.poses[ev.pose],state=ev.state,t=ev.phase;
-  const {dx,dy}=offset(id,ev);
+  const p=arena?a.cells[ev.frame]:a.poses[ev.pose],state=ev.state,t=ev.phase;
+  const {dx,dy}=offset(id,ev,arena);
   c.save();c.translate(x,y);c.scale(flip?-h:h,h);
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-  shadow(c,dx*.42,0,Math.max(.2,p.ww*.49),state===3?.32:.64);
+  shadow(c,dx*.42,0,arena&&state!==6?a.shadow:Math.max(.2,p.ww*.49),state===3?.32:.64);
   if(p.clip){
    // A neighbouring cape, weapon or foot can overlap the rectangular bounds.
    // Cache the contour in sheet pixels. The source artwork stays untouched.
@@ -465,14 +562,14 @@
  function fit(c,id,n,x,y,w,h,flip=false){
   const a=acts[id];if(!a)return false;
   const size=Math.min(w/(a.width+.13),h/(a.height+.05));
-  return draw(c,id,n,x,y+a.height*size*.48,size,flip)
+  return render(c,id,n,x,y+a.height*size*.48,size,flip,false)
  }
- function inspect(id,n){
-  const e=acts[id]?.events[n];
-  return e&&{...e,name:points[e.pose]||("cel "+e.pose),action:stateNames[e.state]}
+ function inspect(id,n,flags=0){
+  const e=cast[id]?.events[battleIndex(id,n,flags)];
+  return e&&{...e,frame:n,name:points[e.pose]||("cel "+e.pose),action:stateNames[e.state]}
  }
  window.Actors=Object.freeze({draw,fit,bounds,ready,inspect,prepareBattle,endBattle,count:units.length,
-  measure:id=>acts[id]?.ratio||1,available:id=>!!(data[id]&&(portraits.naturalWidth||pages[id])),
+  measure:id=>cast[id]?.ratio||1,available:id=>!!(data[id]&&(portraits.naturalWidth||pages[id])),
   get pages(){return enabled.length},get loaded(){return portraits.naturalWidth?units.length:pages.slice(0,100).filter(Boolean).length},
   get pendingBattle(){return waiting>0},
   get cache(){return {...loading,resident:[...used.keys()],pinned:[...pinned],pending:inflight.size,active}}

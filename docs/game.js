@@ -5,7 +5,8 @@ const $=id=>document.getElementById(id);
 let persistent=false,flashTimer, playing=false, activeTown='knight', activeUnit=-1;
 const stored=(k,d)=>{try{return localStorage.getItem('enroth.'+k)??d}catch{return d}};
 const remember=(k,v)=>{try{localStorage.setItem('enroth.'+k,v)}catch{}};
-const pref={hd:true, magic:stored('magic','1')==='1', intro:stored('intro','0')==='1', sw:stored('sw','0')==='1',menuMusic:stored('menuMusic','1')==='1'};
+const pref={hd:true, magic:stored('magic','1')==='1', intro:stored('intro','0')==='1', sw:stored('sw','0')==='1',
+ lounge:stored('lounge','1')==='1',menuMusic:stored('menuMusic','1')==='1'};
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>$('toast').classList.remove('show'),3000)}
 function loading(s,f){$('status').textContent=s;$('rail').firstChild.style.width=100*f+'%'}
 function fail(e){
@@ -67,7 +68,7 @@ async function init(){
   done+=size;loading(tr('Enroth','Энрот')+'  ·  '+Math.round(done*100/total)+' %',done/total);
  });
  for(const key of ['data','music','anim']) {try {fs.symlink('/game/'+key,'/'+key)}catch(e){console.warn('alias',key,e.message)}}
- await Promise.all([Actors.ready,window.HeirsMap?.ready,window.HeirsPanels?.ready]);
+ await Promise.all([Actors.ready,window.HeirsTreasury?.ready,window.HeirsMap?.ready,window.HeirsPanels?.ready,window.Sorcery?.ready]);
  $('play').disabled=false;loading(tr("97 scenarios   \u00b7   6 campaigns",'97 сценариев   ·   6 кампаний'),1);
  window.__amberReady=true;release();
  if(window.HeirsSaves)$('saves').disabled=false
@@ -107,6 +108,7 @@ function settings(){
  show('<h2>'+tr("Settings",'Настройки')+'</h2>'+[
 
   ['magic',tr("Spell light",'Сияние заклинаний'),tr("Particle effects and flashes in battle.",'Частицы и вспышки над полем боя.')],
+  ['lounge',tr("Music · Deep House & Lounge",'Музыка · Deep House & Lounge'),tr("New arrangements for the map, towns, battles and menus. Turn off for the original score.",'Новые аранжировки для карты, городов, боёв и меню. Выключите, чтобы вернуть оригинальную музыку.')],
   ['sw',tr("The Succession Wars town themes",'Темы замков из «Войн за наследство»'),tr("Off selects the opera from The Price of Loyalty.",'При выключении звучит опера из «Цены верности».')],
   ['intro',tr("Play the opening movie",'Показать заставку'),tr("Press Esc to skip the movie.",'Заставку можно прервать клавишей Esc.')],
   ['menuMusic',tr("Title music",'Музыка главного меню'),tr("Adjust game audio in the in-game options.",'Звук самой игры меняется в её настройках.')]
@@ -115,7 +117,7 @@ function settings(){
  $('accept').onclick=()=>$('scroll').close()
 }
 function update(){
- Score.setVolume(pref.menuMusic?.7:0);
+ Score.setVolume(pref.menuMusic?.7:0,pref.lounge);
  $('sound').textContent=pref.menuMusic?'♫':'♩';
  $('sound').style.opacity=pref.menuMusic?'1':'.58';
  document.querySelector('[data-act=display]').innerText='±';

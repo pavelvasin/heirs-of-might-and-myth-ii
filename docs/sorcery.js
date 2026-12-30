@@ -1,7 +1,25 @@
-// The grimoire and the battle canvas share the same etched emblems.
-// IDs come from SpellType (kbTypes.h), including two creature-only effects.
-window.createSpellRenderer=host=>{
+// The spellbook, practice gallery, guild and tooltips share one set of
+// paintings. Only the animation queues belong to individual renderers.
+window.createSpellRenderer=(()=>{
 'use strict';
+const art=new URL('art/',document.currentScript?.src||document.baseURI);
+const sheets=[];
+function load(index,small){
+ return new Promise(done=>{
+  const im=new Image();
+  function finish(ok){
+   clearTimeout(timer);im.onload=im.onerror=null;
+   if(ok)sheets[index]=im;
+   done(ok)
+  }
+  const timer=setTimeout(()=>finish(false),small?4000:12000);
+  im.onload=()=>finish(im.naturalWidth>0);
+  im.onerror=()=>finish(false);
+  im.src=new URL('fable-spells-'+index+(small?'-small':'')+'.webp',art);
+ })
+}
+const ready=Promise.all([0,1,2,3,4].map(async index=>await load(index,false)||load(index,true)));
+return host=>{
 const en="Fireball|Fireblast|Lightning Bolt|Chain Lightning|Teleport|Cure|Mass Cure|Resurrect|Resurrect True|Haste|Mass Haste|Slow|Mass Slow|Blind|Bless|Mass Bless|Stoneskin|Steelskin|Curse|Mass Curse|Holy Word|Holy Shout|Anti-Magic|Dispel Magic|Mass Dispel|Magic Arrow|Berzerker|Armageddon|Elemental Storm|Meteor Shower|Paralyze|Hypnotize|Cold Ray|Cold Ring|Disrupting Ray|Death Ripple|Death Wave|Dragon Slayer|Blood Lust|Animate Dead|Mirror Image|Shield|Mass Shield|Summon Earth Elemental|Summon Air Elemental|Summon Fire Elemental|Summon Water Elemental|Earthquake|View Mines|View Resources|View Artifacts|View Towns|View Heroes|View All|Identify Hero|Summon Boat|Dimension Door|Town Gate|Town Portal|Visions|Haunt|Set Earth Guardian|Set Air Guardian|Set Fire Guardian|Set Water Guardian".split('|');
 const ru="Огненный шар|Огненный взрыв|Молния|Цепная молния|Телепорт|Лечение|Общее лечение|Воскрешение|Истинное воскрешение|Ускорение|Общее ускорение|Замедление|Общее замедление|Ослепление|Благословение|Общее благословение|Каменная кожа|Стальная кожа|Проклятие|Общее проклятие|Святое слово|Святой глас|Антимагия|Рассеивание|Общее рассеивание|Волшебная стрела|Берсерк|Армагеддон|Буря стихий|Метеоритный дождь|Паралич|Гипноз|Луч холода|Кольцо холода|Луч разрушения|Дыхание смерти|Волна смерти|Убийца драконов|Жажда крови|Оживление мертвецов|Зеркальный образ|Щит|Общий щит|Призыв духов земли|Призыв духов воздуха|Призыв духов огня|Призыв духов воды|Землетрясение|Поиск шахт|Поиск ресурсов|Поиск артефактов|Поиск городов|Поиск героев|Обзор мира|Разведка|Призыв корабля|Дверь измерений|Городские врата|Городской портал|Видения|Призраки|Стражи земли|Стражи воздуха|Стражи огня|Стражи воды".split('|');
 const tau=2*Math.PI,{sin,cos,abs,min,max,sqrt,pow}=Math;
@@ -111,34 +129,51 @@ function emblem(c,id,light,edge,bg){
  if([37,58,101].includes(id))shape(c,'M-12 18L11-17M-13 9L-4 16',null,light,2.6);
  if(id===102)arc(c,0,0,19,1.8,light);
 }
-function stamp(c,id,x,y,r){
- c.save();c.translate(x,y);c.scale(r/20,r/20);
- const ink=linear(c,-16,-18,16,16,'#51231a','#ad6129','#51231a');
- if(id>=61){shape(c,motifs.shield,null,ink,2.7);c.scale(.54,.54)}
- emblem(c,id,ink,'#6e321a','#e6bc7d');
- c.restore()
-}
+// IDs 0–60 follow reading order on four 4×4 sheets. The last row also
+// carries the two creature abilities. The four mine guards have a 2×2 sheet.
 function icon(c,id,x,y,r){
- if(!(r>0)||!name(id))return;
+ if(!(r>0)||!name(id))return false;
+ const guard=id>=61&&id<=64;
+ const slot=guard?id-61:id===101?61:id===102?62:id;
+ const columns=guard?2:4,im=sheets[guard?4:Math.floor(slot/16)];
  c.save();c.translate(x,y);c.scale(r/32,r/32);
- const [bg,deep,bright,pale,lit]=colors(id);
- const gold=linear(c,-16,-28,16,28,'#814721','#fff3c8','#9f631f','#653419','#fae1a1','#733515');
- ellipse(c,0,1,32,32,'#291321');ellipse(c,0,0,31,31,gold);
- ellipse(c,0,0,29,29,linear(c,-14,-22,2,26,deep,bg,'#0e0b1c',deep));
- halo(c,-5,7,27,bright,.48);
- arc(c,0,0,26,.85,gold);
- for(let j=0;j<8;j++){
-  c.rotate(tau/8);
-  if((j%2)===1)star(c,0,-28,3.3,pale);
-  else for(let i=-2;i<=2;i++)ellipse(c,4*i,-Math.sqrt(28**2-(4*i)**2),.72,.72,'#f0c484');
+ const gold=linear(c,-13,-31,9,31,'#6f3416','#fff5ce','#c58436','#75401d','#ffeaa2','#8f4519');
+ ellipse(c,0,.35,32,32,'#361b13');ellipse(c,0,0,31.3,31.3,gold);
+ c.save();c.beginPath();c.arc(0,0,29.6,0,tau);c.clip();
+ if(im){
+  const size=im.naturalWidth/columns;
+  const cell=[slot%columns*size+2,Math.floor(slot%16/columns)*size+2,size-4,size-4];
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  if(id===25){
+   // Both ends of the diagonal arrow sit near the corners. Extend the
+   // dark sky at the four sides to fit the whole shaft in a round setting.
+   const d=21.6,[u,v,w]=cell;
+   c.drawImage(im,u,v,2,w,-30,-d,9,2*d);
+   c.drawImage(im,u+w-2,v,2,w,21,-d,9,2*d);
+   c.drawImage(im,u,v,w,2,-d,-30,2*d,9);
+   c.drawImage(im,u,v+w-2,w,2,-d,21,2*d,9);
+   c.drawImage(im,...cell,-d,-d,2*d,2*d);
+  }else c.drawImage(im,...cell,-30,-30,60,60)
+ }else{
+  // A softly lit empty setting while loading. Never flash a legacy glyph.
+  const [bg,deep,bright,pale]=colors(id);
+  c.fillStyle=linear(c,0,-30,0,30,deep,bg);c.fillRect(-30,-30,60,60);
+  halo(c,0,0,27,bright,.65);halo(c,0,0,8,pale,.8)
  }
- const mass=masses.has(id);
- if(mass)for(let j=-1;j<=1;j++)star(c,j*9,19-abs(j)*2,4.6,lit,4,.4);
- if(id>=61){shape(c,motifs.shield,null,gold,2.7);c.scale(.54,.54)}
- if(mass){c.translate(0,-3);c.scale(.82,.82)}
- c.save();c.translate(1.2,2.1);emblem(c,id,'#100720','#160b1b',bg);c.restore();
- emblem(c,id,linear(c,-6,-18,9,18,lit,pale,bright,pale),pale,bg);
- c.restore()
+ const shade=c.createRadialGradient(0,0,21,0,0,30);
+ shade.addColorStop(0,'#130b1800');shade.addColorStop(1,'#09051a99');
+ c.fillStyle=shade;c.fillRect(-30,-30,60,60);c.restore();
+ arc(c,0,0,29.5,.7,'#371d10');arc(c,0,0,30.8,.55,'#fff9cf',3.72,4.96);
+ if(masses.has(id)){
+  // Three points of light distinguish an army-wide spell at thumbnail size.
+  for(const j of [-1,0,1]){
+   const v=27-abs(j)*1.2;
+   ellipse(c,j*7,v,3.3,3.3,'#432110');
+   star(c,j*7,v,j===0?4.7:3.9,'#ffeb9f',4,.4)
+  }
+ }
+ c.restore();
+ return !!im
 }
 // ANIMATION_BRIDGE
 // All stochastic-looking details below are stable functions of spell / sample / time.
@@ -1009,6 +1044,7 @@ function render(c,t,kind){
  c.restore()
 }
 function clear(){effects.length=0;flights.length=0}
-return Object.freeze({name,icon,stamp,render,origin,clear,get active(){return !!(effects.length||flights.length)}});
+return Object.freeze({name,icon,stamp:icon,ready,render,origin,clear,get active(){return !!(effects.length||flights.length)}});
 };
+})();
 window.Sorcery=createSpellRenderer(window);

@@ -21,6 +21,7 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <memory>
@@ -30,6 +31,7 @@
 #include <vector>
 
 #include "army.h"
+#include "army_troop.h"
 #include "artifact.h"
 #include "audio.h"
 #include "audio_manager.h"
@@ -66,7 +68,9 @@
 #include "tools.h"
 #include "translations.h"
 #include "ui_button.h"
+#include "ui_constants.h"
 #include "ui_dialog.h"
+#include "ui_heirs.h"
 #include "ui_language.h"
 #include "ui_option_item.h"
 #include "ui_text.h"
@@ -178,18 +182,61 @@ namespace
         std::queue<LoopedAnimation> _queue;
     };
 
-    void setupAnimation( fheroes2::Display & display, const fheroes2::Rect & animationRoi, LoopedAnimationSequence & sequence )
+    // Keep the result fixed even when the native retreat sequence would
+    // advance to the victory flag. The painted panel owns the entire rim.
+    struct SummaryArt
     {
+        int32_t id{ -1 };
+        uint32_t tick{ 0 };
+        fheroes2::Rect frame;
+
+        void paint( const fheroes2::Display & display )
+        {
+            Heirs::glyph( display, frame, "outcome", id, nullptr, std::to_string( tick++ ).c_str() );
+        }
+    };
+
+    SummaryArt setupAnimation( fheroes2::Display & display, const fheroes2::Rect & animationRoi, LoopedAnimationSequence & sequence )
+    {
+        SummaryArt art;
+        art.frame = { animationRoi.x - 4, animationRoi.y - 4, animationRoi.width, animationRoi.height };
+        if ( Heirs::isPainted( display ) ) {
+            if ( sequence.isFinished() ) {
+                art.id = 4; // Necromancy after the battle.
+            }
+            else {
+                switch ( sequence.id() ) {
+                case ICN::WINCMBT: art.id = 0; break;
+                case ICN::CMBTFLE1: art.id = 2; break;
+                case ICN::CMBTSURR: art.id = 3; break;
+                default: art.id = 1; break;
+                }
+            }
+            art.paint( display );
+            return art;
+        }
+
+        const fheroes2::Sprite & border = Assets::getImage( Settings::Get().isEvilInterfaceEnabled() ? ICN::WINLOSEE : ICN::WINLOSE, 0 );
+        Copy( border, 43, 32, display, art.frame.x, art.frame.y, art.frame.width, art.frame.height );
         sequence.push( ICN::WINCMBT, true ); // needs specific for battle summary
         const fheroes2::Sprite & sequenceBase = Assets::getImage( sequence.id(), 0 );
         const fheroes2::Sprite & sequenceStart = Assets::getImage( sequence.id(), 1 );
         Copy( sequenceBase, 0, 0, display, animationRoi.x, animationRoi.y, sequenceBase.width(), sequenceBase.height() );
         fheroes2::Blit( sequenceStart, display, animationRoi.x + sequenceStart.x(), animationRoi.y + sequenceStart.y() );
+        return art;
     }
 
-    void updateAnimation( fheroes2::Display & display, int & lastSequence, LoopedAnimationSequence & sequence, const fheroes2::Rect & animationRoi )
+    void updateAnimation( fheroes2::Display & display, int & lastSequence, LoopedAnimationSequence & sequence, const fheroes2::Rect & animationRoi, SummaryArt & art )
     {
-        if ( Game::validateAnimationDelay( Game::DelayType::BATTLE_DIALOG_DELAY ) && !sequence.nextFrame() ) {
+        if ( !Game::validateAnimationDelay( Game::DelayType::BATTLE_DIALOG_DELAY ) ) {
+            return;
+        }
+        if ( art.id >= 0 ) {
+            art.paint( display );
+            display.render( art.frame );
+            return;
+        }
+        if ( !sequence.nextFrame() ) {
             if ( lastSequence != sequence.id() ) {
                 lastSequence = sequence.id();
                 const fheroes2::Sprite & base = Assets::getImage( lastSequence, 0 );
@@ -200,6 +247,30 @@ namespace
 
             fheroes2::Blit( sequenceCurrent, display, animationRoi.x + sequenceCurrent.x(), animationRoi.y + sequenceCurrent.y() );
             display.render( animationRoi );
+        }
+    }
+
+    void drawCasualties( fheroes2::Display & display, const Troops & troops, const int32_t x, const int32_t y, const int32_t width )
+    {
+        if ( !Heirs::isPainted( display ) ) {
+            Army::drawSingleDetailedMonsterLine( troops, x, y, width );
+            return;
+        }
+
+        // Only occupied slots consume space. Keep summoned stacks and
+        // duplicate creature types in their original army order.
+        const int32_t count = static_cast<int32_t>( troops.GetOccupiedSlotCount() );
+        if ( count == 0 )
+            return;
+        const int32_t w = std::min( 46, width / count - 2 );
+        int32_t index = 0;
+        for ( size_t slot = 0; slot < troops.Size(); ++slot ) {
+            const Troop * troop = troops.GetTroop( slot );
+            if ( troop == nullptr || !troop->isValid() )
+                continue;
+            const int32_t cx = x + ( 2 * index + 1 ) * width / ( 2 * count );
+            Heirs::glyph( display, { cx - w / 2, y - 7, w, 46 }, "casualty", troop->GetID() - 1, nullptr, std::to_string( troop->GetCount() ).c_str() );
+            ++index;
         }
     }
 
@@ -238,7 +309,8 @@ namespace
         }
 
         const fheroes2::Sprite & speedIcon = Assets::getImage( ICN::CSPANEL, speedIcnIndex );
-        fheroes2::drawOption( optionRoi, speedIcon, _( "battleAnimation|Speed" ), std::move( str ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+        fheroes2::drawOption( optionRoi, speedIcon, _( "battleAnimation|Speed" ), std::move( str ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::Speed );
     }
 
     void drawInterfaceSettings( const fheroes2::Rect & optionRoi )
@@ -246,7 +318,8 @@ namespace
         const bool isEvilInterface = Settings::Get().isEvilInterfaceEnabled();
         const fheroes2::Sprite & interfaceThemeIcon = Assets::getImage( ICN::SPANEL, isEvilInterface ? 17 : 16 );
 
-        fheroes2::drawOption( optionRoi, interfaceThemeIcon, _( "Interface" ), _( "Settings" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+        fheroes2::drawOption( optionRoi, interfaceThemeIcon, _( "Interface" ), _( "Settings" ), fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::Interface );
     }
 
     void drawAutoSpellCasting( const fheroes2::Rect & optionRoi )
@@ -254,7 +327,8 @@ namespace
         const bool isBattleAudoSpellCastEnabled = Settings::Get().BattleAutoSpellcast();
         const fheroes2::Sprite & battleAutoSpellCastIcon = Assets::getImage( ICN::CSPANEL, isBattleAudoSpellCastEnabled ? 7 : 6 );
         fheroes2::drawOption( optionRoi, battleAutoSpellCastIcon, _( "Auto Spell Casting" ), isBattleAudoSpellCastEnabled ? _( "On" ) : _( "Off" ),
-                              fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW );
+                              fheroes2::UiOptionTextWidth::THREE_ELEMENTS_ROW,
+                              fheroes2::OptionPicture::AutoSpell, isBattleAudoSpellCastEnabled );
     }
 
     DialogAction openBattleOptionDialog( bool & saveConfiguration )
@@ -491,12 +565,10 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
 
     const bool isEvilInterface = Settings::Get().isEvilInterfaceEnabled();
 
-    const fheroes2::Sprite & originalBorderImage = Assets::getImage( isEvilInterface ? ICN::WINLOSEE : ICN::WINLOSE, 0 );
     const fheroes2::Rect animationBorderRoi{ 43, 32, 231, 133 };
 
     const fheroes2::Rect & roi( background.activeArea() );
     const fheroes2::Rect animationRoi( roi.x + ( ( roi.width - animationBorderRoi.width ) / 2 ) + 4, roi.y + 21, animationBorderRoi.width, animationBorderRoi.height );
-    Copy( originalBorderImage, animationBorderRoi.x, animationBorderRoi.y, display, animationRoi.x - 4, animationRoi.y - 4, animationRoi.width, animationRoi.height );
 
     // Setup summary texts according to results and get the corresponding animation sequence.
     std::string surrenderText;
@@ -533,7 +605,7 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
         sequence.push( ICN::UNKNOWN, false );
     }
 
-    setupAnimation( display, animationRoi, sequence );
+    SummaryArt artPanel = setupAnimation( display, animationRoi, sequence );
 
     const fheroes2::Rect summaryRoi( roi.x + 11, roi.y + bsTextYOffset, roi.width - 22, roi.height - bsTextYOffset );
     fheroes2::ImageRestorer summaryBackground( display, summaryRoi.x, summaryRoi.y, roi.width, summaryRoi.height );
@@ -588,7 +660,7 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
     const Troops killedInDefendingArmy = _defendingArmy->GetKilledTroops();
 
     if ( killedInAttackingArmy.isValid() ) {
-        Army::drawSingleDetailedMonsterLine( killedInAttackingArmy, summaryRoi.x + 13, casualtiesOffsetY + 36, roi.width - 47 );
+        drawCasualties( display, killedInAttackingArmy, summaryRoi.x + 13, casualtiesOffsetY + 36, roi.width - 47 );
     }
     else {
         text.set( _( "None" ), casualtiesFont );
@@ -600,7 +672,7 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
     text.draw( summaryRoi.x + ( summaryRoi.width - text.width() ) / 2, casualtiesOffsetY + 75, display );
 
     if ( killedInDefendingArmy.isValid() ) {
-        Army::drawSingleDetailedMonsterLine( killedInDefendingArmy, summaryRoi.x + 13, casualtiesOffsetY + 96, roi.width - 47 );
+        drawCasualties( display, killedInDefendingArmy, summaryRoi.x + 13, casualtiesOffsetY + 96, roi.width - 47 );
     }
     else {
         text.set( _( "None" ), casualtiesFont );
@@ -659,7 +731,7 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
             }
         }
 
-        updateAnimation( display, sequenceId, sequence, animationRoi );
+        updateAnimation( display, sequenceId, sequence, animationRoi, artPanel );
     }
 
     // Free memory because RESTART button is not used more.
@@ -690,13 +762,17 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
 
         const fheroes2::Sprite & border = Assets::getImage( ICN::WINLOSEB, 0 );
         const fheroes2::Rect artifactArea( summaryRoi.x + ( summaryRoi.width - border.width() ) / 2, casualtiesOffsetY + 38, border.width(), border.height() );
-        Copy( border, 0, 0, display, artifactArea.x, artifactArea.y, artifactArea.width, artifactArea.height );
+        if ( artPanel.id < 0 ) {
+            Copy( border, 0, 0, display, artifactArea.x, artifactArea.y, artifactArea.width, artifactArea.height );
+        }
 
         fheroes2::ImageRestorer artifactHeader( display, summaryRoi.x, summaryRoi.y, summaryRoi.width, 66 );
         fheroes2::ImageRestorer artifactName( display, summaryRoi.x, artifactArea.y + artifactArea.height, summaryRoi.width, 18 );
         std::string artMsg;
 
-        display.render( summaryRoi );
+        if ( artPanel.id < 0 ) {
+            display.render( summaryRoi );
+        }
 
         bool needHeaderRedraw = false;
         int prevArtifactId = -1;
@@ -748,8 +824,10 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
                     needHeaderRedraw = true;
                 }
 
-                const fheroes2::Sprite & artifact = Assets::getImage( ICN::ARTIFACT, art.IndexSprite64() );
-                Copy( artifact, 0, 0, display, artifactArea.x + 8, artifactArea.y + 8, artifact.width(), artifact.height() );
+                if ( artPanel.id < 0 ) {
+                    const fheroes2::Sprite & artifact = Assets::getImage( ICN::ARTIFACT, art.IndexSprite64() );
+                    Copy( artifact, 0, 0, display, artifactArea.x + 8, artifactArea.y + 8, artifact.width(), artifact.height() );
+                }
 
                 artifactName.restore();
 
@@ -757,9 +835,12 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
                 artNameText.draw( summaryRoi.x, artifactArea.y + border.height() + 7, summaryRoi.width, display );
 
                 prevArtifactId = art.GetID();
-
-                display.render( summaryRoi );
             }
+
+            // Re-register even consecutive duplicates. The same native hit
+            // area owns both the trophy and its right-click information.
+            Heirs::glyph( display, artifactArea, "trophy", art.GetID(), art.GetName(), artMsg.c_str() );
+            display.render( summaryRoi );
 
             while ( le.HandleEvents() ) {
                 buttonOk.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( buttonOk.area() ) );
@@ -767,6 +848,7 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
                 // Display captured artifact info on right click
                 if ( le.isMouseRightButtonPressedInArea( artifactArea ) ) {
                     fheroes2::ArtifactDialogElement( art ).showPopup( Dialog::ZERO );
+                    Heirs::glyph( display, artifactArea, "trophy", art.GetID(), art.GetName(), artMsg.c_str() );
                 }
                 else if ( le.MouseClickLeft( buttonOk.area() ) || Game::HotKeyCloseWindow() ) {
                     break;
@@ -776,7 +858,7 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
                     fheroes2::showStandardTextMessage( _( "Okay" ), _( "Exit this menu." ), Dialog::ZERO );
                 }
 
-                updateAnimation( display, sequenceId, sequence, animationRoi );
+                updateAnimation( display, sequenceId, sequence, animationRoi, artPanel );
             }
         }
     }
@@ -793,15 +875,13 @@ void Battle::Arena::DialogBattleNecromancy( const uint32_t raiseCount )
 
     // Animation border
     const bool isEvilInterface = Settings::Get().isEvilInterfaceEnabled();
-    const fheroes2::Sprite & originalBorderImage = Assets::getImage( isEvilInterface ? ICN::WINLOSEE : ICN::WINLOSE, 0 );
     const fheroes2::Rect animationBorderRoi{ 43, 32, 231, 133 };
 
     const fheroes2::Rect & roi( background.activeArea() );
     const fheroes2::Rect animationRoi( roi.x + ( ( roi.width - animationBorderRoi.width ) / 2 ) + 4, roi.y + 20, animationBorderRoi.width, animationBorderRoi.height );
-    Copy( originalBorderImage, animationBorderRoi.x, animationBorderRoi.y, display, animationRoi.x - 4, animationRoi.y - 4, animationRoi.width, animationRoi.height );
 
     LoopedAnimationSequence sequence;
-    setupAnimation( display, animationRoi, sequence );
+    SummaryArt artPanel = setupAnimation( display, animationRoi, sequence );
 
     // Text stuff
     int yOffset = animationRoi.y + animationRoi.height + 8;
@@ -821,7 +901,12 @@ void Battle::Arena::DialogBattleNecromancy( const uint32_t raiseCount )
 
     const fheroes2::Sprite & monsterSprite = Assets::getImage( ICN::MONS32, mons.GetSpriteIndex() );
     yOffset += messageBox.height( messageWidth ) + monsterSprite.height() - 2;
-    fheroes2::Blit( monsterSprite, display, ( display.width() - monsterSprite.width() ) / 2, yOffset );
+    if ( artPanel.id >= 0 ) {
+        Heirs::glyph( display, { display.width() / 2 - 23, yOffset - 8, 46, 38 }, "unit", mons.GetID() - 1 );
+    }
+    else {
+        fheroes2::Blit( monsterSprite, display, ( display.width() - monsterSprite.width() ) / 2, yOffset );
+    }
 
     fheroes2::Text raiseCountText( std::to_string( raiseCount ), fheroes2::FontType::smallWhite() );
     raiseCountText.fitToOneRow( roi.width );
@@ -848,7 +933,7 @@ void Battle::Arena::DialogBattleNecromancy( const uint32_t raiseCount )
             break;
         }
 
-        updateAnimation( display, sequenceId, sequence, animationRoi );
+        updateAnimation( display, sequenceId, sequence, animationRoi, artPanel );
     }
 }
 
@@ -871,69 +956,81 @@ int Battle::Arena::DialogBattleHero( HeroBase & hero, const bool buttons, Status
 
     fheroes2::ImageRestorer back( display, pos_rt.x, pos_rt.y, pos_rt.width, pos_rt.height );
 
-    fheroes2::Blit( dialog, display, pos_rt.x, pos_rt.y );
+    // The painted version owns the whole face of the dialog, including buttons.
+    // Keep the same coordinates for all native hover, click and shortcut handling.
+    const bool painted = Heirs::isPainted( display );
+    std::unique_ptr<fheroes2::StandardWindow> panel;
+    if ( !painted ) {
+        fheroes2::Blit( dialog, display, pos_rt.x, pos_rt.y );
+    }
 
-    // first 15 pixels in the dialog is left shadow, skip
     pos_rt.x += dialogShadow.x;
     pos_rt.width -= dialogShadow.x;
-
     const fheroes2::Rect portraitArea( pos_rt.x + 7, pos_rt.y + 35, 113, 108 );
+    const fheroes2::Rect face( pos_rt.x, pos_rt.y, pos_rt.width, pos_rt.height - dialogShadow.y );
+    std::string caption = hero.isCaptain() ? _( "Captain of %{name}" ) : _( "%{name} the %{race}" );
+    StringReplace( caption, "%{name}", hero.GetName() );
+    StringReplace( caption, "%{race}", Race::String( hero.GetRace() ) );
 
-    hero.PortraitRedraw( pos_rt.x + 12, pos_rt.y + 42, PORT_BIG, display );
-    const int col = ( PlayerColor::NONE == hero.GetColor() ? 1 : Color::GetIndex( hero.GetColor() ) + 1 );
-    fheroes2::Blit( Assets::getImage( ICN::VIEWGEN, col ), display, pos_rt.x + 133, pos_rt.y + 36 );
+    if ( painted ) {
+        constexpr int32_t inset = fheroes2::borderWidthPx;
+        panel = std::make_unique<fheroes2::StandardWindow>( face.x + inset, face.y + inset, face.width - inset * 2, face.height - inset * 2, true, display );
+    }
+    else {
+        hero.PortraitRedraw( pos_rt.x + 12, pos_rt.y + 42, PORT_BIG, display );
+        const int col = ( PlayerColor::NONE == hero.GetColor() ? 1 : Color::GetIndex( hero.GetColor() ) + 1 );
+        fheroes2::Blit( Assets::getImage( ICN::VIEWGEN, col ), display, pos_rt.x + 133, pos_rt.y + 36 );
 
-    std::string str = hero.isCaptain() ? _( "Captain of %{name}" ) : _( "%{name} the %{race}" );
-    StringReplace( str, "%{name}", hero.GetName() );
-    StringReplace( str, "%{race}", Race::String( hero.GetRace() ) );
-    fheroes2::Text text( str, fheroes2::FontType::smallWhite() );
-    fheroes2::Point tp{ pos_rt.x + ( pos_rt.width - text.width() ) / 2, pos_rt.y + 11 };
-    text.draw( tp.x, tp.y + 2, display );
+        std::string str = caption;
+        fheroes2::Text text( str, fheroes2::FontType::smallWhite() );
+        fheroes2::Point tp{ pos_rt.x + ( pos_rt.width - text.width() ) / 2, pos_rt.y + 11 };
+        text.draw( tp.x, tp.y + 2, display );
 
-    const int32_t letterShadowCompensation = 1;
-    const fheroes2::Point statsTextOffset{ pos_rt.x + 133 + letterShadowCompensation, pos_rt.y + 40 };
-    const int32_t maxStatsTextWidth{ 109 };
-    const int32_t statsTextRowHeight{ 11 };
+        const int32_t letterShadowCompensation = 1;
+        const fheroes2::Point statsTextOffset{ pos_rt.x + 133 + letterShadowCompensation, pos_rt.y + 40 };
+        const int32_t maxStatsTextWidth{ 109 };
+        const int32_t statsTextRowHeight{ 11 };
 
-    str = _( "Attack" ) + std::string( ": " ) + std::to_string( hero.GetAttack() );
-    text.set( str, fheroes2::FontType::smallWhite() );
-    tp.x = statsTextOffset.x + ( maxStatsTextWidth - text.width() ) / 2;
-    tp.y = statsTextOffset.y;
-    text.draw( tp.x, tp.y + 2, display );
-    str = _( "Defense" ) + std::string( ": " ) + std::to_string( hero.GetDefense() );
-    text.set( str, fheroes2::FontType::smallWhite() );
-    tp.x = statsTextOffset.x + ( maxStatsTextWidth - text.width() ) / 2;
-    tp.y += statsTextRowHeight;
-    text.draw( tp.x, tp.y + 2, display );
-    str = _( "Spell Power" ) + std::string( ": " ) + std::to_string( hero.GetPower() );
-    text.set( str, fheroes2::FontType::smallWhite() );
-    tp.x = statsTextOffset.x + ( maxStatsTextWidth - text.width() ) / 2;
-    tp.y += statsTextRowHeight;
-    text.draw( tp.x, tp.y + 2, display );
-    str = _( "Knowledge" ) + std::string( ": " ) + std::to_string( hero.GetKnowledge() );
-    text.set( str, fheroes2::FontType::smallWhite() );
-    tp.x = statsTextOffset.x + ( maxStatsTextWidth - text.width() ) / 2;
-    tp.y += statsTextRowHeight;
-    text.draw( tp.x, tp.y + 2, display );
-    str = _( "Morale" ) + std::string( ": " ) + Morale::String( hero.GetMorale() );
-    text.set( str, fheroes2::FontType::smallWhite() );
-    tp.x = statsTextOffset.x;
-    tp.y += statsTextRowHeight;
-    text.setUniformVerticalAlignment( false );
-    text.draw( tp.x, tp.y + 2, maxStatsTextWidth, display );
-    tp.y += text.height( maxStatsTextWidth );
-    str = _( "Luck" ) + std::string( ": " ) + Luck::String( hero.GetLuck() );
-    text.set( str, fheroes2::FontType::smallWhite() );
-    tp.x = statsTextOffset.x;
-    text.draw( tp.x, tp.y + 2, maxStatsTextWidth, display );
-    tp.y += text.height( maxStatsTextWidth );
-    str = _( "Spell Points" ) + std::string( ": " ) + std::to_string( hero.GetSpellPoints() ) + "/" + std::to_string( hero.GetMaxSpellPoints() );
-    text.set( str, fheroes2::FontType::smallWhite() );
-    tp.x = statsTextOffset.x;
-    // By default the spell points should have one line of space between it and the Luck, but if there isn't
-    // any space due to morale and luck taking up four lines, then move it down to the lowest line.
-    const int32_t compensation = ( tp.y - ( statsTextOffset.y + 88 ) ) == 0 ? 11 : 0;
-    text.draw( tp.x, statsTextOffset.y + 79 + compensation, maxStatsTextWidth, display );
+        str = _( "Attack" ) + std::string( ": " ) + std::to_string( hero.GetAttack() );
+        text.set( str, fheroes2::FontType::smallWhite() );
+        tp.x = statsTextOffset.x + ( maxStatsTextWidth - text.width() ) / 2;
+        tp.y = statsTextOffset.y;
+        text.draw( tp.x, tp.y + 2, display );
+        str = _( "Defense" ) + std::string( ": " ) + std::to_string( hero.GetDefense() );
+        text.set( str, fheroes2::FontType::smallWhite() );
+        tp.x = statsTextOffset.x + ( maxStatsTextWidth - text.width() ) / 2;
+        tp.y += statsTextRowHeight;
+        text.draw( tp.x, tp.y + 2, display );
+        str = _( "Spell Power" ) + std::string( ": " ) + std::to_string( hero.GetPower() );
+        text.set( str, fheroes2::FontType::smallWhite() );
+        tp.x = statsTextOffset.x + ( maxStatsTextWidth - text.width() ) / 2;
+        tp.y += statsTextRowHeight;
+        text.draw( tp.x, tp.y + 2, display );
+        str = _( "Knowledge" ) + std::string( ": " ) + std::to_string( hero.GetKnowledge() );
+        text.set( str, fheroes2::FontType::smallWhite() );
+        tp.x = statsTextOffset.x + ( maxStatsTextWidth - text.width() ) / 2;
+        tp.y += statsTextRowHeight;
+        text.draw( tp.x, tp.y + 2, display );
+        str = _( "Morale" ) + std::string( ": " ) + Morale::String( hero.GetMorale() );
+        text.set( str, fheroes2::FontType::smallWhite() );
+        tp.x = statsTextOffset.x;
+        tp.y += statsTextRowHeight;
+        text.setUniformVerticalAlignment( false );
+        text.draw( tp.x, tp.y + 2, maxStatsTextWidth, display );
+        tp.y += text.height( maxStatsTextWidth );
+        str = _( "Luck" ) + std::string( ": " ) + Luck::String( hero.GetLuck() );
+        text.set( str, fheroes2::FontType::smallWhite() );
+        tp.x = statsTextOffset.x;
+        text.draw( tp.x, tp.y + 2, maxStatsTextWidth, display );
+        tp.y += text.height( maxStatsTextWidth );
+        str = _( "Spell Points" ) + std::string( ": " ) + std::to_string( hero.GetSpellPoints() ) + "/" + std::to_string( hero.GetMaxSpellPoints() );
+        text.set( str, fheroes2::FontType::smallWhite() );
+        tp.x = statsTextOffset.x;
+        // By default the spell points should have one line of space between it and the Luck, but if there isn't
+        // any space due to morale and luck taking up four lines, then move it down to the lowest line.
+        const int32_t compensation = ( tp.y - ( statsTextOffset.y + 88 ) ) == 0 ? 11 : 0;
+        text.draw( tp.x, statsTextOffset.y + 79 + compensation, maxStatsTextWidth, display );
+    }
 
     fheroes2::Button btnCast( pos_rt.x + 15, pos_rt.y + 148, ICN::VIEWGEN, 9, 10 );
     fheroes2::Button btnRetreat( pos_rt.x + 74, pos_rt.y + 148, ICN::VIEWGEN, 11, 12 );
@@ -952,20 +1049,46 @@ int Battle::Arena::DialogBattleHero( HeroBase & hero, const bool buttons, Status
         btnSurrender.disable();
     }
 
-    btnCast.draw();
-    btnRetreat.draw();
-    btnSurrender.draw();
-
-    int result = 0;
+    if ( !buttons ) {
+        btnClose.disable();
+    }
 
     LocalEvent & le = LocalEvent::Get();
+    int lastPressed = -1;
+    const auto drawCommander = [&]() {
+        const auto * commander = dynamic_cast<const Heroes *>( &hero );
+        const int32_t mask = btnCast.isEnabled() | ( btnRetreat.isEnabled() << 1 ) | ( btnSurrender.isEnabled() << 2 ) | ( btnClose.isEnabled() << 3 );
+        const int32_t pressed = buttons ? mask & ( le.isMouseLeftButtonPressedAndHeldInArea( btnCast.area() )
+                                                  | ( le.isMouseLeftButtonPressedAndHeldInArea( btnRetreat.area() ) << 1 )
+                                                  | ( le.isMouseLeftButtonPressedAndHeldInArea( btnSurrender.area() ) << 2 )
+                                                  | ( le.isMouseLeftButtonPressedAndHeldInArea( btnClose.area() ) << 3 ) ) : 0;
+        if ( lastPressed == pressed ) {
+            return;
+        }
+        const int32_t color = hero.GetColor() == PlayerColor::NONE ? -1 : Color::GetIndex( hero.GetColor() );
+        const std::string detail = std::to_string( hero.GetAttack() ) + "," + std::to_string( hero.GetDefense() ) + "," + std::to_string( hero.GetPower() ) + ","
+                                   + std::to_string( hero.GetKnowledge() ) + "," + std::to_string( hero.GetMorale() ) + "," + std::to_string( hero.GetLuck() ) + ","
+                                   + std::to_string( hero.GetSpellPoints() ) + "," + std::to_string( hero.GetMaxSpellPoints() ) + "," + std::to_string( hero.GetRace() )
+                                   + "," + std::to_string( color ) + "," + std::to_string( hero.isCaptain() ) + "," + std::to_string( mask ) + "," + std::to_string( pressed );
+        Heirs::glyph( display, face, "commander", commander ? commander->getPortraitId() : 0, caption.c_str(), detail.c_str() );
+        if ( lastPressed >= 0 ) {
+            display.render( face );
+        }
+        lastPressed = pressed;
+    };
 
-    if ( !buttons ) {
-        // This is a case when this dialog was called by the right mouse button press.
-
-        btnClose.disable();
+    if ( painted ) {
+        drawCommander();
+    }
+    else {
+        btnCast.draw();
+        btnRetreat.draw();
+        btnSurrender.draw();
         btnClose.draw();
+    }
 
+    int result = 0;
+    if ( !buttons ) {
         display.render( pos_rt );
 
         while ( le.HandleEvents() ) {
@@ -977,8 +1100,6 @@ int Battle::Arena::DialogBattleHero( HeroBase & hero, const bool buttons, Status
         return result;
     }
 
-    btnClose.draw();
-
     display.render( pos_rt );
 
     // The Hero Screen is available for a Hero only (not Captain) and only when the corresponding player has a turn.
@@ -987,17 +1108,22 @@ int Battle::Arena::DialogBattleHero( HeroBase & hero, const bool buttons, Status
     std::string statusMessage;
 
     while ( le.HandleEvents() && !result ) {
-        if ( btnCast.isEnabled() ) {
-            btnCast.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( btnCast.area() ) );
+        if ( painted ) {
+            drawCommander();
         }
-        if ( btnRetreat.isEnabled() ) {
-            btnRetreat.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( btnRetreat.area() ) );
-        }
-        if ( btnSurrender.isEnabled() ) {
-            btnSurrender.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( btnSurrender.area() ) );
-        }
+        else {
+            if ( btnCast.isEnabled() ) {
+                btnCast.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( btnCast.area() ) );
+            }
+            if ( btnRetreat.isEnabled() ) {
+                btnRetreat.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( btnRetreat.area() ) );
+            }
+            if ( btnSurrender.isEnabled() ) {
+                btnSurrender.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( btnSurrender.area() ) );
+            }
 
-        btnClose.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( btnClose.area() ) );
+            btnClose.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( btnClose.area() ) );
+        }
 
         // The Cast Spell is available for a hero and a captain.
         if ( le.isMouseCursorPosInArea( btnCast.area() ) && currentColor == hero.GetColor() ) {

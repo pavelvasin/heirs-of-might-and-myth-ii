@@ -541,6 +541,43 @@ namespace
         fheroes2::ApplyPalette( pressed, goodToEvilPalette );
     }
 
+    bool useCampaignArtwork()
+    {
+#ifdef __EMSCRIPTEN__
+        return true;
+#else
+        return useOriginalResources();
+#endif
+    }
+
+#ifdef __EMSCRIPTEN__
+    // Our illuminated buttons include their lettering. The old empty-button
+    // generator would cut through that lettering and the gilt border. Extend
+    // an unlettered strip of the blue campaign button between its two ends.
+    void finishCampaignButtons( const int id )
+    {
+        auto & buttons = _icnVsSprite[id];
+        const bool english = fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::English;
+        const std::array<const char *, 5> titles{ _( "VIEW INTRO" ), _( "RESTART" ), _( "OKAY" ), _( "CANCEL" ), _( "Difficulty" ) };
+        for ( size_t state = 0; state < 2; ++state ) {
+            const fheroes2::Sprite base = buttons[state];
+            const int32_t cap = 23;
+            const int32_t w = base.width(), h = base.height();
+            for ( size_t i = english ? 4 : 0; i < titles.size(); ++i ) {
+                auto & button = buttons[2 * i + state];
+                button.resize( w, h );
+                button.reset();
+                Copy( base, 0, 0, button, 0, 0, cap, h );
+                Copy( base, w - cap, 0, button, w - cap, 0, cap, h );
+                for ( int32_t x = cap; x < w - cap; ++x )
+                    Copy( base, cap + 2, 0, button, x, 0, 1, h );
+                const fheroes2::Text text( titles[i], fheroes2::FontType::smallWhite() );
+                text.draw( ( w - text.width() ) / 2, ( h - text.height() ) / 2 + static_cast<int32_t>( state ), button );
+            }
+        }
+    }
+#endif
+
     void createCampaignButtonSet( const int campaignSetIcnId, const std::array<const char *, 5> & untranslatedTexts )
     {
         int emptyButtonIcnID = 0;
@@ -1775,7 +1812,7 @@ namespace
         case ICN::EVIL_CAMPAIGN_BUTTONS: {
             _icnVsSprite[id].resize( 10 );
 
-            if ( useOriginalResources() ) {
+            if ( useCampaignArtwork() ) {
                 const bool isEvilInterface = id == ICN::EVIL_CAMPAIGN_BUTTONS;
                 const int originalIcnId = isEvilInterface ? ICN::CAMPXTRE : ICN::CAMPXTRG;
                 const int buttonBackground = isEvilInterface ? ICN::STONEBAK_EVIL : ICN::STONEBAK;
@@ -1805,10 +1842,14 @@ namespace
                     fheroes2::makeTransparentBackground( released, pressed, buttonBackground );
                 }
 
+#ifdef __EMSCRIPTEN__
+                finishCampaignButtons( id );
+#else
                 // Generate the DIFFICULTY button because it is not present in the original resources
                 const char * text = fheroes2::getSupportedText( gettext_noop( "DIFFICULTY" ), fheroes2::FontType::buttonReleasedWhite() );
                 fheroes2::getTextAdaptedSprite( _icnVsSprite[id][8], _icnVsSprite[id][9], text, isEvilInterface ? ICN::EMPTY_EVIL_BUTTON : ICN::EMPTY_GOOD_BUTTON,
                                                 buttonBackground );
+#endif
                 break;
             }
             createCampaignButtonSet( id, { gettext_noop( "VIEW INTRO" ), gettext_noop( "RESTART" ), gettext_noop( "OKAY" ), gettext_noop( "CANCEL" ),
@@ -1821,7 +1862,7 @@ namespace
 
             const int baseIcnId = ICN::X_CMPBTN;
 
-            if ( useOriginalResources() ) {
+            if ( useCampaignArtwork() ) {
                 for ( uint32_t i = 0; i < 8; i += 2 ) {
                     // released
                     const fheroes2::Sprite & originalReleased = Assets::getImage( baseIcnId, i );
@@ -1857,9 +1898,13 @@ namespace
                     fheroes2::makeTransparentBackground( released, pressed, ICN::STONEBAK_SMALL_POL );
                 }
 
+#ifdef __EMSCRIPTEN__
+                finishCampaignButtons( id );
+#else
                 // generate the DIFFICULTY button as it is not present in the original resources
                 const char * text = fheroes2::getSupportedText( gettext_noop( "DIFFICULTY" ), fheroes2::FontType::buttonReleasedWhite() );
                 fheroes2::getTextAdaptedSprite( _icnVsSprite[id][8], _icnVsSprite[id][9], text, ICN::EMPTY_POL_BUTTON, ICN::STONEBAK_SMALL_POL );
+#endif
                 break;
             }
             createCampaignButtonSet( id, { gettext_noop( "VIEW INTRO" ), gettext_noop( "RESTART" ), gettext_noop( "OKAY" ), gettext_noop( "CANCEL" ),
@@ -2490,6 +2535,16 @@ namespace
                 throw std::logic_error( "The game resources are corrupted. Please use resources from a licensed version of Heroes of Might and Magic II." );
             }
 
+#ifdef __EMSCRIPTEN__
+            // The web font ships a complete CP1251 page in byte order, from
+            // the space character onward. The legacy pixel repairs below are
+            // specific to the geometry of the older Latin alphabet.
+            if ( imageArray.size() == 224 ) {
+                const fheroes2::Sprite space = imageArray.front();
+                imageArray.insert( imageArray.begin(), 32, space );
+                break;
+            }
+#endif
             const std::vector<uint8_t> & body = ::AGG::getDataFromAggFile( ICN::getIcnFileName( id ), false );
             const uint32_t crc32 = fheroes2::calculateCRC32( body.data(), body.size() );
 
@@ -6011,7 +6066,13 @@ namespace Assets
             // Restore original letters when changing language to avoid changes to them being carried over.
             alphabetPreserver.restore();
 
-            fheroes2::generateAlphabet( language, _icnVsSprite );
+#ifdef __EMSCRIPTEN__
+            // Keep supplied Cyrillic glyphs. Assembling them from slices of
+            // Latin letters only works with the old font's exact pixel grid.
+            if ( fheroes2::getCodePage( language ) != fheroes2::CodePage::CP1251 || _icnVsSprite[ICN::FONT].size() != 256
+                 || _icnVsSprite[ICN::SMALFONT].size() != 256 )
+#endif
+                fheroes2::generateAlphabet( language, _icnVsSprite );
         }
 
         fheroes2::generateButtonAlphabet( language, _icnVsSprite );

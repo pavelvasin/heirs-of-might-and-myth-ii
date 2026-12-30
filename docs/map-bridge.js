@@ -5,18 +5,23 @@ window.HeirsMap=(()=>{
 'use strict';
 const tr=(en,ru)=>window.English===false?ru:en;
 const src=new URL('world/',document.currentScript?.src||document.baseURI);
-const art={},images=['ground','fields','highlands','clouds','wild','groves','biomes','bounty','sites','keeps','ride','riders','stride','profile','pennants'];
+const art={},images=['ground','fields','highlands','clouds','wild','groves','biomes','bounty','sites','dwellings','reefs','keeps','ride','riders','stride','profile','pennants'];
 let revision=0,land=null,mini=null,point=null,buttons=[],hover=null;
 const ready=Promise.all(images.map(key=>new Promise(done=>{
  const el=art[key]=HeirsMedia.picture();
  // Terrain art is drawn only when the ground changes. Keep it decoded.
  el.onload=()=>{
-  if(['ground','wild','groves','biomes','sites'].includes(key))art[key]=HeirsMedia.still(el);
+  if(['ground','wild','groves','biomes','sites','dwellings','reefs'].includes(key))art[key]=HeirsMedia.still(el);
   if(key==='highlands')art[key]=woodlandSheet(el);
   revision++;done(true)
  };el.onerror=()=>{console.warn('Missing world illustration',key);done(false)};
  el.src=new URL(key+'.webp',src).href;
 })));
+// Treasury loads after this script. A slow atlas may finish after the
+// first terrain pass, while the camera is still on the same tile.
+addEventListener('DOMContentLoaded',()=>{
+ window.HeirsTreasury?.ready.then(()=>{revision++;redraw=true})
+},{once:true});
 const gold='#ddb869',paper='#fff1c5',silver='#c9dce7';
 const palette=['#164e83','#56964b','#e7eef6','#465f48','#653a39','#cea559','#885832','#996344','#e9c689'];
 const banners=['#4da8ff','#5cd69d','#fa6750','#ffcf58','#ff9842','#c884f1'];
@@ -234,7 +239,7 @@ function waves(rates,n,step,origin){
 function contours(){
  const K=8,N=Ncells*K;
  const A=waves(waveU,N,1/K,m.ox),B=waves(waveV,N,1/K,m.oy);
- const kind=Int8Array.from(m.blocks,q=>q.obj===104||q.lake?0:q.b);
+ const kind=Int8Array.from(m.blocks,q=>q.lake?0:q.b);
  const types=[...new Set(kind.filter(b=>b>0))].sort((a,b)=>a-b);
  const weights=new Float32Array(9),fog=new ImageData(N,N);
  const masks=types.map(()=>new ImageData(N,N)),alpha=masks.map(m=>m.data),slots=[];
@@ -311,8 +316,8 @@ function details(paint){
   let {x,y,b}=q;if(b<0)continue;
   const xx=(x+3.5)*T,yy=(y+3.5)*T;
   const form=landform(q);
-  if(form)bank(layer,form-1,xx+T*.08,yy+T*.23,2.52*T,1.88*T);
-  else if(b>0&&q.live&&q.obj!==27&&q.obj!==55)bank(layer,2,xx+T*.08,yy+T*.26,1.76*T,.88*T);
+  if(form)bank(layer,form-1,xx+T*.04,yy+T*.11,2.12*T,1.52*T);
+  else if(b>0&&q.live&&q.set!==12&&q.obj!==27&&q.obj!==55)bank(layer,2,xx+T*.04,yy+T*.26,1.6*T,.66*T);
   const n=grain((x+m.ox)*.23,(y+m.oy)*.34);
   if(b&&abs(n)>.1)light(layer,xx,yy,T*1.32,n>0?'#ffeda0':'#102f47',.32*abs(n));
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
@@ -394,15 +399,15 @@ function lanePatch(T,patch,cache){
    }else{
     // A wash of raw sienna through the local terrain. Wagon ruts are
     // interrupted by loose, sunlit sand, then break up at forks and ends.
-    const width=(.131+.061*broad+.043*rough)*(.51+.49*end);
+    const width=(.153+.052*broad+.037*rough)*(.51+.49*end);
     const rim=d-width+fray,wear=clamp(.45-rim*9,0,1);
     const gap=abs(d-.058-.011*broad-.009*rough);
     const track=clamp(1-gap*39,0,1)*clamp(.81+rough+fleck,0,1)*end;
     const chip=clamp((fleck+.45*stipple-.27)*3.2,0,1);
     const dust=56*broad+50*rough+59*fleck+58*stipple+39*chip-51*track;
-    red=150+60*wear+dust;
-    green=98+65*wear+dust*.94;
-    blue=55+47*wear+dust*.78;
+    red=143+81*wear+dust;
+    green=87+90*wear+dust*.94;
+    blue=44+61*wear+dust*.78;
     cover=clamp((.078-rim)*7.4,0,.96)*weight*clamp((.3-d)*32,0,1)
    }
    if(cover<=0)continue;
@@ -460,7 +465,7 @@ function laneDeltas(){
   const centre=at(0),spring=at(-2),end=at(1);
   // A decorative side layer by itself never implies a new waterway.
   if(!(centre?.b>=0)||!streamJoins[spring?.flow]?.includes(dir)
-     ||!(end?.b===0||end?.obj===104||end?.lake))continue;
+     ||!(end?.b===0||end?.lake))continue;
   for(let step=-1;step<=1;step++){
    const t=at(step);
    if(t?.b>=0&&(t.flow<0||t.flow>=256))tails.set(t,{dir,step})
@@ -591,39 +596,65 @@ function laneBridge(target,T,x,y,angle){
   target.drawImage(c.canvas,Math.round((x-m.ox+2.5)*T),Math.round((y-m.oy+2.5)*T))
 }
 
-const sites={1:2,5:14,7:8,9:7,10:12,13:3,14:3,15:12,16:3,17:3,21:9,22:5,23:1,25:6,26:10,30:2,32:15,34:11,36:8,37:11,38:10,40:4,43:15,50:1,63:11,64:1,65:12,66:8,69:2,72:3,73:11,76:8,78:1,79:6,80:13,82:7,83:13,84:10,85:2,87:14,88:3,89:2,91:15,94:10,95:7,97:13,120:11,121:12,122:8,123:14};
+// Action objects only. Keep the open dome, stilt hut, grassy burrow and
+// stockade separate from the inn and the thatched peasant cottage.
+const dwellings={10:[0,1.24],85:[1,1.22],72:[2,1.58],14:[3,1.36]};
+const sites={1:2,5:14,7:8,9:7,13:3,15:12,16:3,17:3,21:9,22:5,23:1,25:6,26:10,30:2,32:15,34:11,36:8,37:11,38:10,40:4,43:15,50:1,63:11,64:1,65:12,66:8,69:2,73:11,76:8,78:1,79:6,80:13,82:7,83:13,84:10,87:14,88:3,89:2,91:15,94:10,95:7,97:13,120:11,121:12,122:8,123:14};
 const castles={12:13,20:3,31:15,58:6,59:10,60:2,61:7,62:6,68:10,70:15,71:6,74:15,75:15,77:5,86:4,96:6,119:14};
 const finds={2:14,3:13,4:15,6:7,8:8,11:9,33:7,41:9,45:9,46:6,67:11,90:0,92:15,93:13};
+const woods=[33,34,42,43,44,49],treeShadows=[0,3,7,10,13,17,20,23,26,29,32,34];
+const mountains=[22,23,24,25,26,27,31,32];
+function offshore(q){
+ const {x,y,obj,set,over,frame}=q;
+ // The upper piece of a stack, and the shadows cast onto adjacent
+ // tiles, do not represent additional rocks in a ship's path.
+ if(obj===99){
+  if(woods.includes(set)&&treeShadows.includes(frame))return null;
+  if(!set&&cell(x,y+1)?.b>0)return null;
+  const type=set||over;
+  return ['reefs',type===44?7:type===33||type===55?8:6,1.06]
+ }
+ if(obj!==103&&obj!==100&&obj!==98)return null;
+ if(!set&&over)return null;
+ const X=m.ox+x,Y=m.oy+y;
+ return ['reefs',sceneryIndex(X,Y,6),.92+hash(X,Y,87)*.24]
+}
 function tilePick(q){
  let {b,obj:o,set:f,over,live,frame}=q;
  if(q.lake)return null;
  if(o===24||o===35||o===42||o===55||o===19||o===44||o===104)return null;
  if(live&&o===27)return ['bounty',clamp(frame>>1,0,6),.94];
  if(o===67&&live)return ['sites',6,1.2];
- if(o===85&&live)return ['sites',12,1.5];
- if(o===99&&b===8)return ['wild',4,1.42];
+ if(live&&o in dwellings)return ['dwellings',...dwellings[o]];
  if(o===29&&f===41&&frame===217&&!live&&!m.blocks.some(t=>t.live&&t.obj===29&&abs(t.x-q.x)<=2&&abs(t.y-q.y)<=1))return ['sites',0,1.48];
  if(live&&o===29)return ['sites',0,1.82];
  if(live&&o===68)return ['wild',7,2.16];
  if(live&&o===36)return ['keeps',14,1.67];
- if(live&&o===41)return ['bounty',9+((frame>>1)%4),.89];
+ if(live&&o===41)return ['treasure',frame===209?81:Math.max(0,(frame-1)>>1),.89];
  if(live&&o===43)return ['ride',6,1.46];
  if(live&&o in finds)return ['bounty',finds[o],.92];
  if(live&&o in sites)return ['sites',sites[o],[2,3,38,39,66,67,80].includes(o)?1.15:1.73];
  if(live&&o in castles)return ['keeps',castles[o],1.9];
+ if(!live&&b===0)return offshore(q);
+ if(!live&&q.road)return null;
  if(o===106||o===107)return ['wild',5,1.13];
  if(o===101)return ['wild',12,1.44];
  if(o===113||o===102||o===105)return ['wild',15,.8];
  if(o===103||o===110||o===115)return ['wild',b===2?14:9,.91];
- let tree=[33,34,42,43,44,49].find(i=>f===i||over===i);
- if(tree||o===99)return ['wild',({33:4,34:5,42:3,43:1,44:2,49:0})[tree]??(b===2?3:b===3?6:0),1.46];
- let peak=[22,23,24,25,26,27,31,32].find(i=>f===i||over===i);
+ // The same artwork set can mean a trunk, an overhanging crown or a
+ // shadow. Only the first is a reason to place an entire tree here.
+ const tree=woods.includes(f)?f:over;
+ if(o===99||(!live&&o!==100&&woods.includes(tree))){
+  if(!q.block&&(!f||o!==99||woods.includes(f)&&treeShadows.includes(frame)))return null;
+  if(b===8)return ['wild',4,1.42];
+  return ['wild',({33:4,34:5,42:3,43:1,44:2,49:0})[tree]??(b===2?3:b===3?6:0),1.46]
+ }
+ if(!q.block&&!live&&(o===100||mountains.includes(f)||mountains.includes(over)))return null;
+ const peak=mountains.find(i=>f===i||over===i);
  if(peak||o===100)return ['wild',({22:8,23:10,24:13,25:11,26:9,27:10,31:13,32:10})[peak]??10,1.66];
  if(live&&![0,18,28,56,98].includes(o))return ['sites',6,1.08];
  if([35,36,37,38].includes(f))return null;
  if(o===57||o===108||o===109||o===111)return ['wild',o===109?4:9,.79];
- if((q.flags&8)&&!(q.flags&128)&&!q.road&&!q.stream&&!live&&o===0&&f>20)
-  return ['wild',b===2?14:b===5?11:b===4?13:b===1?15:9,.65];
  return null
 }
 // Soften only the cut edges where neighbouring groups touch in the atlas.
@@ -667,7 +698,7 @@ function bank(c,id,x,y,w,h){
  c.drawImage(tile,x-w/2,y-h/2,w,h)
 }
 function landform(q){
- if(!q||q.live||q.b<1||q.lake||q.set===12)return 0;
+ if(!q?.block||q.live||q.b<1||q.lake||q.set===12)return 0;
  const o=tilePick(q);
  if(o?.[0]!=='wild'||o[2]<1.2)return 0;
  const id=o[1];
@@ -685,6 +716,7 @@ function painterPair(q){
  // Only the two cells sharing this silhouette need to be visible.
  return hash(X-1,Y,155)<n&&hash(X+1,Y,155)<=n
 }
+const openGround=q=>q?.b>=0&&(!q.block||q.live||q.road||q.lake||q.b===0);
 function thicket(props,q,id,x,y,u){
  const wx=q.x+m.ox,wy=q.y+m.oy,rock=q.form===2;
  const rand=k=>hash(wx,wy,k),twin=painterPair(q);
@@ -697,17 +729,21 @@ function thicket(props,q,id,x,y,u){
   else if(id===2)shape=tone+rand(91)*.21<.11?0:1;
   else if(id===1)shape=tone<-.03?5:4;
   else shape=tone<-.09?3:2;
-  const span=twin?2:1;
-  const width=span+(rock?.64:.54)+rand(61)*.32;
-  const tall=rock?1.06:.96;
-  const crowded=behind?.live||behind?.road||behind?.obj===35||behind?.obj===55;
-  const height=min(crowded?1.23:2.3,width*(.64+rand(62)*.18)*tall);
-  const side=(twin?.5:0)+(rand(60)-.5)*.19;
-  const base=.45+rand(63)*.17+(ahead?.form?.09:0);
+  // Let neighbouring stands overlap, but leave a visible lane between
+  // them. Test both halves of a wide crown, including the row behind it.
+  const span=twin?2:1,pad=(rock ? .32 : .27)+rand(61)*.16;
+  const west=openGround(cell(q.x-1,q.y)) ? .13 : pad;
+  const east=openGround(cell(q.x+span,q.y)) ? .13 : pad;
+  const width=span+west+east;
+  const side=(span-1+east-west)*.5+(rand(60)-.5)*.11;
+  const north=openGround(behind)||twin&&openGround(cell(q.x+1,q.y-1));
+  const south=openGround(ahead)||twin&&openGround(cell(q.x+1,q.y+1));
+  const base=south ? .39+rand(63)*.09 : .52+rand(63)*.17;
+  const height=min(north?base+.65:2.12,width*(.64+rand(62)*.18)*(rock?1.06:.96));
   props.push({k:'highlands',id:shape,x:x+side*u,y:y+base*u,width:width*u,height:height*u})
  }
  // The margins get occasional individual trees, not a second full canopy.
- if(rand(68)<(ahead?.form?.18:.44)){
+ if(!openGround(ahead)&&rand(68)<(ahead?.form ? .18 : .44)){
   const shape=sceneryTypes[id][floor(rand(69)*4)];
   const side=(rand(70)-.5)*.68;
   props.push({k:shape<16?'groves':'biomes',id:shape,x:x+side*u,
@@ -744,17 +780,33 @@ const sceneryTypes={
 // On alternating cells, exclude the four neighbouring first choices.
 // Five variants guarantee a free choice without looking up any terrain,
 // including at the edge of visibility and during a camera move.
-function sceneryIndex(x,y){
- const pick=(i,j)=>floor(hash(i,j,83)*5);
+function sceneryIndex(x,y,count=5){
+ const pick=(i,j)=>floor(hash(i,j,83)*count);
  let n=pick(x,y);
  if((x+y)&1){
   const used=(1<<pick(x-1,y))|(1<<pick(x+1,y))|(1<<pick(x,y-1))|(1<<pick(x,y+1));
-  const step=1+floor(hash(x,y,84)*4);
-  while(used&(1<<n))n=(n+step)%5
+  const step=count===5?1+floor(hash(x,y,84)*4):1;
+  while(used&(1<<n))n=(n+step)%count
  }
  return n
 }
+// Tight source bounds, including the contact line or the breaking wave.
+// Widths are in map units and remain independent of screen resolution.
+const cutouts={
+ dwellings:[[58,0,579,616],[680,0,1172,610],[0,730,626,1228],[628,623,1254,1230]],
+ reefs:[[0,128,416,382],[418,20,810,383],[827,36,1254,377],
+  [0,484,420,780],[425,405,811,796],[818,495,1254,788],
+  [10,838,410,1233],[428,844,811,1228],[837,837,1244,1232]]
+};
 function site(c,k,id,x,y,w,flip=false,hillsHeight){
+ if(k==='treasure'){HeirsTreasury.token(c,id,x,y-w/2,w);return}
+ if(cutouts[k]){
+  const im=art[k];if(!im.naturalWidth)return;
+  const [l,t,r,b]=cutouts[k][id],s=im.naturalWidth/1254,h=w*(b-t)/(r-l);
+  if(k==='dwellings')bank(c,2,x+w*.03,y-h*.058,w*1.1,w*.23);
+  c.drawImage(im,l*s,t*s,(r-l)*s,(b-t)*s,x-w/2,y-h,w,h);
+  return
+ }
  if(k==='highlands'){
   const [l,t,r,b]=hills[id];
   c.drawImage(art.highlands,l,t,r-l,b-t,x-w*.5,y-hillsHeight,w,hillsHeight);
@@ -769,7 +821,7 @@ function site(c,k,id,x,y,w,flip=false,hillsHeight){
  }
  const h=w*(k==='ride'?.71:1);
  if(k==='ride')shadow(c,x+2,y-2,w);
- else bank(c,2,x+w*.05,y-w*.09,w*.95,w*.33);
+ else bank(c,2,x+w*.03,y-w*(k==='wild'&&id===15?.23:.12),w*.96,w*.29);
  sprite(c,k,id,x-w*.5,y-h,w,h,flip)
 }
 function rebuild(W,H,ratio,paint){
@@ -786,8 +838,8 @@ function rebuild(W,H,ratio,paint){
   let x=(q.x+3.5)*u,y=(q.y+3.5)*v;
   const a=hash(q.x+m.ox,q.y+m.oy,11);
   const z=hash(q.x+m.ox,q.y+m.oy,12);
-  let obj=tilePick(q);if(!obj && q.b===1 && q.block && q.obj===0 && q.set>0)obj=['wild',15,.82];
-  if(q.b===0||q.obj===104)effects.push({kind:'sea',x,y,z});
+  let obj=tilePick(q);if(!obj && q.b===1 && q.block && !q.road && q.obj===0 && q.set>0)obj=['wild',15,.82];
+  if(q.b===0||q.lake)effects.push({kind:'sea',x,y,z});
   if(q.obj===39){
    if(q.live)effects.push({kind:'vortex',x,y,z});
    continue
@@ -803,6 +855,34 @@ function rebuild(W,H,ratio,paint){
   let [k,id,scale]=obj;
   if(q.form){
    thicket(props,q,id,x,y,u);
+   continue
+  }
+  if(k==='reefs'){
+   if(id>=6){
+    // Adjacent visible tips of one coastal grove share a single ledge.
+    const joins=dx=>{
+     const other=cell(q.x+dx,q.y);
+     return other?.b===0&&other.obj===99&&offshore(other)?.[1]===id
+    };
+    if((q.x+m.ox)&1){if(joins(-1))continue}
+    else if(joins(1)){x+=u*.5;scale=1.57}
+   }
+   props.push({k,id,x:x+u*(a-.5)*.12,y:y+v*(id<6 ? .33 : .57),width:scale*u});
+   continue
+  }
+  if(k==='wild'&&!q.block&&!q.live&&id<=6){
+   // A walkable woodland fringe leaves the centre and the approach
+   // to the next tile clear, even before the player selects a route.
+   const north=cell(q.x,q.y-1);
+   if(north?.road||north?.live||north?.obj===35||north?.b===0||north?.lake)continue;
+   if(id<=2&&art.highlands.naturalWidth){
+    const shape=id===2?(z<.6?0:1):id===1?(z<.6?4:5):(z<.6?2:3);
+    const height=north?.block ? .78 : .48;
+    props.push({k:'highlands',id:shape,x:x+(a-.5)*u*.14,y:y-u*.21,width:u*(1.12+.18*a),height:u*(height+.1*z)})
+   }else{
+    const s=sceneryTypes[id]?.[floor(a*4)]??-1;
+    props.push({k:s<0?k:s<16?'groves':'biomes',id:s<0?id:s,x:x+(a-.5)*u*.15,y:y-u*.21,width:u*(.67+.2*z),flip:a>.5})
+   }
    continue
   }
   if(k==='bounty'&&q.obj===27)scale=.78;
@@ -822,11 +902,11 @@ function rebuild(W,H,ratio,paint){
   }
   const bottom=y+v*.4;
   props.push({x,y:bottom,k,id,width:scale*min(u,v*1.34),flip:k==='wild'&&a>.5});
-  if(q.owner>=-1){
-   effects.push({kind:'banner',x:x+u*.45,y:bottom-v*.92,color:banners[q.owner]||'#d7d4bf',mine:true});
-   if(q.mine>=0&&q.mine<=6)props.push({x:x+u*.27,y:bottom+2,k:'bounty',id:q.mine,width:min(u*.46,v*.58)})
-  }
-  if(k==='bounty')effects.push({kind:id===8?'camp':'shine',x,y,z});
+  // Plant the flag high on the roof, clear of a visiting rider's pennant.
+  // An unclaimed site shows its yield but flies no player's colours.
+  if(q.owner>=0)effects.push({kind:'banner',x:x+u*.34,y:bottom-v*1.13,color:banners[q.owner],mine:true});
+  if(q.mine>=0&&q.mine<=6)props.push({x:x+u*.37,y:bottom+1,k:'bounty',id:q.mine,width:u*.46});
+  if(k==='bounty'||k==='treasure')effects.push({kind:k==='bounty'&&id===8?'camp':'shine',x,y,z});
   if(k==='sites'&&[0,2,3,12].includes(id))effects.push({kind:'smoke',x:x+u*.1,y:bottom-v*1.45,z});
   if(k==='keeps'&&id===14)effects.push({kind:'portal',x,y:y-v*.5,z});
  }
@@ -838,7 +918,7 @@ function rebuild(W,H,ratio,paint){
   props.push({x,y:y+v*.57,k:'keeps',id:clamp(t.type,0,5)+(t.pic?0:8),width:size});
   effects.push({kind:'banner',x:x+size*.38,y:y-v*.2,color:banners[t.color],town:t});
  }
- const depth=p=>p.y+(['sites','keeps','bounty'].includes(p.k)?u*1.35:0);
+ const depth=p=>p.y+(['sites','dwellings','keeps','bounty','treasure'].includes(p.k)?u*1.35:0);
  props.sort((a,b)=>depth(a)-depth(b));
  for(const p of props)site(c,p.k,p.id,p.x,p.y,p.width,p.flip,p.height);
  return {el,effects,w,h,ox:m.ox,oy:m.oy,nx:m.nx,ny:m.ny,color:m.color,key:m.signature,rev:revision,W,H,ratio}
@@ -878,7 +958,7 @@ function flag(c,x,y,size,color,t,wind=1){
 }
 function ambient(c,e,t){
  const {kind,x,y,z}=e,s=t*.001+z*11;
- if(kind==='banner'){flag(c,x,y,e.mine ? .67 : .96,e.color,t);return}
+ if(kind==='banner'){flag(c,x,y,e.mine ? 1.32 : .96,e.color,t);return}
  if(kind==='vortex'){
   c.save();c.translate(x,y);c.scale(1,.66);c.rotate(-s);
   light(c,0,0,40,'#02131b');
@@ -1004,10 +1084,17 @@ function ground(heap,ptr){
   let b=exists&&a[k]>=0?thresholds.findIndex(v=>a[k]<v):-1;
   const q={x:i,y:j,b,owner:-2,mine:-1};d.blocks.push(q);
   hashIn(b);if(b<0)continue;
-  q.obj=a[k+1]&127;q.live=a[k+1]>=128;q.set=a[k+2];q.frame=a[k+3];q.over=a[k+4];
-  q.lake=q.obj===100&&q.set===51&&q.frame>=54&&q.frame<=62;q.track=a[k+5];q.flow=a[k+6];q.road=!!a[k+7];q.stream=q.flow>=0;q.block=!a[k+10];q.name=read(a[k+9]);
+  // GameArea packs ownership and production above the overlay byte.
+  // Hash the full word so a capture repaints even with a stationary camera.
+  const overlay=a[k+4];
+  q.obj=a[k+1]&127;q.live=a[k+1]>=128;q.set=a[k+2];q.frame=a[k+3];q.over=overlay&255;
+  q.owner=((overlay>>>8)&15)-2;q.mine=((overlay>>>12)&15)-1;
+  q.track=a[k+5];q.flow=a[k+6];q.road=!!a[k+7];q.stream=q.flow>=0;q.block=!a[k+10];q.name=read(a[k+9]);
+  // The lake's top edge also labels walkable meadow tiles as lake.
+  // Honour the engine footprint for both the shore mask and the water FX.
+  q.lake=q.block&&!q.road&&(q.obj===104||(q.obj===100&&q.set===51&&q.frame>=54&&q.frame<=62));
   if(q.obj===24){q.set=12;q.live=true}
-  hashIn(q.obj+(q.live?128:0)+(q.block?256:0)+(q.road?512:0));hashIn((q.set<<16)+(q.frame<<8)+q.over);hashIn(q.flow+80*q.track)
+  hashIn(q.obj+(q.live?128:0)+(q.block?256:0)+(q.road?512:0));hashIn((q.set<<24)+(q.frame<<16)+overlay);hashIn(q.flow+80*q.track)
  }
  for(const a of d.actors)if(a.town)hashIn(a.x+512*a.y+65536*a.type+1048576*a.color+33554432*a.pic);
  d.signature=[d.ox,d.oy,d.nx,d.ny,d.color,sig].join('.')
@@ -1019,9 +1106,13 @@ function seal(heap,p){
  if(!prev||prev.length!==m.w*m.h)prev=new Uint8Array(m.w*m.h);
  prev.set(heap.subarray(p,p+prev.length));redraw=true;
 }
+// The native radar contains a crest, not terrain, while it is covered.
+// Leave its pixels out of both the visible overview and the colour cache.
+const radarCovered=ui=>ui[12]===5||!!ui[16];
 function view(heap,p,w,h,rect){
  if(!m||w!==m.w||h!==m.h)return;
  ui=rect;redraw=true;
+ if(radarCovered(ui))return;
  // The HUD needs just the indexed overview. Reuse its backing store
  // and recolour it only when one of those particular pixels changed.
  const [x,y,r,rh]=rect;
@@ -1257,11 +1348,19 @@ function hud(t){
  c.fillStyle='#091626';c.fillRect(base,0,w-base,h);
  royal(c,base+1,1,w-base-2,h-2);
  c.save();c.globalAlpha=.49;c.drawImage(art.clouds,x,y,r,rh);c.restore();
- // Paint the explored radar exactly where the native click target lies.
- if(mini)c.drawImage(mini,x,y);
- const ux=r/m.mw,uy=rh/m.mh;
- for(const a of m.actors)ellipse(c,x+(a.x+.5)*ux,y+(a.y+.5)*uy,a.town?2:1.5,1.8,banners[a.color]||paper,'#ffd781',.45);
- c.strokeStyle='#ffd67d';c.lineWidth=.85;c.strokeRect(x+ux*(m.ox+(left-m.x)/32),y+uy*(m.oy+(top-m.y)/32),ux*width/32,uy*height/32);
+ if(radarCovered(ui)){
+  const size=min(r,rh)*.58;
+  light(c,x+r/2,y+rh/2,size*.8,'#82633e',.38);
+  c.save();c.globalCompositeOperation='lighten';
+  icon(c,4,x+(r-size)/2,y+(rh-size)/2,size);
+  c.restore()
+ }else{
+  // Paint the explored radar exactly where the native click target lies.
+  if(mini)c.drawImage(mini,x,y);
+  const ux=r/m.mw,uy=rh/m.mh;
+  for(const a of m.actors)ellipse(c,x+(a.x+.5)*ux,y+(a.y+.5)*uy,a.town?2:1.5,1.8,banners[a.color]||paper,'#ffd781',.45);
+  c.strokeStyle='#ffd67d';c.lineWidth=.85;c.strokeRect(x+ux*(m.ox+(left-m.x)/32),y+uy*(m.oy+(top-m.y)/32),ux*width/32,uy*height/32)
+ }
  c.strokeStyle='#b88e4c';c.strokeRect(x-.5,y-.5,r+1,rh+1);
  for(let col=0;col<2;col++){
   const px=x+col*r/2,list=col?m.towns:m.heroes;
@@ -1375,7 +1474,7 @@ function draw(){
 function display(heap,ptr,w,h){
  if(window.HeirsCastle?.visiting){hide();return}
  if(held())return;
- if(!m||!ui||!baseline||!prev||m.w!==w||m.h!==h||!Gold.pref.hd||!art.ground.naturalWidth||!art.keeps.naturalWidth||window.HeirsBattle?.active){hide();return}
+ if(!m||!ui||(!baseline&&!radarCovered(ui))||!prev||m.w!==w||m.h!==h||!Gold.pref.hd||!art.ground.naturalWidth||!art.keeps.naturalWidth||window.HeirsBattle?.active){hide();return}
  let x1=w,y1=h,x2=0,y2=0,n=0;
  const {left,top,width,height}=m;
  for(let j=top+1;j<top+height-1;j+=4){

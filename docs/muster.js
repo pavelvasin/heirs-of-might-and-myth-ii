@@ -255,20 +255,15 @@ function drawCommands(field,w,h,mem,ptr){
  if(h-y-top!==37||fw!==640||!mem||!ptr){if(toolbar){toolbar.style.display='none';HeirsMedia.rest(toolbar)}lastBar='';return}
  const X=mouseX*w,Y=mouseY*h,inBar=Y>=top&&Y<top+37&&X>=x&&X<x+fw;
  let hover=!inBar?0:X<x+49?Y<top+18?1:2:X>=x+fw-49?3:4;
- let valid=0,stamp=0;
+ let stamp=0;
  // The engine can draw dialogs without producing a new battle scene.
  // A dialog covering either rectangle takes precedence over the skin.
  const boxes=(window.HeirsInk?.boxes||[]).filter(r=>r.w<fw+20&&r.x+r.w>x&&r.x<x+fw);
  const open=window.Muster.logOpen,cuts=boxes.filter(r=>r.y<top+37&&r.y+r.h>(open?top-130:top));
  const covered=(i,j)=>cuts.some(r=>i>=r.x&&i<r.x+r.w&&j>=r.y&&j<r.y+r.h);
- let seen=0;
- for(let i=x+70;i<x+fw-70;i+=5){
-  if(covered(i,top+18))continue;
-  seen+=2;
-  const a=mem[ptr+(top+10)*w+i],b=mem[ptr+(top+25)*w+i];
-  if(a>=43&&a<=50)valid++;if(b>=49&&b<=58)valid++;
- }
- const bar=seen>20&&valid>seen*.5;
+ // Orders are issued only for a live battle scene. Respect overlapping
+ // dialogs using their geometry, independent of the native toolbar artwork.
+ const bar=!cuts.some(r=>r.x<=x&&r.x+r.w>=x+fw&&r.y<=top&&r.y+r.h>=top+37);
  if(open&&X>=x+612&&X<x+634){
   if(Y>=top-124&&Y<top-103)hover=5;
   if(Y>=top-27&&Y<top-6)hover=6;
@@ -278,7 +273,7 @@ function drawCommands(field,w,h,mem,ptr){
  let wordsHere=lines.filter(l=>l.text?.trim()&&l.y>=t&&l.y<top+37&&l.x>=x+8&&l.x<x+fw-10&&
    (l.y<top?Math.abs(l.x-(x+16))<8:Math.abs(l.x+l.w/2-x-fw/2)<8));
  // Fallback for status lines rendered before text interception was initialized.
- // Sweep grayscale glyphs only. The native wood background uses warm indices.
+ // Sweep grayscale glyphs only.
  if(bar)for(let j=t+2;j<top+36;j++){
   if(j<top&&j>=top-10)continue;
   const p=ptr+j*w+x;
