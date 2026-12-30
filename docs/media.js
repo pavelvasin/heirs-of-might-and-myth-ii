@@ -49,6 +49,27 @@ window.HeirsMedia=(()=>{
    }finally{el.remove()}
   }
  }
+ // A full-screen canvas costs 20 MB at Retina size. Layers keep their backing
+ // store only while they are on screen. Timers run between engine frames, so a
+ // painter never loses its canvas half way through a frame.
+ const resting=new Map();
+ function rest(el,delay=1500){
+  if(!el||resting.has(el)||el.width<2)return;
+  resting.set(el,setTimeout(()=>{resting.delete(el);el.width=el.height=1},delay))
+ }
+ function wake(el,w,h){
+  const id=resting.get(el);
+  if(id!==undefined){clearTimeout(id);resting.delete(el)}
+  if(w&&h&&(el.width!==w||el.height!==h)){el.width=w;el.height=h}
+ }
+ // WebKit drops decoded pixels of an image that has not been drawn for a few
+ // seconds and decodes it again, synchronously, on the next draw. A copy on a
+ // canvas keeps the pixels ready for painters that run in bursts.
+ function still(im){
+  const el=document.createElement('canvas');el.width=im.naturalWidth;el.height=im.naturalHeight;
+  el.getContext('2d').drawImage(im,0,0);
+  el.naturalWidth=el.width;el.naturalHeight=el.height;return el
+ }
  // Improve coverage on the translucent edges of mounted sprites and suppress
  // the nearly transparent matte. Compositing also works on local file URLs,
  // where browsers do not generally allow a pixel readback.
@@ -63,5 +84,5 @@ window.HeirsMedia=(()=>{
   for(let i=0;i<2;i++)c.drawImage(layer,0,0);
   silhouettes.set(im,layer);return layer
  }
- return{online,counters,picture,each,volume,mounted}
+ return{online,counters,picture,each,volume,mounted,rest,wake,still}
 })();

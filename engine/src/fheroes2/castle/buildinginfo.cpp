@@ -21,6 +21,9 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include "buildinginfo.h"
 
 #include <algorithm>
@@ -689,6 +692,9 @@ void DwellingsBar::RedrawItem( DwellingItem & dwl, const fheroes2::Rect & pos, f
     fheroes2::Blit( mons32, dstsf, pos.x + ( pos.width - mons32.width() ) / 2, pos.y + ( pos.height - 3 - mons32.height() ) );
 
     if ( !castle.isBuild( dwType ) ) {
+#ifdef __EMSCRIPTEN__
+        EM_ASM( { if ( window.HeirsCouncil ) window.HeirsCouncil.dwelling( $0, $1, $2, -1, 0 ); }, pos.x, pos.y, mons.GetID() - 1 );
+#endif
         fheroes2::Blit( Assets::getImage( ICN::CSLMARKER, 0 ), dstsf, pos.x + pos.width - 10, pos.y + 4 );
 
         return;
@@ -706,6 +712,10 @@ void DwellingsBar::RedrawItem( DwellingItem & dwl, const fheroes2::Rect & pos, f
         grown += Castle::GetGrownWel2();
     }
 
+#ifdef __EMSCRIPTEN__
+    EM_ASM( { if ( window.HeirsCouncil ) window.HeirsCouncil.dwelling( $0, $1, $2, $3, $4 ); }, pos.x, pos.y, mons.GetID() - 1,
+            castle.getMonstersInDwelling( dwType ), grown );
+#endif
     // Dwelling's growth.
     text.set( "+" + std::to_string( grown ), fheroes2::FontType::smallYellow() );
     text.draw( pos.x + pos.width - text.width() - 3, pos.y + 4, dstsf );

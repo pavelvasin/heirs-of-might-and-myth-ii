@@ -188,11 +188,13 @@ host.GoldFlight=(id,frame,count,sx,sy,tx,ty,x,y)=>{
  if(e.h.length>16)e.h.shift();
  if(frame+1>=count)e.done=time
 };
-function pulse(c,x,y,t,r,palette,k=1){
+function pulse(c,x,y,t,r,palette,k=1,outline=false){
  if(t<0||t>1)return;
  const [,deep,bright,pale,lit]=palette;
- c.save();c.globalAlpha*=k*pow(1-t,.68);c.globalCompositeOperation='lighter';
+ c.save();c.globalAlpha*=k*pow(1-t,.68);
  const size=1+r*ease(t);
+ if(outline)arc(c,x,y,size,2.8,palette[0],0,tau,size*.43);
+ c.globalCompositeOperation='lighter';
  halo(c,x,y,size*1.2,deep,.38);
  arc(c,x,y,size,1.4*(1-t)+.3,bright,0,tau,size*.43);
  arc(c,x,y,size*.86,.8,pale,t*tau,t*tau+4,size*.37);
@@ -284,6 +286,54 @@ function flare(c,p,t,r,seed,ground=false){
  halo(c,0,0,s*.85,pale,.92);
  star(c,0,-s*.08,r*max(0,.95-t*2),lit,9,.33,t);
  c.restore();spray(c,p,t,r*1.5,32,seed,.79,.54)
+}
+// Keep the blast centred on the actual hit. An expanding rim leaves the unit
+// visible while tongues of fire shorten as they approach the board's edge.
+function fireblast(c,e,t){
+ const {x,y,colors:p,seed}=e;
+ const [,deep,bright,pale,lit]=p;
+ const rx=min(94,x-4,636-x)*ease(t*3.4),ry=min(41,y-4,439-y)*ease(t*3.4);
+ if(rx<=0||ry<=0)return;
+ c.save();
+ c.globalAlpha*=1-smooth(ramp(t,.49,1));
+ halo(c,0,0,min(48,rx),bright,.55*(1-t));
+ if(t<.22)glint(c,0,0,23-104*t,p);
+ for(let j=0;j<20;j++){
+  const a=j*tau/20,q=ramp(t,noise(j,seed)*.1,.45+.45*noise(seed,j));
+  if(q<=0||q>=1)continue;
+  const u=rx*cos(a),v=ry*sin(a);
+  const tail=q*(.5+.43*noise(j,2));
+  c.save();c.globalAlpha*=1-q;
+  strokeLine(c,u*tail,v*tail,u*q,v*q,1.3,linear(c,u*tail,v*tail,u*q,v*q,bright+'00',pale));
+  star(c,u*q,v*q,2.7*(1-q),lit);
+  c.restore()
+ }
+ arc(c,0,0,rx,1.9,pale,0,tau,ry);
+ arc(c,0,0,rx*.94,.85,bright,0,tau,ry*.94);
+ // Start on the back rim, then paint the nearer, lower flames.
+ for(let i=0;i<44;i++){
+  const a=Math.PI+i*tau/44,j=seed+i;
+  const u=cos(a)*rx,v=sin(a)*ry;
+  const w=min(10,x+u-2,638-x-u,rx*.16);
+  const h=min(y+v-4,(32-17*sin(a))*(.34+noise(j)*.94+.17*sin(t*21+j))*ease(t*5));
+  if(w<=0||h<=0)continue;
+  const sway=w*.8*sin(t*13+j);
+  halo(c,u,v-3,min(2*w,h,x+u-1,639-x-u,y+v-4,445-y-v),bright,.43);
+  const f=new Path2D();
+  f.moveTo(u-w,v);
+  f.bezierCurveTo(u-w,v-h*.49,u+sway,v-h*.51,u-sway,v-h);
+  f.bezierCurveTo(u+w,v-h*.57,u+w,v-h*.38,u+w,v);
+  f.quadraticCurveTo(u,v+3,u-w,v);
+  shape(c,f,linear(c,u,v,u,v-h,pale+'da',bright+'e0',deep+'25'));
+  const heart=new Path2D();
+  heart.moveTo(u-w*.6,v);
+  heart.quadraticCurveTo(u,v-h*.08,u+sway*.4,v-h*.58);
+  heart.quadraticCurveTo(u+w*.33,v-h*.09,u+w*.75,v);
+  shape(c,heart,linear(c,u,v,u,v-h*.58,lit+'ec',pale+'37'));
+  const q=(t*2+noise(j,3))%1;
+  star(c,u+sway,v-q*h,1.8*(1-q),pale);
+ }
+ c.restore()
 }
 function lightning(c,x0,y0,x1,y1,t,p,seed,branch=true){
  if(t<0||t>1)return;
@@ -579,8 +629,25 @@ function status(c,e,t){
  switch(id){
   case 5:case 6:
    vines(c,t,p);glowColumn(c,p,t,55,11);burstGlyph(c,5,t,p,10);break;
-  case 7:case 8:
-   glowColumn(c,p,t,id===8?165:99,16);wings(c,t,p,id===8?52:41,true);
+  case 7:
+   // Temporary resurrection uses the book's phoenix, rising from embers.
+   glowColumn(c,themes.ember,t,74,12);
+   spray(c,themes.ember,t,32,21,seed,.12,1.23);
+   for(const sign of [-1,1]){
+    c.save();c.scale(sign,1);c.translate(0,-6-33*t);
+    c.scale(ease(3*t),1);
+    for(let j=0;j<5;j++){
+     const h=22-4*j+7*sin(t*11-j*.36),w=38-j*2;
+     const plume=new Path2D();
+     plume.moveTo(5,2+j);plume.bezierCurveTo(14,-13+j,31,-h+11,w,-h);
+     plume.quadraticCurveTo(32,-h+14,5,2+j);
+     shape(c,plume,linear(c,5,0,w,-h,deep,bright,pale,lit));
+    }
+    c.restore()
+   }
+   burstGlyph(c,7,t,themes.ember,19,0,-12-23*t);break;
+  case 8:
+   glowColumn(c,p,t,165,16);wings(c,t,p,52,true);
    burstGlyph(c,8,t,p,15,0,-42);break;
   case 9:case 10:
    wings(c,t,p,39,false);
@@ -601,7 +668,7 @@ function status(c,e,t){
    glowColumn(c,p,t,id===20?97:180,13);rays(c,p,t,38,11);break;
   case 22:case 41:case 42:bulwark(c,t,p,id!==22);break;
   case 23:case 24:case 102:
-   for(let j=0;j<4;j++){const q=ramp(t,.11*j,.62+.11*j);pulse(c,0,12-42*q,q,32,p)}
+   for(let j=0;j<4;j++){const q=ramp(t,.11*j,.62+.11*j);pulse(c,0,12-42*q,q,32,p,1,id===102)}
    spray(c,p,t,47,22,seed,.13,.27);break;
   case 26:
    for(const s of [-1,1]){
@@ -729,7 +796,18 @@ function storm(c,e,t){
     for(let i=0;i<=32;i++)b.lineTo(x+15*cos(i*.41+k*.87+t*8),i*14-223);
     stroke(c,b,13,bright+'35');stroke(c,b,1.2,pale+'a4')
    }
-   if(id===20||id===21){
+   if(id===21){
+    // A hollow corona per voice avoids three additive opaque white centres.
+    c.save();c.translate(x,-11);c.rotate(t*.34);
+    halo(c,0,0,82,bright,.36);
+    const gold=linear(c,0,-14,0,-88,lit+'bb',pale+'94',bright+'00');
+    for(let i=0;i<24;i++){
+     c.rotate(tau/24);
+     strokeLine(c,0,-14,0,-(i%2?48:88),i%2?1:2.5,gold)
+    }
+    arc(c,0,0,14,1.35,pale);
+    star(c,0,0,10,lit,8,.39);c.restore()
+   }else if(id===20){
     c.save();c.translate(x,-11);rays(c,p,t,190,45);c.restore()
    }else{
     for(let i=0;i<11;i++){
@@ -802,7 +880,10 @@ function effect(c,e,t){
   case 0:case 1:{
    const R=id===0?56:94;
    if(t<.22)comet(c,p,t/.22,R*.18,sx,sy,0,0,seed);
-   if(t>.19)flare(c,p,(t-.19)/.81,R,seed,true);
+   if(t>.19){
+    const q=(t-.19)/.81;
+    if(id===1)fireblast(c,e,q);else flare(c,p,q,R,seed,true);
+   }
    break
   }
   case 2:case 3:

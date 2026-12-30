@@ -36,6 +36,7 @@
 #include <ostream>
 #include <set>
 #include <type_traits>
+#include <vector>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
@@ -82,6 +83,7 @@
 #include "tools.h"
 #include "translations.h"
 #include "ui_constants.h"
+#include "ui_heirs.h"
 #include "ui_dialog.h"
 #include "ui_scrollbar.h"
 #include "ui_tool.h"
@@ -92,6 +94,23 @@ class Kingdom;
 
 namespace
 {
+#ifdef __EMSCRIPTEN__
+    // Before the first redraw, allow both sheets for each visible unit to
+    // arrive. The renderer owns copies of the IDs before Asyncify can yield.
+    void prepareBattleArt( const std::vector<int32_t> & ids, const bool reinforcement )
+    {
+        EM_ASM( {
+            if ( window.Actors && window.Actors.prepareBattle ) {
+                const offset = $0 >>> 2;
+                window.Actors.prepareBattle( HEAP32.slice( offset, offset + $1 ), !!$2 );
+            }
+        }, ids.data(), static_cast<int32_t>( ids.size() ), reinforcement ? 1 : 0 );
+        while ( EM_ASM_INT( { return window.Actors && window.Actors.pendingBattle ? 1 : 0; } ) ) {
+            emscripten_sleep( 16 );
+        }
+    }
+#endif
+
     constexpr int32_t cellYOffset = -9;
 
     constexpr int32_t turnOrderMonsterIconSize = 43; // in both directions.
@@ -1398,6 +1417,16 @@ bool Battle::TurnOrder::isRenderingInsideBattlefieldWindow( const fheroes2::Rect
 Battle::Interface::Interface( Arena & battleArena, const int32_t tileIndex )
     : arena( battleArena )
 {
+#ifdef __EMSCRIPTEN__
+    std::vector<int32_t> ids;
+    for ( const Unit * unit : arena.getAttackingForce() ) {
+        ids.push_back( unit->GetMonster().GetID() - Monster::PEASANT );
+    }
+    for ( const Unit * unit : arena.getDefendingForce() ) {
+        ids.push_back( unit->GetMonster().GetID() - Monster::PEASANT );
+    }
+    prepareBattleArt( ids, false );
+#endif
     Cursor::Get().SetThemes( Cursor::WAR_POINTER );
 
     // border
@@ -1536,12 +1565,6 @@ Battle::Interface::Interface( Arena & battleArena, const int32_t tileIndex )
 
 Battle::Interface::~Interface()
 {
-#ifdef __EMSCRIPTEN__
-    EM_ASM( {
-        if ( window.HeirsBattle ) window.HeirsBattle.reset();
-        if ( window.HeirsFX ) window.HeirsFX.reset();
-    } );
-#endif
     AudioManager::ResetAudio();
 
     // Turn order dialog can be outside the battlefield area.
@@ -1552,6 +1575,14 @@ Battle::Interface::~Interface()
     const bool isDefaultScreenSize = fheroes2::Display::instance().isDefaultSize();
 
     fheroes2::fadeOutDisplay( _background->activeArea(), !isDefaultScreenSize );
+
+#ifdef __EMSCRIPTEN__
+    // The painted battlefield fades out together with the native one.
+    EM_ASM( {
+        if ( window.HeirsBattle ) window.HeirsBattle.reset();
+        if ( window.HeirsFX ) window.HeirsFX.reset();
+    } );
+#endif
 
     // For 640x480 resolution we do screen fade-in.
     if ( isDefaultScreenSize ) {
@@ -2641,17 +2672,26 @@ void Battle::Interface::_redrawBattleGround()
         fheroes2::Copy( cbkg, _battleGround );
     }
 
-    // Objects near the left and right borders of the Battlefield.
-    if ( _borderObjectsIcn != ICN::UNKNOWN ) {
-        const fheroes2::Sprite & frng = Assets::getImage( _borderObjectsIcn, 0 );
-        fheroes2::Blit( frng, _battleGround, frng.x(), frng.y() );
-    }
-
+    // Decorative fringes have no collision cells. Omit only these sprites
+    // when the landscape already has its own painted margins.
+    bool drawBorderObjects = _borderObjectsIcn != ICN::UNKNOWN;
 #ifdef __EMSCRIPTEN__
     const int terrain = _battleGroundIcn==ICN::CBKGWATR ? 0 : _battleGroundIcn==ICN::CBKGDSRT ? 5 :
         _battleGroundIcn==ICN::CBKGSNTR ? 9 : _battleGroundIcn==ICN::CBKGSNMT ? 2 : _battleGroundIcn==ICN::CBKGSWMP ? 3 :
         _battleGroundIcn==ICN::CBKGCRCK ? 7 : _battleGroundIcn==ICN::CBKGBEAC ? 8 : _battleGroundIcn==ICN::CBKGLAVA ? 4 :
         _battleGroundIcn==ICN::CBKGDITR ? 10 : _battleGroundIcn==ICN::CBKGDIMT ? 6 : _battleGroundIcn==ICN::CBKGGRTR ? 11 : 1;
+    if ( drawBorderObjects && EM_ASM_INT( {
+             return window.HeirsLand && window.HeirsLand.coversEdges && window.HeirsLand.coversEdges( $0 ) ? 1 : 0;
+         }, terrain ) ) {
+        drawBorderObjects = false;
+    }
+#endif
+    if ( drawBorderObjects ) {
+        const fheroes2::Sprite & frng = Assets::getImage( _borderObjectsIcn, 0 );
+        fheroes2::Blit( frng, _battleGround, frng.x(), frng.y() );
+    }
+
+#ifdef __EMSCRIPTEN__
     EM_ASM({if(window.HeirsLand)window.HeirsLand.base(HEAPU8,$0,$1,$2,$3);}, _battleGround.image(),_battleGround.width(),_battleGround.height(),terrain);
 #endif
     // Big obstacles in the center of the Battlefield.
@@ -3824,6 +3864,14 @@ void Battle::Interface::FadeArena( const bool clearMessageLog )
     Redraw();
 
     const fheroes2::Rect srt = border.GetArea();
+
+    if ( Heirs::isPainted( display ) ) {
+        // The painted battlefield must stay behind the summary, so its native source must not change.
+        display.render();
+        Heirs::veil( srt, 105, true );
+        return;
+    }
+
     fheroes2::Image top;
     top._disableTransformLayer();
     top.resize( srt.width, srt.height );
@@ -5139,6 +5187,11 @@ void Battle::Interface::redrawActionSpellCastStatus( const Spell & spell, int32_
 
 void Battle::Interface::redrawActionSpellCastPart1( const Spell & spell, int32_t dst, const HeroBase * caster, const TargetsInfo & targets )
 {
+#ifdef __EMSCRIPTEN__
+    if ( spell.isSummon() && !targets.empty() ) {
+        prepareBattleArt( { targets.front().defender->GetMonster().GetID() - Monster::PEASANT }, true );
+    }
+#endif
     // Reset the idle animation delay timer to prevent the target unit from starting the idle animation.
     for ( const TargetInfo & spellTarget : targets ) {
         spellTarget.defender->checkIdleDelay();

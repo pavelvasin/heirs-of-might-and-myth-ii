@@ -40,10 +40,10 @@ Use an up-to-date WebAssembly build. If building for the first time, run
 python3 -B arena.py
 ```
 
-The arena runner reuses the build's object files and recompiles the AI battle
-planner and battle unit inside a temporary source copy. Only the test driver
+The arena runner reuses the engine's object files. It recompiles the battle
+planner, combat arena and battle unit in a temporary source copy. Only the test driver
 has access to private fields, allowing it to stage ammunition, the moat and
-turn state. It creates the battle arena with a fixed seed and no UI. Each AI case
+turn state. It creates the battle arena with a fixed seed and no UI. Each targeting case
 places one acting unit, one ally and five enemies. It calls
 `AI::BattlePlanner::BattleTurn` and verifies the attacker's identity, the
 defender's side and the target hex in the first ATTACK order.
@@ -78,6 +78,41 @@ same test driver. The test ends before the outcome of the battle.
 
 The runner also compares 25,146 results from the production damage method
 with [numeric DOS observations](../rules/README.md#battle-modifiers).
+
+## Withdrawal decisions
+
+The reference for this decision is the compatibility port's
+`AICheckRetreat` with `HOMM2_FIX_BUGS` disabled. The paired cases
+vary the acting side, difficulty, experience, surviving stacks, spent
+actions and artifacts. Both suites include all 66 species.
+
+* `verify.py` reads one line per `retreatCase(i)` from `retreat.txt`.
+  Each line gives the effective attack plus defense, morale, luck and
+  observed choice (1 for withdraw). Archery is `i % 4`. The 20,000
+  cases include town defense, protecting the last hero, protecting a
+  victory target, and both armies having up to six stacks. The reference
+  withdrew in 5,526 cases. The test matched all 20,000 decisions.
+  This test takes the effective primary stats, morale and luck as inputs.
+* `arena.py` places a real commander with base attack and defense of
+  two and no spells against an army with no commander. The controlled
+  side starts with one or four groups. The runner compares the first
+  command emitted by `BattleTurn` with the corresponding bit for
+  `Skirmish(i)` in `skirmish.txt`, ignoring whitespace. A further 200
+  cases check that AI control of a human hero avoids withdrawal and
+  surrender.
+
+| Positions | Cases | Reference withdrawals | 1.2.0 differences | Revised |
+| --- | ---: | ---: | ---: | ---: |
+| Intact army, single species per side | 4,000 | 1,260 | 923 | 0 |
+| Mixed army after losing 1–3 of 4 groups | 4,000 | 1,118 | 733 | 0 |
+| **Total** | **8,000** | **2,378** | **1,656** | **0** |
+
+The mixed positions exposed 41 cases in which a decision based on
+the starting army's morale changed after casualties. The planner now
+uses the surviving groups to calculate morale for this decision.
+
+The same arena test checks [siege cover](../rules/README.md#siege-cover).
+The 99 wall records are rows of 99 pairs, each with 11 observations.
 
 ## Reference and scope
 

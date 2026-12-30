@@ -12,7 +12,14 @@ const omen=HeirsMedia.picture();omen.src='art/omens.webp';
 const sheets=['art/barricades.webp','art/wrecks.webp','world/profile.webp','world/keeps.webp'].map(path=>{
  const im=HeirsMedia.picture();im.src=path;return im
 });
+// A slow first connection must not leave the old fringe under a later
+// painted hillside. Retry handling belongs to HeirsMedia.picture().
+const imagesReady=Promise.all([...images,omen,...sheets].map(im=>im.complete||new Promise(resolve=>{
+ im.addEventListener('load',()=>resolve(true),{once:true});
+ im.addEventListener('error',()=>resolve(false),{once:true})
+})));
 let ridgeEnabled=false;
+const coversEdges=key=>!!(images[key]?.naturalWidth&&window.Gold?.pref?.hd&&window.HeirsBattle?.stats.enabled);
 const propsReady=()=>window.Gold?.pref.hd&&window.HeirsBattle?.stats.enabled&&sheets.every(i=>i.naturalWidth>0);
 function ridge(){ridgeEnabled=!!propsReady();return ridgeEnabled}
 // Match the native 11x9 board. Only a leading cell emits a wide obstacle.
@@ -30,9 +37,12 @@ function prop(kind,x,y,w,h,code,slot,action,frame,captain,tails){
   const row=Math.round(Math.log2(code));
   if(row<0||row>5||!Number.isFinite(row))return;
   const cast=action>=1&&action<=6;
-  const s=Math.max(51,Math.min(86,h*1.14));
+  // The original commander's anchor may be only 30px from the edge.
+  // Keep the whole mount on the field, including after horizontal reflection.
+  const s=Math.max(51,Math.min(74,h*1.14));
+  const center=Math.max(s/2+3,Math.min(640-s/2-3,cx));
   return {kind,im:captain?3:2,row:captain?row>>2:row,col:captain?row%4:cast?1:action===10?3:0,
-    x:cx,y:foot+2,w:s,h:s,reverse:!!slot,cast,frame}
+    x:center,y:foot+2,w:s,h:s,reverse:!!slot,cast,frame}
  }
  if(code===64&&(!ridgeEnabled||tails.has(slot)))return;
  const index=code-128,big=wide.has(index);
@@ -42,7 +52,7 @@ function prop(kind,x,y,w,h,code,slot,action,frame,captain,tails){
  if(art==null)return;
  const width=big?w*1.94:code===64?w*1.14:w*.98;
  const high=[0,4,8,10,11,20,24].includes(art);
- return {kind,im:art>>4,col:art%4,row:(art%16)>>2,x:cx+(big?w/2:0),y:foot-2,w:width,
+ return {kind,im:art>>4,col:art%4,row:(art%16)>>2,x:cx+(big?w/2:0),y:Math.min(441,foot-2),w:width,
   h:big?Math.min(width,high?77:58):high?53:code===64?32:39,reverse:(slot%3===0&&art!==16),code}
 }
 function paintProp(ctx,p){
@@ -58,7 +68,7 @@ function paintProp(ctx,p){
  ctx.fillStyle='rgba(29,17,14,.33)';ctx.beginPath();ctx.ellipse(0,-4,p.w*.42,4,0,0,Math.PI*2);ctx.fill();
  if(p.banner){
   const color=['#2872ef','#1fa452','#c12e31','#f6c332','#df6b26','#8d3baf'][p.banner.index]||'#868686';
-  HeirsMap.flag(ctx,-p.w*.28,-p.h*.39,p.h*.016,color,p.banner.phase*180)
+  HeirsMap.flag(ctx,-p.w*.24,-p.h*.46,p.h*.015,color,p.banner.phase*180)
  }
  ctx.drawImage(p.im===2?HeirsMedia.mounted(im):im,sw*p.col+2,sh*p.row+2,sw-4,sh-4,-p.w/2,-p.h,p.w,p.h);
  if(p.cast){
@@ -75,9 +85,18 @@ function base(mem,p,width,height,key){
  paper.width=w*3;paper.height=h*3;
 }
 function take(mem,p,i){if(w&&p)layers[i]=mem.slice(p,p+w*h)}
+function reset(){
+ terrain=-1;w=h=0;ridgeEnabled=false;
+ layers=[];pixels=null;
+ // Release both backing stores now. A later base() resizes both canvases.
+ mask.width=mask.height=paper.width=paper.height=1
+}
+function ready(){
+ return !!(images[terrain]?.naturalWidth&&layers[0]&&layers[2]&&layers[3]&&layers[4]&&window.Gold?.pref.hd);
+}
 function draw(ctx,scene,heap,ptr,stride){
  const [ref,objects,grid,hover,full]=layers,im=images[terrain];
- if(!ref||!im?.naturalWidth||!grid||!full||!hover||!window.Gold.pref.hd)return;
+ if(!ready())return;
  const sw=Math.min(w,scene.width),sh=Math.min(h,scene.height),data=pixels.data;
  try{
   const flash=scene.flash;
@@ -90,10 +109,28 @@ function draw(ctx,scene,heap,ptr,stride){
     data[offset+3]=exposed?255:0
    }
   }
+  // The indexed surface still contains its original counters. Restore the
+  // underlying terrain here, before any sprites are painted. Leave native
+  // popups, the siege wall and any uncovered counter untouched.
+  for(const b of scene.counters||[]){
+   if(!b.replaced)continue;
+   for(let j=b.y;j<b.y+b.height;j++)for(let i=b.x;i<b.x+b.width;i++){
+    if(b.cover?.[(j-b.y)*b.width+i-b.x])continue;
+    const k=j*w+i;
+    if(full[k]===grid[k]&&objects[k]===ref[k])data[4*k+3]=255;
+   }
+  }
   c.globalCompositeOperation='source-over';c.clearRect(0,0,paper.width,paper.height);
   if(flash?.mode===1)c.filter='brightness(1.55) saturate(.6)';
   else if(flash?.mode===2)c.filter='sepia(1) saturate(3) hue-rotate(-42deg)';
-  if(terrain===9){c.save();c.translate(paper.width,0);c.scale(-1,1);c.drawImage(im,0,0,paper.width,paper.height);c.restore()}
+  if(terrain===1){
+   // Preserve the tops of the towers and move the far bank above row one.
+   // Split in the grass so there is no visible seam at the waterline.
+   const cut=Math.round(im.naturalHeight*.30),bank=Math.round(paper.height*.22);
+   c.drawImage(im,0,0,im.naturalWidth,cut,0,0,paper.width,bank);
+   c.drawImage(im,0,cut,im.naturalWidth,im.naturalHeight-cut,0,bank,paper.width,paper.height-bank);
+  }
+  else if(terrain===9){c.save();c.translate(paper.width,0);c.scale(-1,1);c.drawImage(im,0,0,paper.width,paper.height);c.restore()}
   else c.drawImage(im,0,0,paper.width,paper.height);
   c.filter='none';
   brush.putImageData(pixels,0,0);c.globalCompositeOperation='destination-in';c.drawImage(mask,0,0,paper.width,paper.height);
@@ -109,5 +146,5 @@ function draw(ctx,scene,heap,ptr,stride){
   ctx.drawImage(paper,0,0,w,h);stats.frames++
  }catch(e){if(!stats.errors++)console.warn('Landscape',e)}
 }
-return {base,take,draw,stats,ridge,prop,paintProp,propsReady,get type(){return keys[terrain]},get size(){return [w,h]}}
+return {base,take,ready,imagesReady,reset,draw,stats,ridge,prop,paintProp,propsReady,coversEdges,get type(){return keys[terrain]},get size(){return [w,h]}}
 })();

@@ -20,6 +20,7 @@
 
 #include "army_ui_helper.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <string>
@@ -31,7 +32,18 @@
 #include "game_assets.h"
 #include "icn.h"
 #include "image.h"
+#include "ui_heirs.h"
 #include "ui_text.h"
+
+// Scouting cards must see exactly the same intelligence as the native report.
+std::string fheroes2::miniMonsterCount( const uint32_t amount, const bool detailed, const bool compact, const bool garrison, const uint32_t guilds )
+{
+    if ( detailed || !garrison ) {
+        return Game::formatMonsterCount( amount, detailed, compact );
+    }
+    assert( guilds > 0 );
+    return guilds < 2 ? "???" : Army::SizeString( amount );
+}
 
 void fheroes2::drawMiniMonsters( const Troops & troops, int32_t cx, const int32_t cy, const int32_t width, uint32_t first, uint32_t count, const bool isCompact,
                                  const bool isDetailedView, const bool isGarrisonView, const uint32_t thievesGuildsCount, Image & output )
@@ -81,21 +93,7 @@ void fheroes2::drawMiniMonsters( const Troops & troops, int32_t cx, const int32_
             continue;
         }
 
-        std::string monstersCountRepresentation;
-
-        if ( isDetailedView || !isGarrisonView ) {
-            monstersCountRepresentation = Game::formatMonsterCount( troop->GetCount(), isDetailedView, isCompact );
-        }
-        else {
-            assert( thievesGuildsCount > 0 );
-
-            if ( thievesGuildsCount == 1 ) {
-                monstersCountRepresentation = "???";
-            }
-            else {
-                monstersCountRepresentation = Army::SizeString( troop->GetCount() );
-            }
-        }
+        std::string monstersCountRepresentation = miniMonsterCount( troop->GetCount(), isDetailedView, isCompact, isGarrisonView, thievesGuildsCount );
 
         const fheroes2::Sprite & monster = Assets::getImage( ICN::MONS32, troop->GetSpriteIndex() );
         const fheroes2::Text text( std::move( monstersCountRepresentation ), fheroes2::FontType::smallWhite() );
@@ -115,6 +113,10 @@ void fheroes2::drawMiniMonsters( const Troops & troops, int32_t cx, const int32_
         else {
             const int32_t offsetY = 28 - monster.height() + monster.y();
             fheroes2::Blit( monster, output, posX - monster.width() / 2 + monster.x() + 2, cy + offsetY );
+
+            const int32_t glyphWidth = std::clamp( static_cast<int32_t>( chunk ) - 2, 16, 36 );
+            Heirs::glyph( output, { posX - glyphWidth / 2, cy - 6, glyphWidth, 34 }, "unit", troop->GetID() - 1 );
+
             text.draw( posX - text.width() / 2, cy + 29, output );
         }
 

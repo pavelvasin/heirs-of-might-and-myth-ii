@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Real unit turns in a headless arena, using the public BattleTurn entry point.
 #include "layout.h"
+#include "skirmish.h"
+#include "heroes.h"
+#include "kingdom.h"
+#include "race.h"
+#include "skill.h"
 #include "ai_battle.h"
 #include "army.h"
 #include "army_troop.h"
 #include "battle_arena.h"
 #include "battle_army.h"
 #include "battle_board.h"
+#include "battle_bridge.h"
 #include "battle_cell.h"
 #include "battle_command.h"
 #include "battle_troop.h"
@@ -17,7 +23,10 @@
 #include "players.h"
 #include "settings.h"
 #include "world.h"
+#include <array>
 #include <cstdio>
+#include <cstdlib>
+#include <memory>
 
 namespace
 {
@@ -85,6 +94,108 @@ namespace
         }
         return -1;
     }
+
+    bool retreatOnTurn( const int index, const bool human )
+    {
+        const Skirmish f( index );
+        Settings::Get().SetGameDifficulty( f.difficulty );
+        Heroes hero( Heroes::LORDKILBURN, Race::KNGT );
+        hero.SetColor( PlayerColor::BLUE );
+        hero.SetIndex( 0 );
+        hero.attack = 2;
+        hero.defense = 2;
+        hero._secondarySkills = Skill::SecSkills();
+        hero._experience = f.experience;
+        hero.SetSpellPoints( 0 );
+        hero.GetBagArtifacts()[0] = Artifact( f.treasure );
+
+        auto & roster = hero.GetKingdom().GetHeroes();
+        roster.push_back( &hero );
+        Heroes other;
+        if ( !f.lastHero )
+            roster.push_back( &other );
+
+        auto & army = hero.GetArmy();
+        army.Clean();
+        for ( int i = 0; i < f.armySize; ++i )
+            army.GetTroop( i )->Set( Monster( f.species( i ) ), f.quantity );
+        Army opponent;
+        opponent.SetColor( PlayerColor::RED );
+        opponent.GetTroop( 0 )->Set( Monster( f.enemy ), f.opponents );
+        Rand::CombatRoll rng( 998 );
+        Battle::Arena arena( f.attacking ? army : opponent, f.attacking ? opponent : army, 0, false, rng );
+        auto & ours = arena.getForce( PlayerColor::BLUE );
+        auto & theirs = arena.getForce( PlayerColor::RED );
+        arena._currentUnit = ours[0];
+        arena._turnNumber = 1;
+        for ( int i = f.armySize - f.losses; i < f.armySize; ++i ) {
+            ours[i]->_applyDamage( ours[i]->GetHitPoints() );
+            ours[i]->SetPosition( Battle::Position{} );
+        }
+        if ( f.spent ) {
+            theirs[0]->SetModes( Battle::TR_MOVED );
+            for ( int i = 1; i < f.armySize; ++i )
+                ours[i]->SetModes( Battle::TR_MOVED );
+        }
+
+        Battle::Actions actions;
+        AI::BattlePlanner::Get().BattleTurn( arena, *ours[0], actions );
+        roster.clear();
+        if ( actions.empty() || actions.front().GetType() == Battle::CommandType::SURRENDER
+             || ( human && actions.front().GetType() == Battle::CommandType::RETREAT ) ) {
+            std::fprintf( stderr, "Unexpected command in skirmish %d (human %d)\n", index, human );
+            std::abort();
+        }
+        return actions.front().GetType() == Battle::CommandType::RETREAT;
+    }
+
+    void compareWallCover()
+    {
+        Army a, b;
+        a.SetColor( PlayerColor::BLUE );
+        b.SetColor( PlayerColor::RED );
+        a.GetTroop( 0 )->Set( Monster( Monster::ARCHER ), 4 );
+        b.GetTroop( 0 )->Set( Monster( Monster::PEASANT ), 20 );
+        Castle town;
+        town._constructedBuildings = BUILD_CASTLE;
+        Rand::CombatRoll rng( 998 );
+        Battle::Arena arena( a, b, 0, false, rng );
+        arena.castle = &town;
+        arena._bridge = std::make_unique<Battle::Bridge>();
+        auto & actor = *arena.getAttackingForce()[0];
+        auto & victim = *arena.getDefendingForce()[0];
+        for ( int i = 0; i < 99; ++i )
+            Battle::Board::GetCell( i )->SetObject( 0 );
+
+        // These positions include unoccupiable cells to test the geometry
+        // independently of pathfinding. A shot onto its origin is always free.
+        constexpr std::array<int, 9> structures{ 8, 19, 29, 40, 50, 62, 73, 85, 96 };
+        std::array<std::array<unsigned int, 99>, 99> result{};
+        for ( int bit = 0; bit < 11; ++bit ) {
+            const int mask = bit < 9 ? ( 1 << bit ) : bit == 9 ? 0 : 511;
+            arena._bridge->_isDown = !( mask & 16 );
+            for ( int row = 0; row < 9; ++row )
+                Battle::Board::GetCell( structures[row] )->SetObject( ( mask & ( 1 << row ) ) ? 2 : row % 2 );
+            for ( int from = 0; from < 99; ++from ) {
+                victim.SetPosition( Battle::Position{} );
+                actor.SetPosition( from );
+                for ( int to = 0; to < 99; ++to ) {
+                    if ( from == to )
+                        continue;
+                    victim.SetPosition( to );
+                    if ( arena.IsShootingPenalty( actor, victim ) )
+                        result[from][to] |= 1U << bit;
+                }
+            }
+        }
+        for ( int from = 0; from < 99; ++from ) {
+            std::printf( "wall %d ", from );
+            for ( const unsigned int value : result[from] )
+                std::printf( "%03x", value );
+            std::printf( "\n" );
+        }
+    }
+
     void compareDamage( const int attackerId, const int defenderId )
     {
         Army a, b;
@@ -143,6 +254,7 @@ int main()
     red.SetControl( CONTROL_AI );
     Players::Set( PlayerColor::BLUE, &blue );
     Players::Set( PlayerColor::RED, &red );
+    world.GetKingdom( PlayerColor::BLUE )._color = PlayerColor::BLUE;
     for ( int i = 0; i < cases; ++i )
         std::printf( "battle %d %d\n", i, targetOfTurn( position( i ) ) );
     for ( int i = 0; i < layoutCount; ++i )
@@ -150,6 +262,12 @@ int main()
     for ( int i = 0; i < 66; ++i )
         for ( int j = 0; j < 66; ++j )
             compareDamage( i, j );
+    compareWallCover();
+    for ( int i = 0; i < skirmishCount; ++i )
+        std::printf( "retreat %d %d\n", i, retreatOnTurn( i, false ) );
+    blue.SetControl( CONTROL_HUMAN );
+    for ( int i = 0; i < 200; ++i )
+        retreatOnTurn( i, true );
     Players::Set( PlayerColor::BLUE, nullptr );
     Players::Set( PlayerColor::RED, nullptr );
     return 0;

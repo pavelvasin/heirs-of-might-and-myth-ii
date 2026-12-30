@@ -7,6 +7,12 @@ const {units}=JSON.parse(data.split('window.Sprites=')[1].split(';')[0]);
 const q=read(trace),original=read(path.join(root,'tests/creatures/coverage.json'));
 const first=new Set(original.duels.flatMap(d=>d.units.flatMap(u=>u.frames.map(f=>u.id+'/'+f))));
 assert(q.complete&&!q.errors.length&&!q.stats.errors&&!q.stats.fallbacks);
+// Original 1.2 traces predate lazy sheets. On newer recordings never count
+// a portrait drawn while waiting for an animation as a witnessed pose.
+if(q.stream){
+ assert(q.stream.checks>0,'No animation sheets inspected');
+ assert.equal(q.stream.unready,0,'A combat frame preceded its animation sheet');
+}
 assert.equal(units.length,66);assert.equal(q.tracks.length,66);
 const observed=new Set(),expected=new Set(),native=new Set(),alien=[],missing=[],species=[];
 const kinds={};

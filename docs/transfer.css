@@ -1,0 +1,19 @@
+#corner #saves{width:auto;border-radius:4px;padding:0 1em;font:clamp(14px,2vh,22px) Georgia}
+#corner #saves:disabled{opacity:.6}
+#scroll:has(#transfer){width:min(555px,93vw);max-height:91dvh;box-sizing:border-box;padding:clamp(21px,3.2vw,44px);background:linear-gradient(180deg,#05153150,#071324fa 34%),url("art/chronicle.webp") center 28%/cover;border:2px ridge #edce81;outline:1px solid #d7af62;outline-offset:-7px}
+#scroll #transfer h2{font-size:clamp(24px,3.1vw,34px);text-align:center;margin:10px 10px 28px;text-shadow:0 2px 6px #000,0 0 10px #001023}
+#scroll #transfer p{font:16px/1.4 Georgia;color:#f8e9ca;margin:18px 0}
+#transfer .save-actions:not([hidden]),#transfer .save-confirm{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#scroll #transfer button,#transfer .save-actions a{font:18px/1.3 Georgia;color:#ffedbd;background:linear-gradient(#25576d,#16314e 60%,#0e253e);text-decoration:none;box-shadow:inset 0 0 0 2px #0c192b,inset 0 0 0 3px #a58a53,0 3px 7px #0009;border:1px solid #e1bb6b;border-radius:4px;padding:11px 18px;cursor:pointer;margin:0}
+#scroll #transfer #save-import,#transfer .save-actions a{background:linear-gradient(#994627,#732419 60%,#4e100d)}
+#scroll #transfer :is(button,a):is(:hover,:focus-visible){filter:brightness(1.3)}
+#transfer .save-actions a:not([href]),#transfer button:disabled{opacity:.6;pointer-events:none}
+#scroll #transfer .save-status{color:#edc882;font:17px Georgia;line-height:1.45}
+#transfer .save-list:not(:empty){border-block:1px solid #b8914a88;max-height:32vh;overflow:auto;overscroll-behavior:contain;margin:14px 0}
+#transfer .save-list div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px;padding:9px 2px;border-bottom:1px solid #ffdf9033}
+#transfer .save-list div:last-child{border:none}
+#transfer .save-list span{overflow-wrap:anywhere;user-select:text}
+#transfer .save-list small{flex:none;text-align:right}
+#transfer .save-list a{color:#ffdd9d;margin-left:10px}
+#transfer .save-confirm:not(:empty){margin-top:18px}
+@media(max-width:600px){#corner{gap:7px;top:10px}#corner #saves,#corner #language{padding:0 8px}#scroll #transfer button,#transfer .save-actions a{font-size:16px;padding:10px 13px}#transfer .save-list a{display:block}}

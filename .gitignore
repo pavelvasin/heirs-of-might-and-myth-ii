@@ -9,5 +9,6 @@ engine/fheroes2.*
 engine/files/lang/*.mo
 engine/src/dist/fheroes2/*
 !engine/src/dist/fheroes2/Makefile
-engine/src/dist/*.o
-engine/src/dist/*.d
+engine/src/dist/**/*.o
+engine/src/dist/**/*.d
+engine/src/dist/**/*.a

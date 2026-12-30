@@ -88,6 +88,7 @@ window.HeirsFolio = (() => {
         page = hover = snapshot = null;
         dirty = paused = false;
         sheet.style.display = 'none';
+        HeirsMedia.rest(sheet);
     }
     // The engine composites native modal dialogs into its indexed framebuffer.
     // During that modal loop reveal only its changed scanlines. This keeps the
@@ -160,6 +161,7 @@ window.HeirsFolio = (() => {
     }
     function display(heap,ptr,w,h) {
         if (!page) return;
+        HeirsMedia.wake(sheet);
         if (paused) { revealDialog(heap,ptr,w,h); return; }
         if (W !== w || H !== h || sheet.width !== base.width*2 || sheet.height !== base.height*2) {
             W = w;

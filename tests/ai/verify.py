@@ -74,7 +74,18 @@ def main():
         binary = Path(tmp) / 'strategy'
         subprocess.run([os.getenv('CXX', 'c++'), '-std=c++17', '-O2', '-ffp-contract=off',
                         '-I', str(engine / 'src/fheroes2/ai'), str(HERE / 'strategy.cpp'), '-o', str(binary)], check=True)
-        result = subprocess.check_output([str(binary)], input='\n'.join(metadata(engine)) + '\n', text=True)
+        data = list(metadata(engine))
+        result = subprocess.check_output([str(binary)], input='\n'.join(data) + '\n', text=True)
+        test = Path(tmp) / 'retreat'
+        subprocess.run([os.getenv('CXX', 'c++'), '-std=c++17', '-O2', '-ffp-contract=off',
+                        '-I', str(engine / 'src/fheroes2/ai'), str(HERE / 'retreat.cpp'), '-o', str(test)], check=True)
+        species = data[:66]
+        observations = (HERE / 'retreat.txt').read_text(encoding='ascii')
+        subprocess.run([str(test)], input='\n'.join(species) + '\n' + observations, text=True, check=True)
+        siege = Path(tmp) / 'siege'
+        subprocess.run([os.getenv('CXX', 'c++'), '-std=c++17', '-O2', '-ffp-contract=off',
+                        '-I', str(engine / 'src/fheroes2/battle'), str(HERE / 'siege.cpp'), '-o', str(siege)], check=True)
+        subprocess.run([str(siege)], input=(HERE / 'wall.txt').read_text(encoding='ascii'), text=True, check=True)
     if args.dump:
         args.dump.write_text(result, encoding='ascii')
     check(result.splitlines())

@@ -32,6 +32,7 @@
 
 #include "army.h"
 #include "army_troop.h"
+#include "army_ui_helper.h"
 #include "artifact_ultimate.h"
 #include "captain.h"
 #include "castle.h"
@@ -71,6 +72,10 @@
 #include "ui_map_interface.h"
 #include "ui_text.h"
 #include "world.h"
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 namespace
 {
@@ -611,12 +616,64 @@ namespace
         }
     }
 
+#ifdef __EMSCRIPTEN__
+    bool scoutingCard( const int kind, const fheroes2::Point & position, const std::string & name, const int identity, const int race, const PlayerColor owner )
+    {
+        const auto & cursor = LocalEvent::Get().getMouseCursorPos();
+        const int side = owner == PlayerColor::NONE ? -1 : Color::GetIndex( owner );
+        return EM_ASM_INT( {
+            return window.HeirsScout && window.HeirsScout.begin($0,$1,$2,$3,$4,HEAPU8,$5,$6,$7,$8) ? 1 : 0;
+        }, kind, position.x, position.y, cursor.x, cursor.y, name.c_str(), identity, race, side );
+    }
+
+    void reportTroops( const Army & army, const bool full, const bool garrison, const uint32_t guilds )
+    {
+        if ( garrison && !full && guilds == 0 ) {
+            EM_ASM( { window.HeirsScout.unknown(); } );
+            return;
+        }
+        for ( size_t i = 0; i < army.Size(); ++i ) {
+            const auto * troop = army.GetTroop( i );
+            if ( !troop || !troop->isValid() )
+                continue;
+            const auto amount = fheroes2::miniMonsterCount( troop->GetCount(), full, false, garrison, guilds );
+            EM_ASM( { window.HeirsScout.stack($0,HEAPU8,$1); }, troop->GetID() - 1, amount.c_str() );
+        }
+    }
+
+    void holdScoutingCard( RadarUpdater * radar = nullptr )
+    {
+        EM_ASM( { window.HeirsScout.show(); } );
+        LocalEvent & le = LocalEvent::Get();
+        while ( le.HandleEvents() && le.isMouseRightButtonPressed() ) {
+            // Keep SDL's release semantics, including touch emulation.
+        }
+        EM_ASM( { window.HeirsScout.close(); } );
+        if ( radar )
+            radar->restore();
+        fheroes2::Display::instance().render();
+    }
+#endif
+
     void showQuickInfo( const Castle & castle, const fheroes2::Point & position, const bool showOnRadar, const fheroes2::Rect & areaToRestore )
     {
         const CursorRestorer cursorRestorer( false );
 
         // Update radar if needed
         RadarUpdater radarUpdater( showOnRadar, castle.GetCenter(), areaToRestore );
+
+        const Settings & conf = Settings::Get();
+        const PlayerColor currentColor = conf.CurrentColor();
+        const Kingdom & kingdom = world.GetKingdom( currentColor );
+        const bool isDetailedView = castle.isFriends( currentColor ) || kingdom.IsTileVisibleFromCrystalBall( castle.GetIndex() );
+        const uint32_t thievesGuildsCount = kingdom.GetCountThievesGuild();
+#ifdef __EMSCRIPTEN__
+        if ( scoutingCard( 2, position, castle.GetName(), castle.isCastle(), castle.GetRace(), castle.GetColor() ) ) {
+            reportTroops( castle.GetArmy(), isDetailedView, true, thievesGuildsCount );
+            holdScoutingCard( &radarUpdater );
+            return;
+        }
+#endif
 
         // image box
         const fheroes2::Sprite & box = Assets::getImage( ICN::QWIKTOWN, 0 );
@@ -638,7 +695,6 @@ namespace
         text.draw( dst_pt.x, dst_pt.y, display );
 
         // castle icon
-        const Settings & conf = Settings::Get();
         const fheroes2::Sprite & castleIcon = Assets::getImage( conf.isEvilInterfaceEnabled() ? ICN::LOCATORE : ICN::LOCATORS, 23 );
 
         dst_pt.x = cur_rt.x + ( cur_rt.width - castleIcon.width() ) / 2;
@@ -656,12 +712,6 @@ namespace
 
         const fheroes2::Sprite & r_flag = Assets::getImage( ICN::FLAG32, flagIcnIndex + 1 );
         fheroes2::Blit( r_flag, display, dst_pt.x + flagOffset.x + castleIcon.width(), dst_pt.y + flagOffset.y );
-
-        const PlayerColor currentColor = conf.CurrentColor();
-        const Kingdom & kingdom = world.GetKingdom( currentColor );
-
-        const bool isDetailedView = castle.isFriends( currentColor ) || kingdom.IsTileVisibleFromCrystalBall( castle.GetIndex() );
-        const uint32_t thievesGuildsCount = kingdom.GetCountThievesGuild();
 
         text.set( _( "Defenders:" ), fheroes2::FontType::smallWhite() );
         dst_pt.x = cur_rt.x + ( cur_rt.width - text.width() ) / 2;
@@ -715,19 +765,6 @@ namespace
         // Update radar if needed
         RadarUpdater radarUpdater( showOnRadar, hero.GetCenter(), areaToRestore );
 
-        // image box
-        const fheroes2::Sprite & box = Assets::getImage( ICN::QWIKHERO, 0 );
-
-        LocalEvent & le = LocalEvent::Get();
-        fheroes2::Rect cur_rt = makeRectQuickInfo( le, box, position );
-
-        fheroes2::Display & display = fheroes2::Display::instance();
-        fheroes2::ImageRestorer restorer( display, cur_rt.x, cur_rt.y, cur_rt.width, cur_rt.height );
-        fheroes2::Blit( box, display, cur_rt.x, cur_rt.y );
-
-        cur_rt = fheroes2::Rect( restorer.x() + 28, restorer.y() + 10, 146, 144 );
-        fheroes2::Point dst_pt;
-
         const Settings & conf = Settings::Get();
 
         const bool isNeutralHero = ( hero.GetColor() == PlayerColor::NONE );
@@ -748,6 +785,28 @@ namespace
         assert( activeHero != nullptr || activeCaptain != nullptr );
 
         const bool isActiveHero = ( activeHero != nullptr );
+
+#ifdef __EMSCRIPTEN__
+        if ( scoutingCard( 1, position, hero.GetName(), isActiveHero ? activeHero->GetID() : 0, hero.GetRace(), hero.GetColor() ) ) {
+            if ( isFullInfo ) {
+                EM_ASM( { window.HeirsScout.details($0,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11); },
+                        isActiveHero ? activeHero->GetLevel() : 0, hero.GetAttack(), hero.GetDefense(), hero.GetPower(), hero.GetKnowledge(),
+                        hero.GetSpellPoints(), hero.GetMaxSpellPoints(), isActiveHero ? activeHero->GetMovePoints() : 0,
+                        isActiveHero ? activeHero->GetMaxMovePoints() : 0, hero.GetLuck(), hero.GetMorale(), hero.GetArmy().AllTroopsAreUndead() );
+            }
+            reportTroops( hero.GetArmy(), isFullInfo, false, 0 );
+            holdScoutingCard( &radarUpdater );
+            return;
+        }
+#endif
+        const fheroes2::Sprite & box = Assets::getImage( ICN::QWIKHERO, 0 );
+        LocalEvent & le = LocalEvent::Get();
+        fheroes2::Rect cur_rt = makeRectQuickInfo( le, box, position );
+        fheroes2::Display & display = fheroes2::Display::instance();
+        fheroes2::ImageRestorer restorer( display, cur_rt.x, cur_rt.y, cur_rt.width, cur_rt.height );
+        fheroes2::Blit( box, display, cur_rt.x, cur_rt.y );
+        cur_rt = fheroes2::Rect( restorer.x() + 28, restorer.y() + 10, 146, 144 );
+        fheroes2::Point dst_pt;
 
         // hero's name
         const fheroes2::FontType smallWhite = fheroes2::FontType::smallWhite();
@@ -934,21 +993,36 @@ void Dialog::QuickInfo( const Maps::Tile & tile )
 
     const PlayerColor playerColor = Settings::Get().CurrentColor();
 
+#ifdef __EMSCRIPTEN__
+    int scoutMonster = 0;
+#endif
     if ( ( playerColor != PlayerColor::NONE ) && tile.isFog( playerColor ) ) {
         strings = { { _( "Uncharted Territory" ), std::nullopt } };
     }
     else {
         const int32_t mainTileIndex = Maps::Tile::getIndexOfMainTile( tile );
 
-        if ( mainTileIndex != -1 ) {
-            strings = getQuickInfoText( world.getTile( mainTileIndex ) );
+        const Maps::Tile & subject = mainTileIndex != -1 ? world.getTile( mainTileIndex ) : tile;
+        strings = getQuickInfoText( subject );
+#ifdef __EMSCRIPTEN__
+        if ( subject.getMainObjectType( false ) == MP2::OBJ_MONSTER ) {
+            scoutMonster = getTroopFromTile( subject ).GetID();
         }
-        else {
-            strings = getQuickInfoText( tile );
-        }
+#endif
     }
 
     outputInTextSupportMode( tile, strings );
+
+#ifdef __EMSCRIPTEN__
+    if ( scoutingCard( 0, {}, "", scoutMonster, 0, PlayerColor::NONE ) ) {
+        const CursorRestorer cursorRestorer( false );
+        for ( const auto & [string, language] : strings ) {
+            EM_ASM( { window.HeirsScout.add(HEAPU8,$0); }, string.c_str() );
+        }
+        holdScoutingCard();
+        return;
+    }
+#endif
 
     fheroes2::MultiFontText text;
     for ( auto && [string, language] : strings ) {

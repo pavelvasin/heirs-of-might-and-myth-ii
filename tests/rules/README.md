@@ -120,6 +120,33 @@ The moat gives a full three-point advantage against targets with low
 defense. In the peasant mirror matchup, 17 became 22. A shooter with an
 empty quiver still incurs its melee penalty unless it is a mage, archmage
 or titan. An archer attacking a peasant with this fixture now deals 29
-instead of 59. Only the modifier is staged in the moat case. Full siege
-movement, gate transitions and shot paths through walls remain outside
-the scope of these measurements.
+instead of 59. Only the modifier is staged in the moat case. See the separate cover test for siege shots.
+
+## Siege cover
+
+The isolated Gold DOS shooting calculation was evaluated on every
+ordered pair of positions on the 11 × 9 field. Each pair is checked
+with each of nine wall, tower or gate sections active separately,
+then with the defenses fully down and fully up. This includes cells
+that cannot be occupied during play. It tests the geometry independently
+of movement rules.
+
+The fixture `../ai/wall.txt` has one row per source, with three hex
+digits per target. Bits 0–8 represent single standing sections in row
+order, bit 9 a fully open wall and bit 10 an intact wall. A set bit
+indicates the ranged penalty applies. Use the same local DOS build and
+Unicorn environment as for the modifier checks.
+
+```sh
+python3 -B siege.py "$HEROES2_EXE" /tmp/heirs-wall.txt
+cmp /tmp/heirs-wall.txt ../ai/wall.txt
+```
+
+`../ai/verify.py` tests the grid calculation directly. The isolated
+`../ai/arena.py` test places an archer and a peasant with no commander
+and checks `Arena::IsShootingPenalty` on the same pairs. The diagonal
+is zero by construction in the arena test. The 1.2.0 implementation
+differed on 9,708 out of 107,811 observations. The new implementation
+matches all of them. This excludes wall damage sequences, movement,
+gate animation, hero exemptions, and orientation changes of two-cell
+stacks.

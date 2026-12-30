@@ -49,6 +49,9 @@
 #include "component_base.h"
 #include "exception.h"
 #include "game.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include "game_init.h"
 #include "game_invalid_assets.h"
 #include "logging.h"
@@ -96,7 +99,7 @@ int main( int argc, char ** argv )
         }
         catch ( const fheroes2::UserRequestedApplicationClosure & ) {
             // Yes, this an evil way of doing things but our application design doesn't allow to simply propagate application closure event.
-            return EXIT_SUCCESS;
+            // Let the normal shutdown handler below finish the browser session.
         }
     }
     catch ( const std::exception & ex ) {
@@ -108,5 +111,8 @@ int main( int argc, char ** argv )
         return EXIT_FAILURE;
     }
 
+#ifdef __EMSCRIPTEN__
+    EM_ASM( { if ( window.Gold ) window.Gold.ended(); } );
+#endif
     return EXIT_SUCCESS;
 }

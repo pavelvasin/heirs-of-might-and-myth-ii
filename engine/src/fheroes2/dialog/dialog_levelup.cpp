@@ -25,6 +25,10 @@
 #include <utility>
 #include <vector>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include "cursor.h"
 #include "dialog.h" // IWYU pragma: associated
 #include "game_assets.h"
@@ -129,12 +133,12 @@ namespace
         offset.x = dialogRoi.x + dialogRoi.width / 2 - skillLeft.area().width - 20;
         offset.x += 3;
         skillLeft.draw( display, offset );
-        const fheroes2::Rect skillLeftRoi{ offset.x, offset.y, skillLeft.area().width, skillLeft.area().height };
+        fheroes2::Rect skillLeftRoi{ offset.x, offset.y, skillLeft.area().width, skillLeft.area().height };
 
         offset.x = dialogRoi.x + dialogRoi.width / 2 + 20;
         offset.x += 3;
         skillRight.draw( display, offset );
-        const fheroes2::Rect skillRightRoi{ offset.x, offset.y, skillRight.area().width, skillRight.area().height };
+        fheroes2::Rect skillRightRoi{ offset.x, offset.y, skillRight.area().width, skillRight.area().height };
 
         // hero button
         offset.x = dialogRoi.x + dialogRoi.width / 2 - 18;
@@ -152,19 +156,49 @@ namespace
         buttonLearnRight.draw();
         buttonHero.draw();
 
+        fheroes2::Rect learnLeftRoi = buttonLearnLeft.area();
+        fheroes2::Rect learnRightRoi = buttonLearnRight.area();
+#ifdef __EMSCRIPTEN__
+        // Enlarge hit targets only when the illustrated panel accepted this pair.
+        // The original paint locations are retained for restores and non-HD mode.
+        const auto & area = buttonHero.area();
+        const auto displayedValue = [&hero]( const Skill::Secondary & skill ) {
+            if ( skill.Skill() == Skill::Secondary::NECROMANCY ) {
+                return skill.GetValue() + Skill::GetNecromancyPercent( hero ) - hero.GetSecondarySkillValue( Skill::Secondary::NECROMANCY );
+            }
+            return skill.GetValue();
+        };
+        const int extension = EM_ASM_INT( {
+            if (window.HeirsInk && window.HeirsInk.heroButton)
+                return window.HeirsInk.heroButton($0,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10);
+            return 0;
+        }, display.image(), area.x, area.y, area.width, area.height,
+           sec1.Level(), displayedValue( sec1 ), Skill::GetDiplomacySurrenderCostDiscount( sec1.Level() ),
+           sec2.Level(), displayedValue( sec2 ), Skill::GetDiplomacySurrenderCostDiscount( sec2.Level() ) );
+        if ( extension > 0 ) {
+            learnLeftRoi.x -= extension;
+            learnLeftRoi.width += extension;
+            learnRightRoi.width += extension;
+            learnLeftRoi.height += 10;
+            learnRightRoi.height += 10;
+            skillLeftRoi.x -= extension;
+            skillLeftRoi.width += extension;
+            skillRightRoi.width += extension;
+        }
+#endif
         display.render();
 
         LocalEvent & le = LocalEvent::Get();
         while ( le.HandleEvents() ) {
-            buttonLearnLeft.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( buttonLearnLeft.area() ) );
-            buttonLearnRight.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( buttonLearnRight.area() ) );
+            buttonLearnLeft.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( learnLeftRoi ) );
+            buttonLearnRight.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( learnRightRoi ) );
             buttonHero.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( buttonHero.area() ) );
 
-            if ( le.MouseClickLeft( buttonLearnLeft.area() ) || Game::HotKeyPressEvent( Game::HotKeyEvent::DEFAULT_LEFT ) ) {
+            if ( le.MouseClickLeft( learnLeftRoi ) || Game::HotKeyPressEvent( Game::HotKeyEvent::DEFAULT_LEFT ) ) {
                 return sec1.Skill();
             }
 
-            if ( le.MouseClickLeft( buttonLearnRight.area() ) || Game::HotKeyPressEvent( Game::HotKeyEvent::DEFAULT_RIGHT ) ) {
+            if ( le.MouseClickLeft( learnRightRoi ) || Game::HotKeyPressEvent( Game::HotKeyEvent::DEFAULT_RIGHT ) ) {
                 return sec2.Skill();
             }
 
@@ -192,13 +226,13 @@ namespace
             else if ( le.isMouseRightButtonPressedInArea( buttonHero.area() ) ) {
                 fheroes2::showStandardTextMessage( "", _( "View Hero" ), Dialog::ZERO );
             }
-            else if ( le.isMouseRightButtonPressedInArea( buttonLearnLeft.area() ) ) {
+            else if ( le.isMouseRightButtonPressedInArea( learnLeftRoi ) ) {
                 std::string message = _( "Learn %{secondary-skill}" );
                 StringReplace( message, "%{secondary-skill}", sec1.GetName() );
 
                 fheroes2::showStandardTextMessage( "", std::move( message ), Dialog::ZERO );
             }
-            else if ( le.isMouseRightButtonPressedInArea( buttonLearnRight.area() ) ) {
+            else if ( le.isMouseRightButtonPressedInArea( learnRightRoi ) ) {
                 std::string message = _( "Learn %{secondary-skill}" );
                 StringReplace( message, "%{secondary-skill}", sec2.GetName() );
 
@@ -212,6 +246,14 @@ namespace
 
 int Dialog::LevelUpSelectSkill( const std::string & name, const int primarySkillType, const Skill::Secondary & sec1, const Skill::Secondary & sec2, Heroes & hero )
 {
+#ifdef __EMSCRIPTEN__
+    // Pass the awarded skill and hero directly, even if the map focus is a different hero.
+    EM_ASM( {
+        if (window.HeirsInk && window.HeirsInk.promotion)
+            window.HeirsInk.promotion(HEAPU8,$0,$1,$2,$3,$4,$5);
+    }, name.c_str(), hero.getPortraitId(), hero.GetLevel(), Skill::Primary::String( primarySkillType ), hero.GetSecondarySkills().Count(),
+       Heroes::maxNumOfSecSkills );
+#endif
     if ( Skill::Secondary::UNKNOWN == sec1.Skill() && Skill::Secondary::UNKNOWN == sec2.Skill() ) {
         DialogPrimaryOnly( name, primarySkillType );
         return Skill::Secondary::UNKNOWN;

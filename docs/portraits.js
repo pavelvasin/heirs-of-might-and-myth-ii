@@ -331,7 +331,7 @@ function inspect(d,t){
 function paint(d,t){
  const maxRatio=min(3,max(2,window.devicePixelRatio||1));
  const w=Math.round(d.w*maxRatio),h=Math.round(d.h*maxRatio);
- if(stage.width!==w||stage.height!==h){stage.width=w;stage.height=h}
+ HeirsMedia.wake(stage,w,h);
  c.setTransform(w/d.w,0,0,h/d.h,0,0);
  landscape(d);vignette(d,t);
  c.save();c.translate(d.x,d.y);
@@ -361,12 +361,13 @@ function paint(d,t){
  c.restore()
 }
 function hide(){
- if(stage)stage.style.display='none';
+ if(stage){stage.style.display='none';HeirsMedia.rest(stage)}
  if(raf)cancelAnimationFrame(raf);
  raf=0;visible=false;
+ if(stage)front()
 }
-function close(){polling=false;hide();state=null;focus=null;mouse=null}
-function fail(e){broken=true;close();console.error('Hero presentation',e)}
+function close(){broken=false;polling=false;hide();state=null;focus=null;mouse=null}
+function fail(e){close();broken=true;console.error('Hero presentation',e)}
 function tick(now){
  raf=0;
  if(!state||broken||window.Gold?.pref?.hd===false){hide();return}
@@ -389,12 +390,24 @@ function snapshot(heap,ptr,n){
    stage.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none;display:none';
    root.append(stage);c=stage.getContext('2d',{alpha:false});
   }
-  state=parse(heap,ptr,n);polling=true;
+  state=parse(heap,ptr,n);polling=true;front();
   if(!raf)raf=requestAnimationFrame(tick)
  }catch(e){fail(e)}
 }
 function pause(){polling=false}
-function eventLoop(){if(!polling&&state)hide()}
+// A nested window runs its own event loop. Keep the page behind it when HeirsInk
+// paints that window, and leave an opening for the window itself.
+let behind=false;
+function eventLoop(){
+ if(polling||!state)return;
+ const top=visible&&window.HeirsInk?.boxes.filter(b=>b.w>64&&b.h>55&&b.w*b.h<.6*state.w*state.h).at(-1);
+ if(!top){hide();return}
+ const X=v=>(v/state.w*100).toFixed(3)+'%',Y=v=>(v/state.h*100).toFixed(3)+'%';
+ const l=X(top.x),r=X(top.x+top.w),t=Y(top.y),b=Y(top.y+top.h);
+ const path=`polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${l} ${t},${r} ${t},${r} ${b},${l} ${b},${l} ${t})`;
+ if(!behind||stage.style.clipPath!==path){behind=true;stage.style.clipPath=path;stage.style.zIndex=4}
+}
+function front(){if(behind){behind=false;stage.style.clipPath='';stage.style.zIndex=7}}
 function display(){if(visible&&window.Gold?.pref?.hd===false)hide()}
 addEventListener('pointermove',e=>{
  if(!visible||!state)return;
@@ -402,6 +415,6 @@ addEventListener('pointermove',e=>{
  mouse={x:(e.clientX-r.left)/r.width*state.w-state.x,y:(e.clientY-r.top)/r.height*state.h-state.y}
 },{capture:true,passive:true});
 addEventListener('blur',()=>{mouse=null});
-return Object.freeze({snapshot,pause,eventLoop,display,close,relicTile:id=>relic[id],skillTile:id=>emblem[id],
- get active(){return visible},get view(){return state}})
+return Object.freeze({snapshot,pause,eventLoop,display,close,relicTile:id=>relic[id],skillTile:id=>emblem[id],skillName:id=>secondary[id],
+ get active(){return visible},get behind(){return behind},get view(){return state}})
 })();

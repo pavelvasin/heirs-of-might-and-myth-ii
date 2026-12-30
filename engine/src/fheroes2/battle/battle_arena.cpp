@@ -63,6 +63,7 @@
 #include "players.h"
 #include "heirs_roll.h"
 #include "heirs_field.h"
+#include "heirs_siege.h"
 #include "mp2.h"
 #include "skill.h"
 #include "speed.h"
@@ -1384,28 +1385,24 @@ bool Battle::Arena::IsShootingPenalty( const Unit & attacker, const Unit & defen
             return false;
     }
 
-    // penalty does not apply if the attacking unit (be it a castle attacker or a castle defender) is inside the castle walls
-    if ( !attacker.isOutOfCastleWalls() ) {
-        return false;
+    // The rear hex is the stored position of a two-cell stack. Trace in
+    // battle coordinates so headless fights have the same cover as the UI.
+    const auto position = []( const Unit & unit ) { return unit.isWide() ? unit.GetTailIndex() : unit.GetHeadIndex(); };
+    const uint16_t crossed = HeirsSiege::shotMask( position( attacker ), position( defender ) );
+    for ( size_t row = 0; row < HeirsSiege::boundary.size(); ++row ) {
+        if ( !( crossed & ( 1U << row ) ) )
+            continue;
+        const int cell = HeirsSiege::boundary[row];
+        if ( cell == CASTLE_GATE_POS ) {
+            if ( _bridge && !_bridge->isDown() )
+                return true;
+        }
+        // A collapsed tower still has object value 1 to prevent movement.
+        else if ( board[cell].GetObject() > ( row % 2 == 0 ? 0 : 1 ) ) {
+            return true;
+        }
     }
-
-    // penalty does not apply if both units are on the same side relative to the castle walls
-    if ( attacker.isOutOfCastleWalls() == defender.isOutOfCastleWalls() ) {
-        return false;
-    }
-
-    // penalty does not apply if the target unit is exposed due to the broken castle wall
-    const std::vector<fheroes2::Point> points = getLinePoints( attacker.GetBackPoint(), defender.GetBackPoint(), Cell::widthPx / 3 );
-
-    for ( std::vector<fheroes2::Point>::const_iterator it = points.begin(); it != points.end(); ++it ) {
-        if ( ( 0 == board[CASTLE_FIRST_TOP_WALL_POS].GetObject() && ( board[CASTLE_FIRST_TOP_WALL_POS].GetPos() & *it ) )
-             || ( 0 == board[CASTLE_SECOND_TOP_WALL_POS].GetObject() && ( board[CASTLE_SECOND_TOP_WALL_POS].GetPos() & *it ) )
-             || ( 0 == board[CASTLE_THIRD_TOP_WALL_POS].GetObject() && ( board[CASTLE_THIRD_TOP_WALL_POS].GetPos() & *it ) )
-             || ( 0 == board[CASTLE_FOURTH_TOP_WALL_POS].GetObject() && ( board[CASTLE_FOURTH_TOP_WALL_POS].GetPos() & *it ) ) )
-            return false;
-    }
-
-    return true;
+    return false;
 }
 
 Battle::Force & Battle::Arena::getForce( const PlayerColor color ) const

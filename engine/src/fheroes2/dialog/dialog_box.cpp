@@ -178,13 +178,16 @@ void Dialog::ResizableFrameBox::redraw()
 #ifdef __EMSCRIPTEN__
     if ( display.width() == 960 && display.height() == 600 ) {
         const auto & rect = _restorer->rect();
-        EM_ASM({if(window.HeirsInk)window.HeirsInk.panel(HEAPU8,$0,$1,$2,$3,$4,2);},display.image(),rect.x,rect.y,rect.width,rect.height);
+        EM_ASM( { if (window.HeirsInk) window.HeirsInk.panel(HEAPU8,$0,$1,$2,$3,$4,2,$5); }, display.image(), rect.x, rect.y, rect.width, rect.height, this );
     }
 #endif
 }
 
 Dialog::ResizableFrameBox::~ResizableFrameBox()
 {
+#ifdef __EMSCRIPTEN__
+    EM_ASM( { if (window.HeirsInk && window.HeirsInk.release) window.HeirsInk.release($0); }, this );
+#endif
     _restorer->restore();
 
     fheroes2::Display::instance().render( _restorer->rect() );

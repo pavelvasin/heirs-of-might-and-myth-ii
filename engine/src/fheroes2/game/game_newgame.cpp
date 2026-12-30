@@ -24,6 +24,9 @@
 #include "game.h" // IWYU pragma: associated
 
 #include <array>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <cassert>
 #include <cmath>
 #include <cstddef>
@@ -137,6 +140,16 @@ namespace
         COUT( "Press " << Game::getHotKeyNameByEventId( Game::HotKeyEvent::CAMPAIGN_DESCENDANTS ) << " to choose Descendants Campaign." )
     }
 
+#ifdef __EMSCRIPTEN__
+    bool retryCampaignVideo()
+    {
+        EM_ASM( { window.HeirsReels.retry(); } );
+        while ( EM_ASM_INT( { return window.HeirsReels.choosing; } ) ) {
+            emscripten_sleep( 30 );
+        }
+        return EM_ASM_INT( { return window.HeirsReels.again; } ) != 0;
+    }
+#else
     void showMissingVideoFilesWindow()
     {
         fheroes2::showStandardTextMessage( _( "Warning" ),
@@ -144,6 +157,7 @@ namespace
                                               "Please make sure that all necessary files are present in the system." ),
                                            Dialog::OK );
     }
+#endif
 }
 
 fheroes2::GameMode Game::NewStandard()
@@ -199,11 +213,20 @@ fheroes2::GameMode Game::NewSuccessionWarsCampaign()
     campaignSaveData.reset();
 
     std::unique_ptr<SMKVideoSequence> video = getVideo( "CHOOSE.SMK" );
+#ifdef __EMSCRIPTEN__
+    while ( !video ) {
+        if ( !retryCampaignVideo() ) {
+            return fheroes2::GameMode::MAIN_MENU;
+        }
+        video = getVideo( "CHOOSE.SMK" );
+    }
+#else
     if ( !video ) {
         showMissingVideoFilesWindow();
         campaignSaveData.setCurrentScenarioInfo( { Campaign::ROLAND_CAMPAIGN, 0 } );
         return fheroes2::GameMode::SELECT_CAMPAIGN_SCENARIO;
     }
+#endif
 
     const std::array<fheroes2::Rect, 2> campaignRoi{ fheroes2::Rect( 382 + roiOffset.x, 58 + roiOffset.y, 222, 298 ),
                                                      fheroes2::Rect( 30 + roiOffset.x, 59 + roiOffset.y, 224, 297 ) };
@@ -293,11 +316,24 @@ fheroes2::GameMode Game::NewPriceOfLoyaltyCampaign()
 
     std::array<std::unique_ptr<SMKVideoSequence>, 4> videos{ getVideo( "IVYPOL.SMK" ), getVideo( "IVYVOY.SMK" ), getVideo( "IVYWIZ.SMK" ), getVideo( "IVYDES.SMK" ) };
 
+#ifdef __EMSCRIPTEN__
+    const std::array<const char *, 4> names{ "IVYPOL.SMK", "IVYVOY.SMK", "IVYWIZ.SMK", "IVYDES.SMK" };
+    for ( size_t i = 0; i < videos.size(); ++i ) {
+        while ( !videos[i] ) {
+            if ( !retryCampaignVideo() ) {
+                campaignSaveData.reset();
+                return fheroes2::GameMode::MAIN_MENU;
+            }
+            videos[i] = getVideo( names[i] );
+        }
+    }
+#else
     if ( !videos[0] ) {
         // File doesn't exist. Fallback to PoL campaign.
         showMissingVideoFilesWindow();
         return fheroes2::GameMode::SELECT_CAMPAIGN_SCENARIO;
     }
+#endif
 
     // Fade-out display before playing video.
     fheroes2::fadeOutDisplay();

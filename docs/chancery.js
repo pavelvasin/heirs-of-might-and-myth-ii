@@ -4,8 +4,9 @@ const $=id=>document.getElementById(id), host=$('chancery'),canvas=$('canvas'),L
 function fit(){
  const w=canvas.width||960,h=canvas.height||600;
  const table=$('table');table.style.width='min(100vw,'+w*100/h+'vh)';table.style.height='min(100vh,'+h*100/w+'vw)';
- for(const id of ['glass','magic','cities']){
-  const c=$(id);if(c.width!==w*2||c.height!==h*2){c.width=w*2;c.height=h*2}
+ for(const id of ['glass','magic']){
+  // Owners allocate a layer when they paint. Follow the display size only then.
+  const c=$(id);if(c.width>1&&(c.width!==w*2||c.height!==h*2)){c.width=w*2;c.height=h*2}
  }
 }
 new MutationObserver(fit).observe(canvas,{attributes:true,attributeFilter:['width','height']});
@@ -13,8 +14,23 @@ window.View={fit,style:()=>{}};fit();
 const dom=(tag,parent,name,txt)=>{const el=document.createElement(tag);el.className=name||'';if(txt)el.textContent=txt;parent.append(el);return el};
 let result=0,level=1,selection='brokena.mp2',available=[],humans=1;
 const choose=n=>result=n;
+// A native fade can precede the first complete map by several display calls.
+// Keep an opaque painted surface over it, without affecting the SDL canvas.
+let arrivalTimer=0;
+function arrived(){
+ clearTimeout(arrivalTimer);arrivalTimer=0;
+ $('arriving')?.remove();
+}
+function arrive(label){
+ arrived();
+ const veil=dom('div',document.body,'',label);
+ veil.id='arriving';veil.setAttribute('role','status');
+ // A campaign, a network error or a native modal must never trap input.
+ arrivalTimer=setTimeout(arrived,4800)
+}
 const btn=(p,s,go,cls='')=>{const b=dom('button',p,cls,s);b.onclick=typeof go==='function'?go:()=>choose(go);return b};
 function top(title){
+ arrived();
  result=0;host.replaceChildren();host.hidden=false;
  dom('div',host,'sigil','Heirs of Might & Myth II');
  dom('h2',host,'',title)
@@ -36,7 +52,15 @@ function campaigns(){
  });
  btn(host,L('Back','Назад'),main,'return')
 }
+let resumeMode=0;
+function resume(suffix){
+ resumeMode={'.sav':5,'.savc':6,'.savh':7}[suffix]||0;
+ $('play').click()
+}
 function main(){
+ if(resumeMode){
+  result=resumeMode;resumeMode=0;arrived();return
+ }
  page(L('The realm','Королевство'),[
   [L('Standard game','Одиночная игра'),1,'standard'],
   [L('Campaigns','Кампании'),campaigns,'campaigns'],
@@ -48,7 +72,7 @@ function main(){
   [L('Title screen','Обложка'),home]
  ])
 }
-function home(){Module.FS.syncfs(false,()=>location.reload())}
+function home(){Gold.ended()}
 function minimap(el,map){
  el.width=map.w;el.height=map.h;
  const ctx=el.getContext('2d'),buf=atob(map.cells);
@@ -76,7 +100,11 @@ function maps(){
   (English?['Easy','Normal','Hard','Expert','Impossible']:['Легко','Обычно','Сложно','Эксперт','Невозможно']).forEach((t,i)=>btn(opts,t,()=>{level=i;pick(m)},i===level?'active':''));
   dom('small',panel,'',L('Choose colours and factions in Setup.','В настройках можно выбрать цвет и замок.'));
   const row=dom('div',panel,'row');
-  btn(row,L('Back','Назад'),-1);btn(row,L('Setup','Настроить'),1001+m.i,'setup');btn(row,L('Begin','Начать'),1+m.i,'begin')
+  btn(row,L('Back','Назад'),-1);btn(row,L('Setup','Настроить'),1001+m.i,'setup');
+  btn(row,L('Begin','Начать'),()=>{
+   if(humans===1)arrive(m.name);
+   choose(1+m.i)
+  },'begin')
  };
  const filter=()=>{
   const q=input.value.trim().toLowerCase(),filtered=info.filter(m=>(m.name+' '+m.file).toLowerCase().includes(q));
@@ -90,7 +118,7 @@ function maps(){
 function close(){host.hidden=true;host.replaceChildren();canvas.focus();fit()}
 $('more').onclick=()=>{
  const dialog=$('pausemenu');dialog.replaceChildren();
- for(const [label,fn] of [[L('Continue','Продолжить'),()=>canvas.focus()],[L('Full screen','На весь экран'),()=>$('full').click()],[L('Grimoire','Гримуар'),()=>Grimoire.open()],[L('Bestiary','Бестиарий'),()=>Bestiary.open(0)],[L('Title screen','На обложку'),()=>document.querySelector('[data-act=home]').click()]])btn(dialog,label,()=>{dialog.close();fn()});
+ for(const [label,fn] of [[L('Continue','Продолжить'),()=>canvas.focus()],[L('Transfer saves','Перенос сохранений'),()=>HeirsSaves.open()],[L('Full screen','На весь экран'),()=>$('full').click()],[L('Grimoire','Гримуар'),()=>Grimoire.open()],[L('Bestiary','Бестиарий'),()=>Bestiary.open(0)],[L('Title screen','На обложку'),()=>document.querySelector('[data-act=home]').click()]])btn(dialog,label,()=>{dialog.close();fn()});
  dialog.showModal()
 };
 document.addEventListener('keydown',e=>{
@@ -99,5 +127,5 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(host.querySelector('.folio'))choose(-1);else main()}
  if(e.key==='Enter'&&e.target.tagName!=='BUTTON')host.querySelector('.standard,.begin')?.click()
 },true);
-return{main,beginMaps:n=>{humans=n;available=[]},addMap:f=>available.push(f.split('/').pop().toLowerCase()),maps,close,get result(){return result},get level(){return level},get available(){return available}};
+return{main,resume,arrive,arrived,beginMaps:n=>{humans=n;available=[]},addMap:f=>available.push(f.split('/').pop().toLowerCase()),maps,close,get result(){return result},get level(){return level},get available(){return available}};
 })();

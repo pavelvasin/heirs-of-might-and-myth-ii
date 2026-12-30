@@ -155,6 +155,7 @@ regalia.src=new URL('art/regalia.png',src);tracery.src=new URL('art/tracery.png'
 images.necro.src=new URL('art/ossuary.png',src);
 let wing=0;
 function resizeCity(){
+ HeirsMedia.wake(stage);
  const bounds=base.getBoundingClientRect();
  wing=min(W*.28,max(0,(innerWidth*W/bounds.width-W)*.5));
  const ratio=min(3,max(2,(devicePixelRatio||1)*bounds.height/H));
@@ -549,7 +550,7 @@ function offer(t,skin){
   if(!view.controls[8].active)badge(m+207,y+height-57,5)
  }
 }
-let panorama;
+let panorama,pointed='';
 function clear(){
  if(painted&&c){
   if(view&&stage.width>0){
@@ -558,7 +559,7 @@ function clear(){
    const cut=stage.width*wing/(W+2*wing);
    panorama.getContext('2d').drawImage(stage,cut,0,stage.width-cut*2,stage.height,0,0,1920,1200)
   }
-  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,stage.width,stage.height);
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,stage.width,stage.height);HeirsMedia.rest(stage);
   const host=document.getElementById('stage');delete host.dataset.town;host.style.removeProperty('background');
  }
  painted=false;targets=[];view=null;prev='';mouse=[-1,-1]
@@ -570,7 +571,11 @@ function paint(t){
  try{
   const key=draft.name+':'+draft.mode;
   if(key!==prev)mouse=[-1,-1];
-  if(t-lastFrame>=23||prev!==key){
+  // Fires and waterfalls run at 20 frames a second. The other pages hold
+  // still between idle poses, so repaint those on input and at pose rate.
+  const pointer=mouse.join(),pace=draft.mode===0?42:pointer===pointed?125:23;
+  if(t-lastFrame>=pace||prev!==key){
+   pointed=pointer;
    view=draft;prev=key;lastFrame=t;
    W=max(1120,800*view.w/view.h);H=W*view.h/view.w;
    targets=[];hint='';
@@ -632,6 +637,6 @@ function input(e){
 }
 for(const type of ['mousemove','mousedown','mouseup','click','dblclick','contextmenu','wheel','touchstart','touchend','touchmove'])
  addEventListener(type,input,{capture:true,passive:true});
-return Object.freeze({packet,present,pause,eventLoop,display(){},get active(){return live&&painted},get view(){return view},get targets(){return targets},get backdrop(){return panorama},
+return Object.freeze({packet,present,pause,eventLoop,display(){},get active(){return live&&painted},get view(){return view},get targets(){return targets},get backdrop(){return panorama},forget(){broken=false;panorama=null},
  setEnabled(value){enabled=!!value;if(!enabled){live=false;clear()}}})
 })();

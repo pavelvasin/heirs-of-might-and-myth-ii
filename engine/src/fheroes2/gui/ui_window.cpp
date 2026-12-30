@@ -32,6 +32,7 @@
 #include "settings.h"
 #include "ui_button.h"
 #include "ui_constants.h"
+#include "ui_heirs.h"
 
 namespace
 {
@@ -144,6 +145,17 @@ namespace fheroes2
         }
 
         render();
+    }
+
+    StandardWindow::~StandardWindow()
+    {
+        Display & display = Display::instance();
+        if ( &_output == &display ) {
+#ifdef __EMSCRIPTEN__
+            EM_ASM( { if (window.HeirsInk && window.HeirsInk.release) window.HeirsInk.release($0); }, this );
+#endif
+            display.updateNextRenderRoi( _totalArea );
+        }
     }
 
     void StandardWindow::render()
@@ -328,10 +340,12 @@ namespace fheroes2
         CreateDitheringTransition( horizontalSprite, horizontalSpriteRightCornerEdgeX, bottomBorderSpriteOffsetY, _output, optputRightCornerEdgeX, bottomCornerOffsetY,
                                    transitionSize, cornerSize, true, false );
 
-        fheroes2::addGradientShadowForArea( _output, { _windowArea.x, _windowArea.y }, _windowArea.width, _windowArea.height, borderSize );
+        if ( !Heirs::isPainted( _output ) )
+            fheroes2::addGradientShadowForArea( _output, { _windowArea.x, _windowArea.y }, _windowArea.width, _windowArea.height, borderSize );
 #ifdef __EMSCRIPTEN__
-        if(_output.width()==960 && _output.height()==600)
-            EM_ASM({if(window.HeirsInk)window.HeirsInk.panel(HEAPU8,$0,$1,$2,$3,$4,$5);},_output.image(),_windowArea.x,_windowArea.y,_windowArea.width,_windowArea.height,_hasBackground);
+        if ( &_output == &Display::instance() && _output.width() == 960 && _output.height() == 600 )
+            EM_ASM( { if (window.HeirsInk) window.HeirsInk.panel(HEAPU8,$0,$1,$2,$3,$4,$5,$6); },
+                    _output.image(), _windowArea.x, _windowArea.y, _windowArea.width, _windowArea.height, _hasBackground, this );
 #endif
     }
 

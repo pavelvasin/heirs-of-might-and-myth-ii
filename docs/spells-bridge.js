@@ -22,12 +22,14 @@ window.HeirsFX = (() => {
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.clearRect(0, 0, surface.width, surface.height);
         dirty = false;
+        if (!painter?.active) HeirsMedia.rest(surface, 6000);
     }
     function reset() {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
         painter?.clear();
         clear();
+        HeirsMedia.rest(surface, 6000);
         previous = -1;
         focus = null;
         board = null;
@@ -47,6 +49,9 @@ window.HeirsFX = (() => {
         previous = time;
         const view = scene === 1 ? board : camera;
         if (!view) { reset(); return; }
+        // The layer has pixels only while an effect is running.
+        const base = document.getElementById('canvas');
+        HeirsMedia.wake(surface, base.width * 2, base.height * 2);
         clear();
         const c = context;
         c.save();

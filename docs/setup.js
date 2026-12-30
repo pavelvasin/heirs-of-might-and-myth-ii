@@ -25,7 +25,7 @@ function player(color,race,hand,human,computer,canSwitch,selected,name){
  if(model)model.slots.push({color:31-Math.clz32(color),race,hand,human,computer,canSwitch,selected,name})
 }
 function hide(){
- sheet.style.display='none';
+ sheet.style.display='none';HeirsMedia.rest(sheet);
  stamp='';model=null;
 }
 base.addEventListener('pointermove',e=>{
@@ -140,6 +140,7 @@ function paint(){
 function present(){
  if(!model||failed||!c||!window.HeirsMap?.royal||!window.HeirsMap?.icon)return;
  try{
+  HeirsMedia.wake(sheet);
   if(sheet.width!==base.width*2||sheet.height!==base.height*2){
    sheet.width=base.width*2;sheet.height=base.height*2;stamp=''
   }

@@ -68,6 +68,7 @@
 #include "ui_button.h"
 #include "ui_constants.h"
 #include "ui_dialog.h"
+#include "ui_heirs.h"
 #include "ui_language.h"
 #include "ui_text.h"
 #include "ui_tool.h"
@@ -425,8 +426,14 @@ int Heroes::OpenDialog( const bool readonly, const bool fade, const bool disable
     buttonNextHero.draw();
     buttonExit.draw();
 
+    // The painted page needs the state collected below, so its fade-in starts later.
+    const bool isPaintedFade = fade && !isEditor && Heirs::isPainted( display );
+
     // Fade-in hero dialog.
-    if ( fade ) {
+    if ( isPaintedFade ) {
+        // Do nothing here.
+    }
+    else if ( fade ) {
         if ( renderBackgroundDialog && !isDefaultScreenSize ) {
             // We need to expand the ROI for the next render to properly render window borders and shadow.
             display.updateNextRenderRoi( dialogWithShadowRoi );
@@ -457,10 +464,7 @@ int Heroes::OpenDialog( const bool readonly, const bool fade, const bool disable
     } portraitScope{ !isEditor };
 
     std::string caption;
-    const auto pollHero = [&]() {
-        if ( isEditor )
-            return le.HandleEvents();
-
+    const auto present = [&]() {
         const auto address = []( const char * value ) { return static_cast<int32_t>( reinterpret_cast<uintptr_t>( value ) ); };
         const int level = GetLevel();
         // All pointers here are copied by JS synchronously, before HandleEvents can yield.
@@ -517,10 +521,24 @@ int Heroes::OpenDialog( const bool readonly, const bool fade, const bool disable
                 state.insert( state.end(), { -1, 0 } );
         }
         EM_ASM( { if ( window.HeirsHero ) window.HeirsHero.snapshot( HEAPU8, $0, $1 ); }, state.data(), state.size() );
+    };
+    const auto pollHero = [&]() {
+        if ( isEditor )
+            return le.HandleEvents();
+
+        present();
         const bool running = le.HandleEvents();
         EM_ASM( { if ( window.HeirsHero ) window.HeirsHero.pause(); } );
         return running;
     };
+
+    if ( isPaintedFade ) {
+        present();
+        display.updateNextRenderRoi( dialogWithShadowRoi );
+        fheroes2::fadeInDisplay( dialogRoi, !isDefaultScreenSize );
+        EM_ASM( { if ( window.HeirsHero ) window.HeirsHero.pause(); } );
+    }
+
     while ( pollHero() ) {
 #else
     while ( le.HandleEvents() ) {

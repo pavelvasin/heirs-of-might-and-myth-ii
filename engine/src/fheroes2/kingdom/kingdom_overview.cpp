@@ -21,6 +21,11 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include "army_troop.h"
+#endif
+
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
@@ -118,6 +123,27 @@ namespace
         // Copy one vertical line in case of previous army selection.
         fheroes2::Copy( overback, 29, 12, output, overbackOffsetX, dst.y + 12, 1, 357 );
     }
+
+#ifdef __EMSCRIPTEN__
+    // Only the rows which the native list actually painted are mirrored.
+    void reportArmy( const Army & army, ArmyBar & bar )
+    {
+        std::vector<int32_t> slots;
+        for ( size_t i = 0; i < 5; ++i ) {
+            const Troop * troop = army.GetTroop( i );
+            if ( troop && troop->isValid() ) {
+                slots.insert( slots.end(), { troop->GetID() - 1, static_cast<int32_t>( troop->GetCount() ) } );
+            }
+            else {
+                slots.insert( slots.end(), { -1, 0 } );
+            }
+        }
+        const auto & rect = bar.GetArea();
+        EM_ASM( {
+            if ( window.HeirsCouncil ) window.HeirsCouncil.army( $0, $1, $2, $3, HEAP32.slice( $4 >> 2, ( $4 >> 2 ) + 10 ), $5 );
+        }, rect.x, rect.y, rect.width, rect.height, slots.data(), bar.isSelected() ? bar.GetSelectedIndex() : -1 );
+    }
+#endif
 
     struct HeroRow
     {
@@ -370,10 +396,34 @@ namespace
         // army info
         row.armyBar->setRenderingOffset( { dstx - 1, dsty + 30 } );
         row.armyBar->Redraw( display );
+#ifdef __EMSCRIPTEN__
+        Heroes & hero = *row.hero;
+        std::vector<int32_t> items{ hero.GetAttack(), hero.GetDefense(), hero.GetPower(), hero.GetKnowledge() };
+        const auto & skills = hero.GetSecondarySkills().ToVector();
+        for ( size_t i = 0; i < 8; ++i ) {
+            if ( i < skills.size() && skills[i].isValid() ) {
+                items.insert( items.end(), { skills[i].Skill(), skills[i].Level() } );
+            }
+            else {
+                items.insert( items.end(), { 0, 0 } );
+            }
+        }
+        for ( const auto & item : hero.GetBagArtifacts() ) {
+            items.push_back( item.isValid() ? item.GetID() - 1 : -1 );
+        }
+        EM_ASM( {
+            if ( window.HeirsCouncil ) window.HeirsCouncil.hero( $0, $1, $2, HEAP32.slice( $3 >> 2, ( $3 >> 2 ) + $4 ), $5, $6, $7 );
+        }, dstx, dsty, hero.getPortraitId(), items.data(), items.size(), row.artifactsBar->isSelected() ? row.artifactsBar->GetSelectedIndex() : -1,
+                hero.GetMovePoints(), hero.GetSpellPoints() );
+        reportArmy( hero.GetArmy(), *row.armyBar );
+#endif
     }
 
     void StatsHeroesList::RedrawBackground( const fheroes2::Point & dst )
     {
+#ifdef __EMSCRIPTEN__
+        EM_ASM( { if ( window.HeirsCouncil ) window.HeirsCouncil.list( $0, $1, $2 ); }, 0, getTopId(), content.size() );
+#endif
         fheroes2::Display & display = fheroes2::Display::instance();
 
         const fheroes2::Sprite & header = Assets::getImage( ICN::OVERVIEW, 6 );
@@ -659,12 +709,31 @@ namespace
             row.heroArmyBar->Redraw( display );
         }
 
+#ifdef __EMSCRIPTEN__
+        const HeroBase * officer = hero;
+        if ( !officer && row.castle->GetCaptain().isValid() ) {
+            officer = &row.castle->GetCaptain();
+        }
+        EM_ASM( {
+            if ( window.HeirsCouncil ) window.HeirsCouncil.town( $0, $1, $2, $3, HEAPU8, $4, $5, $6, $7, $8, $9 );
+        }, dstx, dsty, row.castle->GetRace(), row.castle->isCastle(), row.castle->GetName().c_str(), hero ? hero->getPortraitId() : officer ? -1 : 0,
+                officer ? officer->GetAttack() : 0, officer ? officer->GetDefense() : 0, officer ? officer->GetPower() : 0, officer ? officer->GetKnowledge() : 0 );
+        if ( row.garrisonArmyBar ) {
+            reportArmy( row.castle->GetArmy(), *row.garrisonArmyBar );
+        }
+        if ( row.heroArmyBar && hero ) {
+            reportArmy( hero->GetArmy(), *row.heroArmyBar );
+        }
+#endif
         row.dwellingsBar->setRenderingOffset( { dstx + 349, dsty + 15 } );
         row.dwellingsBar->Redraw( display );
     }
 
     void StatsCastlesList::RedrawBackground( const fheroes2::Point & dst )
     {
+#ifdef __EMSCRIPTEN__
+        EM_ASM( { if ( window.HeirsCouncil ) window.HeirsCouncil.list( $0, $1, $2 ); }, 1, getTopId(), content.size() );
+#endif
         fheroes2::Display & display = fheroes2::Display::instance();
 
         const fheroes2::Sprite & header = Assets::getImage( ICN::OVERVIEW, 7 );
@@ -687,6 +756,19 @@ namespace
     void RedrawIncomeInfo( const fheroes2::Point & pt, const Kingdom & myKingdom )
     {
         const Funds income = myKingdom.GetIncome( Kingdom::INCOME_ARTIFACTS | Kingdom::INCOME_HERO_SKILLS | Kingdom::INCOME_CAMPAIGN_BONUS );
+#ifdef __EMSCRIPTEN__
+        const Funds & stock = myKingdom.GetFunds();
+        EM_ASM( {
+            if ( window.HeirsCouncil ) window.HeirsCouncil.funds( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9 );
+        }, world.GetDay(), world.CountCapturedObject( MP2::OBJ_LIGHTHOUSE, myKingdom.GetColor() ), myKingdom.GetIncome().Get( Resource::GOLD ),
+                stock.wood, stock.mercury, stock.ore, stock.sulfur, stock.crystal, stock.gems, stock.gold );
+        int i = 0;
+        for ( const int id : { Resource::WOOD, Resource::MERCURY, Resource::ORE, Resource::SULFUR, Resource::CRYSTAL, Resource::GEMS, Resource::GOLD } ) {
+            const std::string caption = CapturedExtInfoString( id, myKingdom.GetColor(), income );
+            EM_ASM( { if ( window.HeirsCouncil ) window.HeirsCouncil.income( $0, UTF8ToString( $1 ) ); }, i, caption.c_str() );
+            ++i;
+        }
+#endif
         const int32_t offsetY = pt.y + 410;
         fheroes2::Display & display = fheroes2::Display::instance();
 
@@ -782,6 +864,9 @@ void Kingdom::openOverviewDialog()
 
     fheroes2::Blit( Assets::getImage( ICN::OVERBACK, 0 ), display, dst_pt.x, dst_pt.y );
 
+#ifdef __EMSCRIPTEN__
+    EM_ASM( { if ( window.HeirsCouncil ) window.HeirsCouncil.open( $0 ); }, &background );
+#endif
     RedrawIncomeInfo( cur_pt, *this );
     RedrawFundsInfo( cur_pt, *this );
 

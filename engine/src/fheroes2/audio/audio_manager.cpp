@@ -34,6 +34,10 @@
 #include <ostream>
 #include <utility>
 
+#if defined( __EMSCRIPTEN__ ) && !defined( __EMSCRIPTEN_PTHREADS__ )
+#include <emscripten.h>
+#endif
+
 #include "agg_file.h"
 #include "audio.h"
 #include "dir.h"
@@ -49,6 +53,13 @@
 
 namespace
 {
+#if defined( __EMSCRIPTEN__ ) && !defined( __EMSCRIPTEN_PTHREADS__ )
+    bool isStreamedMusicTrack( const int trackId )
+    {
+        return EM_ASM_INT( { return window.HeirsMusic && window.HeirsMusic.available( $0 ) ? 1 : 0; }, trackId ) != 0;
+    }
+#endif
+
     struct MusicFileType
     {
         explicit MusicFileType( const MUS::ExternalMusicNamingScheme scheme )
@@ -542,6 +553,24 @@ namespace
             return;
         }
 
+#if defined( __EMSCRIPTEN__ ) && !defined( __EMSCRIPTEN_PTHREADS__ )
+        // Both the directory lookup and the SDL music database cache paths, not open
+        // files. Reacquire an evicted file even on a database hit, before Play stops
+        // the previous track. AsyncSoundManager runs on the main thread in this build.
+        if ( musicType == MUSIC_EXTERNAL && isStreamedMusicTrack( trackId ) ) {
+            EM_ASM( { window.HeirsMusic.want( $0 ); }, trackId );
+            while ( EM_ASM_INT( { return window.HeirsMusic.pending ? 1 : 0; } ) ) {
+                emscripten_sleep( 16 );
+            }
+
+            if ( !EM_ASM_INT( { return window.HeirsMusic.ready( $0 ) ? 1 : 0; }, trackId ) ) {
+                // A transport failure is temporary. Keep the old music playing and
+                // don't cache a missing path or a MIDI fallback under this music UID.
+                return;
+            }
+        }
+#endif
+
         // Check if the music track is already available in the music database.
         if ( Music::Play( musicUID, playbackMode ) ) {
             DEBUG_LOG( DBG_GAME, DBG_TRACE, "Play music track " << trackId )
@@ -872,6 +901,14 @@ namespace AudioManager
 
     bool isExternalMusicFileAvailable( const int trackId )
     {
+#if defined( __EMSCRIPTEN__ ) && !defined( __EMSCRIPTEN_PTHREADS__ )
+        // Availability probes for musical effects must not download anything or
+        // populate the negative path cache while the track is outside MEMFS.
+        if ( isStreamedMusicTrack( trackId ) ) {
+            return true;
+        }
+#endif
+
         return !getExternalMusicFile( trackId ).empty();
     }
 

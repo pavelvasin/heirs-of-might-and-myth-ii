@@ -82,7 +82,15 @@ try{
   window.HeirsBattle=Object.create(B,{troop:{value(...args){
     raw.set(args[8],args[3]);return B.troop(...args);
   }}});
-  window.Actors={...A,draw(ctx,id,pose,x,y,h,flip){
+  // Preserve live getters. Spreading A would freeze pendingBattle at false
+  // and let the instrumented engine enter combat before the assets arrive.
+  const stream=window.proof.stream=A.prepareBattle?{checks:0,unready:0}:undefined;
+  window.Actors=Object.create(A,{draw:{value(ctx,id,pose,x,y,h,flip){
+    if(stream&&row&&ctx.canvas===g){
+      const cache=A.cache,sheet=id+(A.inspect(id,pose)?.pose>=16?100:0);
+      stream.checks++;
+      if(A.pendingBattle||!cache.pinned.includes(sheet)||!cache.resident.includes(sheet))stream.unready++;
+    }
     const needed=row&&id===row.id&&ctx.canvas===g&&!witnesses[id]?.[pose];
     const before=needed&&prepare(ctx,x,y,h);
     const rendered=A.draw(ctx,id,pose,x,y,h,flip);
@@ -97,8 +105,7 @@ try{
     if(!stack.engine.includes(f))stack.engine.push(f);
     stack.draws++;stack.final=a.count;
     return rendered;
-  }};
-  const ready=g.width;
+  }}});
   window.fight={
     track(id,k,values,idles){tracks[id]||={seq:[],idles,name:UnitNames[id]};tracks[id].seq[k]=values},
     next(){return queue<jobs.length?jobs[queue++]:-1},
@@ -117,7 +124,7 @@ try{
  await p.keyboard.press('Enter',{delay:100});
  await p.waitForFunction(()=>window.qaComplete,null,{timeout:720000});
  Object.assign(trace,await p.evaluate(()=>({stats:HeirsBattle.stats,tracks:proof.tracks,witnesses:proof.witnesses,cell:proof.cell,
-   canvas:[document.getElementById('glass').width,document.getElementById('glass').height]})));
+   stream:proof.stream,canvas:[document.getElementById('glass').width,document.getElementById('glass').height]})));
  trace.complete=true;persist();
  const folder=output.replace(/\.json$/,'')+'-sheets';fs.mkdirSync(folder,{recursive:true});
  for(const id of ids){

@@ -22,6 +22,9 @@
  ***************************************************************************/
 
 #include <algorithm>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <array>
 #include <cassert>
 #include <cstddef>
@@ -550,6 +553,15 @@ int Dialog::ArmyInfo( const Troop & troop, int flags, bool isReflected, const in
     }
 
     const fheroes2::Point monsterStatOffset( pos_rt.x + 400, pos_rt.y + 37 );
+#ifdef __EMSCRIPTEN__
+    if ( display.width() == 960 && display.height() == 600 ) {
+        EM_ASM( {
+            if (window.HeirsInk && window.HeirsInk.unit)
+                window.HeirsInk.unit($0,$1,$2,$3,$4,$5,$6,$7);
+        }, pos_rt.x, pos_rt.y, troop.GetID() - 1, troop.GetCount(), isReflected, troop.isBattle(), ( flags & BUTTONS ) != 0,
+           troop.isModes( Battle::CAP_MIRRORIMAGE ) );
+    }
+#endif
     DrawMonsterStats( monsterStatOffset, troop, display );
 
     std::vector<std::pair<fheroes2::Rect, Spell>> spellAreas;
@@ -560,6 +572,14 @@ int Dialog::ArmyInfo( const Troop & troop, int flags, bool isReflected, const in
     }
 
     DrawMonsterInfo( pos_rt.getPosition(), troop );
+#ifdef __EMSCRIPTEN__
+    for ( const auto & [area, spell] : spellAreas ) {
+        EM_ASM( {
+            if (window.HeirsInk && window.HeirsInk.unitEffect)
+                window.HeirsInk.unitEffect($0,$1,$2,$3,$4);
+        }, area.x, area.y, area.width, area.height, spell.GetID() - 1 );
+    }
+#endif
 
     const bool isAnimated = ( flags & BUTTONS ) != 0;
     fheroes2::RandomMonsterAnimation monsterAnimation( troop, true );
@@ -568,6 +588,9 @@ int Dialog::ArmyInfo( const Troop & troop, int flags, bool isReflected, const in
         monsterAnimation.reset();
     }
 
+#ifdef __EMSCRIPTEN__
+    EM_ASM( { if (window.HeirsInk && window.HeirsInk.unitPose) window.HeirsInk.unitPose($0); }, monsterAnimation.frameId() );
+#endif
     const fheroes2::Rect dialogRoi( pos_rt.x, pos_rt.y + fheroes2::shadowWidthPx, sprite_dialog.width(), sprite_dialog.height() - 2 * fheroes2::shadowWidthPx );
     DrawMonster( monsterAnimation, troop, monsterOffset, isReflected, isAnimated, dialogRoi );
 
@@ -584,6 +607,9 @@ int Dialog::ArmyInfo( const Troop & troop, int flags, bool isReflected, const in
         }
 
         restorer.restore();
+#ifdef __EMSCRIPTEN__
+        EM_ASM( { if (window.HeirsInk && window.HeirsInk.unit) window.HeirsInk.unit(); } );
+#endif
         display.render( restorer.rect() );
 
         return Dialog::ZERO;
@@ -695,6 +721,9 @@ int Dialog::ArmyInfo( const Troop & troop, int flags, bool isReflected, const in
             }
 
             DrawMonsterInfo( pos_rt.getPosition(), troop );
+#ifdef __EMSCRIPTEN__
+            EM_ASM( { if (window.HeirsInk && window.HeirsInk.unitPose) window.HeirsInk.unitPose($0); }, monsterAnimation.frameId() );
+#endif
             DrawMonster( monsterAnimation, troop, monsterOffset, isReflected, true, dialogRoi );
             // TODO: Remove these extra shadow drawings once the dialog has been reworked and proper restorers are in place.
             if ( buttonUpgrade ) {
@@ -718,6 +747,9 @@ int Dialog::ArmyInfo( const Troop & troop, int flags, bool isReflected, const in
 
     // Force restore the background image on dialog close and immediately update this part of the screen.
     restorer.restore();
+#ifdef __EMSCRIPTEN__
+    EM_ASM( { if (window.HeirsInk && window.HeirsInk.unit) window.HeirsInk.unit(); } );
+#endif
     display.render( restorer.rect() );
 
     return result;

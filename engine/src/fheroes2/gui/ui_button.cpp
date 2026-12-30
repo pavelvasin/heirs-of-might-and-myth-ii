@@ -398,6 +398,28 @@ namespace fheroes2
             if ( button ) {
                 int kind = -1;
                 switch ( button->displayAsset() ) {
+                // The menu atlases pair each release with its pressed state.
+                // Keep the command identity stable across languages and skins.
+                case ICN::BUTTONS_FILE_DIALOG_EVIL:
+                case ICN::BUTTONS_FILE_DIALOG_GOOD:
+                    kind = 16 + button->displayIndex() / 2;
+                    break;
+                case ICN::BUTTONS_NEW_GAME_MENU_EVIL:
+                case ICN::BUTTONS_NEW_GAME_MENU_GOOD:
+                    kind = 32 + button->displayIndex() / 2;
+                    break;
+                case ICN::BUTTONS_ADVENTURE_OPTIONS_DIALOG_EVIL:
+                case ICN::BUTTONS_ADVENTURE_OPTIONS_DIALOG_GOOD:
+                    kind = 48 + button->displayIndex() / 2;
+                    break;
+                case ICN::BUTTONS_EDITOR_FILE_DIALOG_EVIL:
+                case ICN::BUTTONS_EDITOR_FILE_DIALOG_GOOD:
+                    kind = 64 + button->displayIndex() / 2;
+                    break;
+                case ICN::BUTTONS_EDITOR_MENU_EVIL:
+                case ICN::BUTTONS_EDITOR_MENU_GOOD:
+                    kind = 80 + button->displayIndex() / 2;
+                    break;
                 case ICN::UNIFORM_GOOD_CANCEL_BUTTON:
                 case ICN::UNIFORM_EVIL_CANCEL_BUTTON:
                 case ICN::BUTTON_SMALL_CANCEL_EVIL:

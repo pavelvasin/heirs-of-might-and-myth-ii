@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Check BattleTurn targets and Unit damage in a temporary WebAssembly build."""
+"""Compare isolated BattleTurn, Unit damage and siege calculations with reference fixtures."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -15,6 +15,8 @@ def check_matrix(rows):
     # These are compact numerical observations from two independent oracles.
     # Reconstruct complete rows, including the input IDs, and compare in order.
     cells = (HERE / 'wide-targets.txt').read_text(encoding='ascii').split()
+    moves = ''.join((HERE / 'skirmish.txt').read_text(encoding='ascii').split())
+    walls = (HERE / 'wall.txt').read_text(encoding='ascii').split()
     values = {}
     for line in (HERE / 'damage-matrix.txt').read_text(encoding='ascii').splitlines():
         kind, actor, *hits = line.split()
@@ -27,6 +29,8 @@ def check_matrix(rows):
     damage = [f'damage {kind} {actor} {target} {hits[target]}'
               for actor in range(66) for target in range(66) for kind, hits in values[actor].items()]
     for label, fixture, count in [('wide', [f'wide {i} {v}' for i, v in enumerate(cells)], 13464),
+                                  ('wall', [f'wall {i} {v}' for i, v in enumerate(walls)], 99),
+                                  ('retreat', [f'retreat {i} {v}' for i, v in enumerate(moves)], 8000),
                                   ('damage', damage, 25146)]:
         actual = [s for s in rows if s.startswith(label + ' ')]
         if len(fixture) != count or len(actual) != count:
@@ -56,6 +60,7 @@ def arena(engine):
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             list(pool.map(build, [root / 'src/fheroes2/ai/ai_battle.cpp',
+                                  root / 'src/fheroes2/battle/battle_arena.cpp',
                                   root / 'src/fheroes2/battle/battle_troop.cpp', HERE / 'arena.cpp']))
         objects = sorted(p.name for p in wd.glob('*.o') if p.name != 'fheroes2.o')
         subprocess.run(['em++', '-O1', '-o', 'arena.js', *objects, '../engine/libengine.a', '../thirdparty/libsmacker/libsmacker.a',
@@ -63,7 +68,7 @@ def arena(engine):
                         '-sSDL2_MIXER_FORMATS=ogg', '-sSTACK_SIZE=1mb', '-sINITIAL_MEMORY=128mb', '-lGL', '-lhtml5', '-lidbfs.js',
                         '-sENVIRONMENT=node'], cwd=wd, check=True)
         output = subprocess.check_output(['node', '-e', 'global.window={English:true};require("./arena.js")'], cwd=wd, text=True)
-        return [row for row in output.splitlines() if row.startswith(('battle ', 'wide ', 'damage '))]
+        return [row for row in output.splitlines() if row.startswith(('battle ', 'wide ', 'damage ', 'retreat ', 'wall '))]
 
 
 if __name__ == '__main__':

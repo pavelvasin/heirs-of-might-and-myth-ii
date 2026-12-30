@@ -25,6 +25,11 @@
 #include <string>
 #include <vector>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
+#include "color.h"
 #include "cursor.h"
 #include "dialog.h" // IWYU pragma: associated
 #include "difficulty.h"
@@ -39,11 +44,14 @@
 #include "maps_fileinfo.h"
 #include "math_base.h"
 #include "player_info.h"
+#include "players.h"
+#include "race.h"
 #include "screen.h"
 #include "settings.h"
 #include "translations.h"
 #include "ui_button.h"
 #include "ui_dialog.h"
+#include "ui_heirs.h"
 #include "ui_text.h"
 #include "ui_tool.h"
 
@@ -99,6 +107,17 @@ void Dialog::GameInfo()
 
     fheroes2::Blit( window, display, dialogOffset.x, shadowOffset.y );
 
+#ifdef __EMSCRIPTEN__
+    // Keep this parent visible while a nested right-click description covers its pixels.
+    const bool paintScenario = Heirs::isPainted( display ) && EM_ASM_INT( { return window.HeirsScenario ? 1 : 0; } );
+    if ( paintScenario ) {
+        Heirs::panel( display, { dialogOffset.x, shadowOffset.y, window.width(), window.height() } );
+        EM_ASM( { window.HeirsScenario.begin( $0, $1, $2, $3, $4 ); }, display.image(), dialogOffset.x, shadowOffset.y, window.width(), window.height() );
+    }
+#else
+    constexpr bool paintScenario = false;
+#endif
+
     const int32_t buttonAboutWidth = Assets::getImage( ICN::BUTTON_MAP_ABOUT_GOOD, 0 ).width();
 
     fheroes2::Button buttonAbout( dialogOffset.x + 401 - buttonAboutWidth, dialogOffset.y + 36, isEvilInterface ? ICN::BUTTON_MAP_ABOUT_EVIL : ICN::BUTTON_MAP_ABOUT_GOOD,
@@ -110,6 +129,9 @@ void Dialog::GameInfo()
         assert( mapInfo.version == GameVersion::RESURRECTION );
 
         buttonAbout.draw();
+        if ( paintScenario ) {
+            Heirs::glyph( display, buttonAbout.area(), "scenario-about", 0 );
+        }
     }
     else {
         buttonAbout.hide();
@@ -136,6 +158,9 @@ void Dialog::GameInfo()
     else {
         text.draw( scenarioNameRoi.x, shadowOffset.y + 32, scenarioNameRoi.width, display );
     }
+    if ( paintScenario ) {
+        Heirs::glyph( display, scenarioNameRoi, "scenario-name", 0, text.text().c_str() );
+    }
 
     text.set( _( "Map\nDifficulty" ), fheroes2::FontType::smallWhite() );
     text.draw( shadowOffset.x + SCENARIO_MAP_DIFFICULTY_OFFSET, shadowOffset.y + 56, SCENARIO_INFO_VALUES_BOX_WIDTH, display );
@@ -149,23 +174,26 @@ void Dialog::GameInfo()
     text.set( _( "Map Size" ), fheroes2::FontType::smallWhite() );
     text.draw( shadowOffset.x + SCENARIO_MAP_SIZE_OFFSET, shadowOffset.y + 78 - text.height( SCENARIO_INFO_VALUES_BOX_WIDTH ), SCENARIO_INFO_VALUES_BOX_WIDTH, display );
 
-    text.set( Difficulty::String( mapInfo.difficulty ), fheroes2::FontType::smallWhite() );
-    text.draw( shadowOffset.x + SCENARIO_MAP_DIFFICULTY_OFFSET, shadowOffset.y + 84, SCENARIO_INFO_VALUES_BOX_WIDTH, display );
-
-    text.set( Difficulty::String( Game::getDifficulty() ), fheroes2::FontType::smallWhite() );
-    text.draw( shadowOffset.x + SCENARIO_GAME_DIFFICULTY_OFFSET, shadowOffset.y + 84, SCENARIO_INFO_VALUES_BOX_WIDTH, display );
-
-    text.set( std::to_string( Game::GetRating() ) + " %", fheroes2::FontType::smallWhite() );
-    text.draw( shadowOffset.x + SCENARIO_RATING_OFFSET, shadowOffset.y + 84, SCENARIO_INFO_VALUES_BOX_WIDTH, display );
-
-    text.set( Maps::SizeString( mapInfo.width ), fheroes2::FontType::smallWhite() );
-    text.draw( shadowOffset.x + SCENARIO_MAP_SIZE_OFFSET, shadowOffset.y + 84, SCENARIO_INFO_VALUES_BOX_WIDTH, display );
+    const auto drawValue = [&]( const int32_t offset, const int32_t index, const std::string & value ) {
+        text.set( value, fheroes2::FontType::smallWhite() );
+        text.draw( shadowOffset.x + offset, shadowOffset.y + 84, SCENARIO_INFO_VALUES_BOX_WIDTH, display );
+        if ( paintScenario ) {
+            Heirs::glyph( display, { shadowOffset.x + offset, shadowOffset.y + 56, SCENARIO_INFO_VALUES_BOX_WIDTH, 40 }, "scenario-value", index, value.c_str() );
+        }
+    };
+    drawValue( SCENARIO_MAP_DIFFICULTY_OFFSET, 0, Difficulty::String( mapInfo.difficulty ) );
+    drawValue( SCENARIO_GAME_DIFFICULTY_OFFSET, 1, Difficulty::String( Game::getDifficulty() ) );
+    drawValue( SCENARIO_RATING_OFFSET, 2, std::to_string( Game::GetRating() ) + " %" );
+    drawValue( SCENARIO_MAP_SIZE_OFFSET, 3, Maps::SizeString( mapInfo.width ) );
 
     const fheroes2::Rect scenarioDescripionRoi{ shadowOffset.x + SCENARIO_DESCRIPTION_OFFSET, shadowOffset.y + 107, SCENARIO_DESCRIPTION_WIDTH, 37 };
 
     text.set( mapInfo.description, fheroes2::FontType::smallWhite(), mapLanguage );
     text.fitToArea( scenarioDescripionRoi.width, scenarioDescripionRoi.height );
     text.draw( scenarioDescripionRoi.x, scenarioDescripionRoi.y, scenarioDescripionRoi.width, display );
+    if ( paintScenario ) {
+        Heirs::glyph( display, scenarioDescripionRoi, "scenario-description", 0, text.text().c_str() );
+    }
 
     text.set( _( "Opponents" ), fheroes2::FontType::smallWhite() );
     text.draw( shadowOffset.x, shadowOffset.y + 152, DIALOG_CONTENT_WIDTH, display );
@@ -178,6 +206,19 @@ void Dialog::GameInfo()
     playersInfo.UpdateInfo( conf.GetPlayers(), fheroes2::Point( shadowOffset.x + PLAYER_INFO_ROW_OFFSET, shadowOffset.y + 165 ),
                             fheroes2::Point( shadowOffset.x + PLAYER_INFO_ROW_OFFSET, shadowOffset.y + 240 ) );
     playersInfo.RedrawInfo( true );
+    if ( paintScenario ) {
+        // Mirror only what PlayersInfo::RedrawInfo(true) exposes, including the three possible role icons.
+        const PlayerColorsSet humans = conf.GetPlayers().GetColors( CONTROL_HUMAN, true );
+        for ( const auto & info : playersInfo ) {
+            const Player & player = *info.player;
+            const PlayerColor color = player.GetColor();
+            const int32_t role = ( humans & color ) ? 2 : ( mapInfo.ComputerOnlyColors() & color ) ? 1 : 0;
+            Heirs::glyph( display, info.playerTypeRoi, "scenario-player", Color::GetIndex( color ) * 3 + role, player.GetName().c_str() );
+            Heirs::glyph( display, info.classRoi, player.isPlay() ? "scenario-town" : "scenario-fallen", player.GetRace(), Race::String( player.GetRace() ) );
+            const int32_t handicap = ( humans & color ) ? 1 + static_cast<int32_t>( player.getHandicapStatus() ) : 0;
+            Heirs::glyph( display, info.handicapRoi, "scenario-handicap", handicap );
+        }
+    }
 
     text.set( _( "Victory\nConditions" ), fheroes2::FontType::smallWhite() );
     text.draw( shadowOffset.x + CONDITION_LABEL_OFFSET, shadowOffset.y + 347, CONDITION_LABEL_WIDTH, display );
@@ -186,6 +227,10 @@ void Dialog::GameInfo()
         = fheroes2::getLocalizedText( GameOver::GetActualDescription( mapInfo.ConditionWins(), mapLanguage ), fheroes2::FontType::smallWhite() );
     conditionsText->setUniformVerticalAlignment( false );
     conditionsText->draw( shadowOffset.x + CONDITION_DESCRIPTION_OFFSET, shadowOffset.y + 350, CONDITION_DESCRIPTION_WIDTH, display );
+    if ( paintScenario ) {
+        Heirs::glyph( display, { shadowOffset.x + CONDITION_DESCRIPTION_OFFSET, shadowOffset.y + 350, CONDITION_DESCRIPTION_WIDTH, 30 }, "scenario-condition", 0,
+                      conditionsText->text().c_str() );
+    }
 
     text.set( _( "Loss\nConditions" ), fheroes2::FontType::smallWhite() );
     text.setUniformVerticalAlignment( true );
@@ -194,11 +239,18 @@ void Dialog::GameInfo()
     conditionsText = fheroes2::getLocalizedText( GameOver::GetActualDescription( mapInfo.ConditionLoss(), mapLanguage ), fheroes2::FontType::smallWhite() );
     conditionsText->setUniformVerticalAlignment( false );
     conditionsText->draw( shadowOffset.x + CONDITION_DESCRIPTION_OFFSET, shadowOffset.y + 398, CONDITION_DESCRIPTION_WIDTH, display );
+    if ( paintScenario ) {
+        Heirs::glyph( display, { shadowOffset.x + CONDITION_DESCRIPTION_OFFSET, shadowOffset.y + 398, CONDITION_DESCRIPTION_WIDTH, 26 }, "scenario-condition", 1,
+                      conditionsText->text().c_str() );
+    }
 
     const int buttonOkIcnId = isEvilInterface ? ICN::BUTTON_SMALL_OKAY_EVIL : ICN::BUTTON_SMALL_OKAY_GOOD;
     fheroes2::Button buttonOk( shadowOffset.x + OK_BUTTON_OFFSET - Assets::getImage( buttonOkIcnId, 0 ).width() / 2, shadowOffset.y + 426, buttonOkIcnId, 0, 1 );
 
     buttonOk.draw();
+    if ( paintScenario ) {
+        Heirs::glyph( display, buttonOk.area(), "scenario-ok", 1 );
+    }
 
     display.render();
 
@@ -240,4 +292,9 @@ void Dialog::GameInfo()
             playersInfo.readOnlyEventProcessing();
         }
     }
+#ifdef __EMSCRIPTEN__
+    if ( paintScenario ) {
+        EM_ASM( { window.HeirsScenario.end(); } );
+    }
+#endif
 }

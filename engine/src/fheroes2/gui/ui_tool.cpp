@@ -46,6 +46,7 @@
 #include "system.h"
 #include "tools.h"
 #include "translations.h"
+#include "ui_heirs.h"
 #include "ui_text.h"
 
 namespace
@@ -77,6 +78,16 @@ namespace
 
         Copy( display, fadeRoi.x, fadeRoi.y, temp, 0, 0, fadeRoi.width, fadeRoi.height );
 
+        // The browser dims its painted layers and the native picture together. The native pixels stay intact until
+        // the end, otherwise every painted window would look closed to the browser and turn into its old version.
+        const bool isPainted = Heirs::isPainted( display );
+        if ( isPainted ) {
+            Heirs::veil( fadeRoi, startAlpha );
+            if ( endAlpha > startAlpha ) {
+                display.render( fadeRoi );
+            }
+        }
+
         double alpha = startAlpha;
         const uint32_t delay = fadeTimeMs / frameCount;
         const double alphaStep = ( alpha - endAlpha ) / static_cast<double>( frameCount - 1 );
@@ -96,6 +107,16 @@ namespace
 
                 const uint8_t fadeAlpha = static_cast<uint8_t>( std::round( alpha ) );
 
+                const bool isLastFrame = ( frameNumber + 1 == frameCount );
+                if ( isPainted && ( !isLastFrame || ( fadeAlpha > 0 && fadeAlpha < 255 ) ) ) {
+                    // A half-dark last frame is followed by a new screen or by the previous one, so the native pixels can stay.
+                    Heirs::veil( fadeRoi, isLastFrame ? 255 : fadeAlpha );
+
+                    alpha -= alphaStep;
+                    ++frameNumber;
+                    continue;
+                }
+
                 if ( fadeAlpha == 255 ) {
                     // This alpha is for fully bright image so there is no need to apply alpha.
                     Copy( temp, 0, 0, display, fadeRoi.x, fadeRoi.y, fadeRoi.width, fadeRoi.height );
@@ -110,6 +131,10 @@ namespace
                 }
 
                 display.render( fadeRoi );
+
+                if ( isPainted ) {
+                    Heirs::veil( fadeRoi, 255 );
+                }
 
                 alpha -= alphaStep;
                 ++frameNumber;

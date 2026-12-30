@@ -56,21 +56,105 @@
 #include "game_static.h"
 #include "heroes.h"
 #include "heirs_army.h"
+#include "heirs_retreat.h"
 #include "heroes_base.h"
 #include "kingdom.h"
 #include "logging.h"
 #include "monster.h"
 #include "monster_info.h"
-#include "resource.h"
+#include "morale.h"
 #include "settings.h"
 #include "skill.h"
 #include "speed.h"
 #include "spell.h"
 #include "spell_info.h"
 #include "spell_storage.h"
+#include "world.h"
 
 namespace
 {
+    // The commander's ordinary morale still includes casualties until the
+    // battle ends. Recompute alignment from the same five surviving groups
+    // used to value the force. Apply the cap only after all bonuses.
+    int retreatMorale( const HeroBase & commander, const Battle::Force & side )
+    {
+        const auto & bag = commander.GetBagArtifacts();
+        bool undead = bag.isArtifactCursePresent( fheroes2::ArtifactCurseType::UNDEAD_MORALE_PENALTY );
+        bool living = false;
+        bool different = false;
+        int first = 0;
+        int slots = 0;
+        std::set<int> races;
+        for ( const Battle::Unit * unit : side ) {
+            if ( !unit->isValid() )
+                continue;
+            if ( slots == 0 )
+                first = unit->GetID();
+            different |= first != unit->GetID();
+            races.insert( unit->GetRace() );
+            living |= !unit->isUndead();
+            undead |= unit->isUndead();
+            if ( ++slots == HeirsAI::retreatSlotLimit )
+                break;
+        }
+        if ( !living )
+            return Morale::NORMAL;
+        if ( bag.isArtifactBonusPresent( fheroes2::ArtifactBonusType::MAXIMUM_MORALE ) )
+            return Morale::BLOOD;
+
+        int result = !undead && different && races.size() == 1 ? 1 : 0;
+        result -= std::max( 0, static_cast<int>( races.size() ) - 2 );
+        result -= undead;
+        if ( const auto * castle = commander.inCastle() )
+            result += castle->GetMoraleModifier( nullptr );
+        if ( const auto * hero = dynamic_cast<const Heroes *>( &commander ) ) {
+            result += Skill::getLeadershipModifiers( hero->GetLevelSkill( Skill::Secondary::LEADERSHIP ), nullptr );
+            for ( const auto type : hero->getAllVisitedObjectTypes() )
+                result += GameStatic::getObjectMoraleEffect( type );
+        }
+        result += bag.getTotalArtifactEffectValue( fheroes2::ArtifactBonusType::MORALE );
+        result -= bag.getTotalArtifactEffectValue( fheroes2::ArtifactCurseType::MORALE );
+        if ( commander.Modes( Heroes::SHIPMASTER ) )
+            result += bag.getTotalArtifactEffectValue( fheroes2::ArtifactBonusType::SEA_BATTLE_MORALE_BOOST );
+        return Morale::Normalize( result );
+    }
+
+    HeirsAI::Value remainingStrength( const Battle::Force & side )
+    {
+        const HeroBase * commander = side.GetCommander();
+        HeirsAI::Commander leader = commander ? HeirsAI::describe( *commander ) : HeirsAI::Commander{};
+        if ( commander )
+            leader.morale = retreatMorale( *commander, side );
+        HeirsAI::RetreatForce estimate( leader );
+        for ( const Battle::Unit * unit : side ) {
+            if ( !unit->isValid() )
+                continue;
+            const auto & creature = unit->GetMonster();
+            estimate.add( { creature.GetID(), unit->GetCount(), creature.isArchers(), creature.isFlying() }, unit->Modes( Battle::TR_MOVED ) );
+        }
+        return estimate.strength();
+    }
+
+    bool shouldRetreat( const Battle::Arena & arena, const PlayerColor color )
+    {
+        const auto * hero = dynamic_cast<const Heroes *>( arena.getCommander( color ) );
+        // Never withdraw a player's hero in quick or automatic combat.
+        if ( !hero || hero->isControlHuman() || !arena.CanRetreatOpponent( color ) )
+            return false;
+
+        static_assert( Artifact::ULTIMATE_BOOK == 1 && Artifact::GOLDEN_HORSESHOE == 37 );
+        int worth = 0;
+        for ( const auto & artifact : hero->GetBagArtifacts() )
+            worth += HeirsAI::retreatWorth( artifact.GetID() );
+
+        const Kingdom & kingdom = hero->GetKingdom();
+        const bool attacking = color == arena.getAttackingArmyColor();
+        const HeirsAI::Retreat plan{ attacking, Game::getDifficulty(), hero->GetExperience(), worth,
+                                    !attacking && hero->inCastle() != nullptr, attacking && Battle::Arena::GetCastle() != nullptr,
+                                    kingdom.GetCastles().empty() && kingdom.GetHeroes().size() == 1, world.GetHeroesCondWins() == hero };
+        return plan.eligible() && plan.choose( remainingStrength( arena.getForce( color ) ), remainingStrength( arena.getEnemyForce( color ) ) );
+    }
+
     // Gold indexes a two-cell stack by the rear cell. fheroes2 stores
     // its forward cell first. The tail follows the unit when it turns.
     int referenceCell( const Battle::Unit & unit )
@@ -790,179 +874,11 @@ Battle::Actions AI::BattlePlanner::planUnitTurn( Battle::Arena & arena, const Ba
 
     DEBUG_LOG( DBG_BATTLE, DBG_INFO, currentUnit.GetName() << " begin the turn, color: " << Color::String( _myColor ) )
 
-    // Step 2. Check retreat/surrender condition
-    const Heroes * actualHero = dynamic_cast<const Heroes *>( _commander );
-    if ( actualHero ) {
-        enum class Outcome
-        {
-            ContinueBattle,
-            Retreat,
-            Surrender
-        };
-
-        const Outcome outcome = [this, &arena, actualHero]() {
-            if ( !_considerRetreat ) {
-                return Outcome::ContinueBattle;
-            }
-
-            // Human-controlled heroes should not retreat or surrender during auto/quick combat
-            if ( actualHero->isControlHuman() ) {
-                return Outcome::ContinueBattle;
-            }
-
-            const int gameDifficulty = Game::getDifficulty();
-
-            // TODO: consider taking speed/turn order into account in the future
-            if ( _myArmyStrength * Difficulty::getArmyStrengthRatioForAIRetreat( gameDifficulty ) >= _enemyArmyStrength ) {
-                return Outcome::ContinueBattle;
-            }
-
-            const bool hasValuableArtifacts = [actualHero]() {
-                const BagArtifacts & artifactsBag = actualHero->GetBagArtifacts();
-
-                return std::any_of( artifactsBag.begin(), artifactsBag.end(), []( const Artifact & art ) {
-                    const fheroes2::ArtifactData & artifactData = fheroes2::getArtifactData( art.GetID() );
-
-                    return std::any_of( artifactData.bonuses.begin(), artifactData.bonuses.end(),
-                                        []( const fheroes2::ArtifactBonus & bonus ) { return bonus.type != fheroes2::ArtifactBonusType::NONE; } );
-                } );
-            }();
-
-            const Kingdom & kingdom = actualHero->GetKingdom();
-
-            const bool isAbleToSurrender = [this, &arena, &kingdom]() {
-                if ( !arena.CanSurrenderOpponent( _myColor ) ) {
-                    return false;
-                }
-
-                return kingdom.AllowPayment( { Resource::GOLD, arena.getForce( _myColor ).GetSurrenderCost() } );
-            }();
-
-            const bool isPossibleToReHire = [actualHero, &kingdom]() {
-                // If the hero is not the last in his kingdom, then we will assume that there is a possibility of re-hiring - even if there are no castles in the
-                // kingdom, one of the remaining heroes can capture an enemy castle
-                const VecHeroes & heroes = kingdom.GetHeroes();
-                if ( heroes.size() > 1 ) {
-                    return true;
-                }
-
-                assert( heroes.size() == 1 && heroes.at( 0 ) == actualHero );
-
-                // Otherwise, if this hero is the last one, and there are no castles in the kingdom, then it will be impossible to re-hire this hero
-                const VecCastles & castles = kingdom.GetCastles();
-                if ( castles.empty() ) {
-                    return false;
-                }
-
-                // Otherwise, if this hero is defending the last castle, then it will be impossible to re-hire this hero
-                const Castle * castle = actualHero->inCastle();
-                if ( castle && castles.size() == 1 ) {
-                    assert( castles.at( 0 ) == castle );
-
-                    return false;
-                }
-
-                // Otherwise, assume that there is a possibility of re-hiring
-                return true;
-            }();
-
-            const int minHeroTotalPrimarySkillLevelForRetreat = 10;
-
-            if ( !arena.CanRetreatOpponent( _myColor ) ) {
-                if ( !isAbleToSurrender ) {
-                    return Outcome::ContinueBattle;
-                }
-
-                // If the hero has valuable artifacts, he should surrender so that these artifacts do not end up at the disposal of the enemy, especially in the case
-                // of an alliance war
-                if ( hasValuableArtifacts ) {
-                    return Outcome::Surrender;
-                }
-
-                // Otherwise, if this hero cannot be rehired, then there is no point in surrendering
-                if ( !isPossibleToReHire ) {
-                    return Outcome::ContinueBattle;
-                }
-
-                // Otherwise, if this hero is relatively experienced, then he should surrender so that he can be hired again later
-                if ( actualHero->getTotalPrimarySkillLevel() >= minHeroTotalPrimarySkillLevelForRetreat ) {
-                    return Outcome::Surrender;
-                }
-
-                // Otherwise, there is no point in surrendering
-                return Outcome::ContinueBattle;
-            }
-
-            // If the hero has valuable artifacts, he should retreat so that these artifacts do not end up at the disposal of the enemy, especially in the case of an
-            // alliance war
-            if ( hasValuableArtifacts ) {
-                return Outcome::Retreat;
-            }
-
-            // Otherwise, if this hero cannot be rehired, then there is no point in retreating
-            if ( !isPossibleToReHire ) {
-                return Outcome::ContinueBattle;
-            }
-
-            // Otherwise, if this hero is relatively experienced, then he should retreat so that he can be hired again later
-            if ( actualHero->getTotalPrimarySkillLevel() >= minHeroTotalPrimarySkillLevelForRetreat ) {
-                return Outcome::Retreat;
-            }
-
-            // Otherwise, there is no point in retreating or surrendering
-            return Outcome::ContinueBattle;
-        }();
-
-        const auto farewellSpellcast = [this, &arena, &currentUnit, &actions]() {
-            if ( !isCommanderCanSpellcast( arena, _commander ) ) {
-                return;
-            }
-
-            // Cast a spell with maximum damage
-            const SpellSelection & bestSpell = selectBestSpell( arena, currentUnit, true );
-            if ( bestSpell.spellID == -1 ) {
-                return;
-            }
-
-            if ( bestSpell.destinationCell >= 0 ) {
-                actions.emplace_back( Battle::Command::SPELLCAST, bestSpell.spellID, bestSpell.cell, bestSpell.destinationCell );
-            }
-            else {
-                actions.emplace_back( Battle::Command::SPELLCAST, bestSpell.spellID, bestSpell.cell );
-            }
-
-            DEBUG_LOG( DBG_BATTLE, DBG_INFO,
-                       arena.GetCurrentCommander()->GetName() << " casts " << Spell( bestSpell.spellID ).GetName() << " on cell " << bestSpell.cell )
-        };
-
-        switch ( outcome ) {
-        case Outcome::ContinueBattle:
-            break;
-        case Outcome::Retreat:
-            farewellSpellcast();
-
-            actions.emplace_back( Battle::Command::RETREAT );
-
-            DEBUG_LOG( DBG_BATTLE, DBG_INFO, arena.GetCurrentCommander()->GetName() << " retreats" )
-
-            return actions;
-        case Outcome::Surrender:
-            farewellSpellcast();
-
-            actions.emplace_back( Battle::Command::SURRENDER );
-
-            DEBUG_LOG( DBG_BATTLE, DBG_INFO, arena.GetCurrentCommander()->GetName() << " surrenders" )
-
-            return actions;
-        default:
-            assert( 0 );
-            break;
-        }
-    }
-
-    // Step 3. Calculate spell heuristics
+    // Step 2. Evaluate the live armies. A parting spell takes a separate
+    // action, so the decision is made again after the spell takes effect.
+    _considerRetreat = shouldRetreat( arena, _myColor );
     if ( isCommanderCanSpellcast( arena, _commander ) ) {
-        const SpellSelection & bestSpell = selectBestSpell( arena, currentUnit, false );
+        const SpellSelection & bestSpell = selectBestSpell( arena, currentUnit, _considerRetreat );
 
         if ( bestSpell.spellID != -1 ) {
             if ( bestSpell.destinationCell >= 0 ) {
@@ -979,7 +895,12 @@ Battle::Actions AI::BattlePlanner::planUnitTurn( Battle::Arena & arena, const Ba
         }
     }
 
-    // Step 4. Current unit decision tree
+    if ( _considerRetreat ) {
+        actions.emplace_back( Battle::Command::RETREAT );
+        return actions;
+    }
+
+    // Step 3. Current unit decision tree
     const size_t actionsSize = actions.size();
 
     if ( currentUnit.isArchers() ) {
@@ -1098,21 +1019,10 @@ void AI::BattlePlanner::analyzeBattleState( const Battle::Arena & arena, const B
         _avoidStackingUnits = true;
     }
 
-    uint32_t initialUnitCount = 0;
     double sumArmyStr = 0.0;
 
     for ( const Battle::Unit * unit : friendlyForce ) {
         assert( unit != nullptr );
-
-        // Do not check isValid() here to handle dead troops
-
-        const uint32_t count = unit->GetCount();
-        const uint32_t dead = unit->GetDead();
-
-        // Count all valid troops in army (both alive and dead)
-        if ( count > 0 || dead > 0 ) {
-            ++initialUnitCount;
-        }
 
         const double unitStr = unit->GetStrength();
 
@@ -1121,11 +1031,8 @@ void AI::BattlePlanner::analyzeBattleState( const Battle::Arena & arena, const B
 
         sumArmyStr += unitStr;
 
-        // Dead unit: trigger retreat condition and skip strength calculation
-        if ( count == 0 && dead > 0 ) {
-            _considerRetreat = true;
+        if ( !unit->isValid() )
             continue;
-        }
 
         _myArmyStrength += unitStr;
 
@@ -1139,8 +1046,6 @@ void AI::BattlePlanner::analyzeBattleState( const Battle::Arena & arena, const B
     if ( sumArmyStr > 0.0 ) {
         _myArmyAverageSpeed /= sumArmyStr;
     }
-
-    _considerRetreat = _considerRetreat || initialUnitCount < 4;
 
     // Add castle siege (and battle arena) modifiers
     const Castle * castle = Battle::Arena::GetCastle();

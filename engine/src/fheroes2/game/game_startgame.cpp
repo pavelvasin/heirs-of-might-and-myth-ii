@@ -23,6 +23,10 @@
 
 #include "game.h" // IWYU pragma: associated
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
@@ -187,9 +191,23 @@ namespace
             break;
         }
 
+#ifdef __EMSCRIPTEN__
+        // Retain native input, monster inspection, translations and growth rules.
+        EM_ASM( {
+            if (window.HeirsInk && window.HeirsInk.almanac)
+                window.HeirsInk.almanac(HEAPU8,$0,$1,$2,$3);
+        }, headerText.c_str(), messageText.c_str(), static_cast<int>( week.GetType() ),
+           monsterDialogElement ? static_cast<int>( week.GetMonster() ) - 1 : -1 );
+        while ( EM_ASM_INT( { return window.HeirsPanels && window.HeirsPanels.waiting ? 1 : 0; } ) ) {
+            emscripten_sleep( 16 );
+        }
+#endif
         fheroes2::showStandardTextMessage( std::move( headerText ), std::move( messageText ), Dialog::OK,
                                            monsterDialogElement ? std::vector<const fheroes2::DialogElement *>{ monsterDialogElement.get() }
                                                                 : std::vector<const fheroes2::DialogElement *>{} );
+#ifdef __EMSCRIPTEN__
+        EM_ASM( { if (window.HeirsInk && window.HeirsInk.almanac) window.HeirsInk.almanac(); } );
+#endif
     }
 
     void ShowWarningLostTownsDialog()

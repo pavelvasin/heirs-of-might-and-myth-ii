@@ -54,6 +54,7 @@
 #include "ui_button.h"
 #include "ui_constants.h"
 #include "ui_dialog.h"
+#include "ui_heirs.h"
 #include "ui_keyboard.h"
 #include "ui_text.h"
 #include "ui_tool.h"
@@ -86,7 +87,11 @@ namespace
         fheroes2::Copy( originalBackground, 138, 117, recruitWindow, 0, 63, 132, 4 );
 
         const fheroes2::Text recruitWindowText( _( "Cost per troop:" ), fheroes2::FontType::smallWhite() );
-        recruitWindowText.draw( ( recruitWindow.width() - recruitWindowText.width() ) / 2, 3, recruitWindow );
+        const fheroes2::Point textOffset( ( recruitWindow.width() - recruitWindowText.width() ) / 2, 3 );
+        const bool isPainted = Heirs::isPainted( output );
+        if ( !isPainted ) {
+            recruitWindowText.draw( textOffset.x, textOffset.y, recruitWindow );
+        }
 
         if ( Settings::Get().isEvilInterfaceEnabled() ) {
             fheroes2::ApplyPalette( recruitWindow, PAL::GetPalette( PAL::PaletteType::GOOD_TO_EVIL_INTERFACE ) );
@@ -94,6 +99,11 @@ namespace
 
         fheroes2::Blit( recruitWindow, output, offset.x, offset.y );
         fheroes2::addGradientShadow( recruitWindow, output, { offset.x, offset.y }, { -5, 5 } );
+
+        if ( isPainted ) {
+            Heirs::shade( output, { offset.x - 5, offset.y, recruitWindow.width() + 5, recruitWindow.height() + 5 } );
+            recruitWindowText.draw( offset.x + textOffset.x, offset.y + textOffset.y, output );
+        }
     }
 
     void RedrawCurrentInfo( const fheroes2::Point & pos, const uint32_t result, const Funds & paymentMonster, const Funds & paymentCosts, const Funds & funds,
@@ -183,6 +193,11 @@ namespace
         }
 
         fheroes2::Blit( smon, display, dst_pt.x, dst_pt.y );
+
+        if ( !showTotalSum ) {
+            Heirs::absorb( display, { pos.x + 4, pos.y + 29, 110, 91 } );
+            Heirs::glyph( display, { pos.x + 16, pos.y + 31, 96, 88 }, "creature", ( monsterId - 1 ) * 2 );
+        }
 
         // Resources needed to buy monster.
         if ( needExtraResources ) {

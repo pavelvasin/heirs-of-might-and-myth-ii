@@ -20,6 +20,10 @@
 
 #include "view_world.h"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -312,6 +316,14 @@ namespace
             fillBlack( fheroes2::borderWidthPx, fheroes2::borderWidthPx - offsetPixelsY + image.height(), roiScreen.width,
                        display.height() - 2 * fheroes2::borderWidthPx + offsetPixelsY - image.height() );
         }
+#ifdef __EMSCRIPTEN__
+        // Only the image bounds cross this bridge. The engine owns the map
+        // pixels, revealed objects, fog and radar in every viewing mode.
+        EM_ASM( {
+            if ( window.HeirsWorldView ) window.HeirsWorldView.view($0,$1,$2,$3,$4);
+        }, outPos.x, outPos.y, std::min( image.width() - inPos.x, roiScreen.width ),
+           std::min( image.height() - inPos.y, roiScreen.height ), static_cast<int>(zoomLevelId) );
+#endif
     }
 
     void DrawObjectsIcons( const PlayerColor color, const ViewWorldMode mode, CacheForMapWithResources & cache )
@@ -696,6 +708,21 @@ void ViewWorld::ViewWorldWindow( const PlayerColor color, const ViewWorldMode mo
 
     buttonExit.draw();
 
+#ifdef __EMSCRIPTEN__
+    if ( !interface.isEditor() ) {
+        const auto & r = radar.GetArea();
+        const auto & z = buttonZoom.area();
+        const auto & e = buttonExit.area();
+        const int32_t layout[] = { display.width(), display.height(), static_cast<int32_t>( mode ),
+                                   visibleScreenInPixels.x, visibleScreenInPixels.y, visibleScreenInPixels.width, visibleScreenInPixels.height,
+                                   r.x, r.y, r.width, r.height, z.x, z.y, z.width, z.height, e.x, e.y, e.width, e.height };
+        EM_ASM( {
+            if ( window.HeirsWorldView ) window.HeirsWorldView.open(HEAP32.slice($0>>2,($0>>2)+19));
+        }, layout );
+    }
+    int heldButton = 0;
+#endif
+
     // Fade-in View World screen.
     if ( !isHideInterface ) {
         display.render( { display.width() - fheroes2::radarWidthPx + fheroes2::borderWidthPx, fheroes2::borderWidthPx, display.height() - 2 * fheroes2::borderWidthPx,
@@ -717,6 +744,13 @@ void ViewWorld::ViewWorldWindow( const PlayerColor color, const ViewWorldMode mo
     while ( le.HandleEvents() ) {
         buttonExit.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( buttonExit.area() ) );
         buttonZoom.drawOnState( le.isMouseLeftButtonPressedAndHeldInArea( buttonZoom.area() ) );
+#ifdef __EMSCRIPTEN__
+        const int pressed = buttonZoom.isPressed() ? 1 : ( buttonExit.isPressed() ? 2 : 0 );
+        if ( pressed != heldButton ) {
+            heldButton = pressed;
+            EM_ASM( { if ( window.HeirsWorldView ) window.HeirsWorldView.press($0); }, pressed );
+        }
+#endif
 
         bool changed = false;
 
@@ -776,6 +810,9 @@ void ViewWorld::ViewWorldWindow( const PlayerColor color, const ViewWorldMode mo
     // Fade-out View World screen and fade-in the Adventure map screen.
     fheroes2::fadeOutDisplay( fadeRoi, false );
 
+#ifdef __EMSCRIPTEN__
+    EM_ASM( { if ( window.HeirsWorldView ) window.HeirsWorldView.close(); } );
+#endif
     restorer.restore();
 
     display.updateNextRenderRoi( restorer.rect() );

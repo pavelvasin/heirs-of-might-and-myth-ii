@@ -44,6 +44,7 @@
 #include "settings.h"
 #include "smk_decoder.h"
 #include "system.h"
+#include "ui_heirs.h"
 #include "ui_text.h"
 #include "ui_tool.h"
 
@@ -75,6 +76,8 @@ namespace Video
 {
     bool getVideoFilePath( const std::string & fileName, std::string & path )
     {
+        Heirs::requestMovie( fileName.c_str() );
+
         for ( const std::string & rootDir : Settings::GetRootDirs() ) {
             for ( size_t dirIdx = 0; dirIdx < videoDir.size(); ++dirIdx ) {
                 const std::string fullDirPath = System::concatPath( rootDir, videoDir[dirIdx] );

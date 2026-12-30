@@ -270,9 +270,14 @@ window.Grimoire=(()=>{
  document.body.append(sheet);
  const folder=new URL('art/',document.currentScript.src);
  let index=3,canvas,c,heading,copy,counter,controls,list,back,started=-10000,frame,paused=false;
- const scenes=['field','lava','snow','swamp','sea','desert','dirt'],images=scenes.map(n=>{
-  const i=HeirsMedia.picture();i.src=new URL(n+'.webp',folder);return i
- });
+ const scenes=['field','lava','snow','swamp','sea'],images=[];
+ function scene(index){
+  if(!images[index]){
+   const im=HeirsMedia.picture();im.src=new URL(scenes[index]+'.webp',folder);
+   images[index]=im
+  }
+  return images[index]
+ }
  const css=document.createElement('style');
  css.textContent=`
  #grimoire{border:1px solid #b6995a;padding:0;box-shadow:0 2px 48px #000c;width:min(95vw,1660px);height:min(91vh,1050px);max-width:none;max-height:none;background:radial-gradient(ellipse at 35% -23%,#264f67 0%,#101e31 52%,#050b14 85%);color:#f9e9c9;box-sizing:border-box;margin:auto;font:18px Georgia,serif;overflow:auto}
@@ -315,7 +320,7 @@ window.Grimoire=(()=>{
   counter.textContent=(index+1)+' / '+catalog.length;
   [...list.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===index?'true':'false'));
   list.children[index].scrollIntoView({block:'nearest'});
-  back=images[id>=48&&id<=64?4:[0,1,27,29].includes(id)?1:[30,31,32].includes(id)?2:[18,19,26,35].includes(id)?3:0];
+  back=scene(id>=48&&id<=64?4:[0,1,27,29].includes(id)?1:[30,31,32].includes(id)?2:[18,19,26,35].includes(id)?3:0);
   cue(performance.now());draw(started+310)
  }
  function figure(id,x,y,w,h,t,flip){
@@ -370,7 +375,14 @@ window.Grimoire=(()=>{
   e.stopPropagation()
  },true);
  sheet.oncancel=e=>{if(solo)e.preventDefault()};
- sheet.onclose=()=>{cancelAnimationFrame(frame);fx.clear();if(window.Gold?.playing)document.getElementById('canvas').focus()};
+ sheet.onclose=()=>{
+  if(sheet.open)return;
+  cancelAnimationFrame(frame);fx.clear();
+  for(const im of sheet.querySelectorAll('canvas'))im.width=im.height=1;
+  sheet.replaceChildren();
+  canvas=c=heading=copy=counter=controls=list=back=null;images.length=0;
+  if(window.Gold?.playing)document.getElementById('canvas').focus()
+ };
  function open(){if(sheet.open)return;paused=false;sheet.showModal();construct();frame=requestAnimationFrame(loop)}
  if(menu){menu.textContent=L('Grimoire','Гримуар');menu.onclick=open}
  if(solo)Actors.ready.then(open);
