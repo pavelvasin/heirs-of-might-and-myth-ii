@@ -47,6 +47,7 @@
 #include "translations.h"
 #include "ui_button.h"
 #include "ui_dialog.h"
+#include "ui_heirs.h"
 #include "ui_kingdom.h"
 #include "ui_scrollbar.h"
 #include "ui_text.h"
@@ -108,6 +109,7 @@ namespace
         const int32_t iconOffsetY = offset.y + spacing;
 
         fheroes2::Blit( icon, output, iconOffsetX, iconOffsetY );
+        Heirs::glyph( output, { iconOffsetX, iconOffsetY, icon.width(), icon.height() }, "market", 11 );
 
         const fheroes2::Text text{ ( marketCount > 9 ) ? "x 9+" : "x " + std::to_string( marketCount ), fheroes2::FontType::smallWhite() };
         text.draw( offset.x - text.width() / 2, iconOffsetY + icon.height() + spacing, output );
@@ -254,10 +256,12 @@ namespace
             dst_pt.x = pos_rt.x + ( pos_rt.width - sprite_from.width() + 1 ) / 2 - 70;
             dst_pt.y = pos_rt.y + 115 - sprite_from.height();
             fheroes2::Blit( sprite_from, display, dst_pt.x, dst_pt.y );
+            Heirs::glyph( display, { dst_pt.x, dst_pt.y, sprite_from.width(), sprite_from.height() }, "resource", Resource::getIconIcnIndex( resourceFrom ) );
             const fheroes2::Sprite & sprite_to = Assets::getImage( ICN::RESOURCE, Resource::getIconIcnIndex( resourceTo ) );
             dst_pt.x = pos_rt.x + ( pos_rt.width - sprite_to.width() + 1 ) / 2 + 70;
             dst_pt.y = pos_rt.y + 115 - sprite_to.height();
             fheroes2::Blit( sprite_to, display, dst_pt.x, dst_pt.y );
+            Heirs::glyph( display, { dst_pt.x, dst_pt.y, sprite_to.width(), sprite_to.height() }, "resource", Resource::getIconIcnIndex( resourceTo ) );
             const fheroes2::Sprite & sprite_fromto = Assets::getImage( tradpostIcnId, 0 );
             dst_pt.x = pos_rt.x + ( pos_rt.width - sprite_fromto.width() ) / 2;
             dst_pt.y = pos_rt.y + 90;
@@ -321,13 +325,14 @@ namespace
         _scrollbar.show();
     }
 
-    void RedrawResourceSprite( const fheroes2::Image & sf, int32_t px, int32_t py, int32_t value )
+    void RedrawResourceSprite( const fheroes2::Image & sf, int32_t px, int32_t py, int32_t value, int32_t index )
     {
         fheroes2::Display & display = fheroes2::Display::instance();
         fheroes2::Blit( sf, display, px, py );
 
         const fheroes2::Text text( std::to_string( value ), fheroes2::FontType::smallWhite() );
         text.draw( px + ( 34 - text.width() ) / 2, py + 23, display );
+        Heirs::glyph( display, { px, py, 34, 34 }, "resource", index, nullptr, text.text().c_str() );
     }
 
     void RedrawFromResource( const fheroes2::Point & pt, const Funds & rs )
@@ -335,19 +340,19 @@ namespace
         const int tradpost = Settings::Get().isEvilInterfaceEnabled() ? ICN::TRADPOSE : ICN::TRADPOST;
 
         // wood
-        RedrawResourceSprite( Assets::getImage( tradpost, 7 ), pt.x, pt.y, rs.wood );
+        RedrawResourceSprite( Assets::getImage( tradpost, 7 ), pt.x, pt.y, rs.wood, 0 );
         // mercury
-        RedrawResourceSprite( Assets::getImage( tradpost, 8 ), pt.x + 37, pt.y, rs.mercury );
+        RedrawResourceSprite( Assets::getImage( tradpost, 8 ), pt.x + 37, pt.y, rs.mercury, 1 );
         // ore
-        RedrawResourceSprite( Assets::getImage( tradpost, 9 ), pt.x + 74, pt.y, rs.ore );
+        RedrawResourceSprite( Assets::getImage( tradpost, 9 ), pt.x + 74, pt.y, rs.ore, 2 );
         // sulfur
-        RedrawResourceSprite( Assets::getImage( tradpost, 10 ), pt.x, pt.y + 37, rs.sulfur );
+        RedrawResourceSprite( Assets::getImage( tradpost, 10 ), pt.x, pt.y + 37, rs.sulfur, 3 );
         // crystal
-        RedrawResourceSprite( Assets::getImage( tradpost, 11 ), pt.x + 37, pt.y + 37, rs.crystal );
+        RedrawResourceSprite( Assets::getImage( tradpost, 11 ), pt.x + 37, pt.y + 37, rs.crystal, 4 );
         // gems
-        RedrawResourceSprite( Assets::getImage( tradpost, 12 ), pt.x + 74, pt.y + 37, rs.gems );
+        RedrawResourceSprite( Assets::getImage( tradpost, 12 ), pt.x + 74, pt.y + 37, rs.gems, 5 );
         // gold
-        RedrawResourceSprite( Assets::getImage( tradpost, 13 ), pt.x + 37, pt.y + 74, rs.gold );
+        RedrawResourceSprite( Assets::getImage( tradpost, 13 ), pt.x + 37, pt.y + 74, rs.gold, 6 );
     }
 
     void RedrawResourceSprite2( const fheroes2::Image & sf, int32_t px, int32_t py, bool show, const Kingdom & kingdom, int from, int res, bool trading )
@@ -355,10 +360,12 @@ namespace
         fheroes2::Display & display = fheroes2::Display::instance();
         fheroes2::Blit( sf, display, px, py );
 
+        const std::string cost = show ? GetStringTradeCosts( kingdom, from, res, trading ) : std::string{};
         if ( show ) {
-            const fheroes2::Text text( GetStringTradeCosts( kingdom, from, res, trading ), fheroes2::FontType::smallWhite() );
+            const fheroes2::Text text( cost, fheroes2::FontType::smallWhite() );
             text.draw( px + ( 34 - text.width() ) / 2, py + 23, display );
         }
+        Heirs::glyph( display, { px, py, 34, 34 }, "resource", Resource::getIconIcnIndex( res ), nullptr, cost.c_str() );
     }
 
     void RedrawToResource( const fheroes2::Point & pt, bool showcost, const Kingdom & kingdom, bool tradingPost, int from_resource )

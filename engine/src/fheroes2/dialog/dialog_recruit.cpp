@@ -717,6 +717,14 @@ void Dialog::DwellingInfo( const Monster & monster, const uint32_t available )
     drawCostPerTroopFrame( display, { dialogOffset.x + 122, dialogOffset.y + 38 } );
     RedrawMonsterInfo( window.activeArea(), monster, available, false );
 
+#ifdef __EMSCRIPTEN__
+    const Funds price = monster.GetCost();
+    const int32_t amounts[]{ price.wood, price.mercury, price.ore, price.sulfur, price.crystal, price.gems, price.gold };
+    EM_ASM( {
+        if ( window.HeirsInk )
+            window.HeirsInk.recruits( HEAPU8, $0, $1, $2, $3, $4, 0, $5, false, false, true );
+    }, display.image(), dialogOffset.x, dialogOffset.y, monster.GetID() - 1, available, amounts );
+#endif
     display.render( window.totalArea() );
 
     LocalEvent & le = LocalEvent::Get();

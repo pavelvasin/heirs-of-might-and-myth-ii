@@ -1261,6 +1261,7 @@ namespace
         case ICN::BUTTON_SMALL_MAX_GOOD: {
             _icnVsSprite[id].resize( 2 );
 
+#ifndef __EMSCRIPTEN__
             if ( useOriginalResources() ) {
                 // The original assets ICN contains button with shadow. We crop only the button.
                 _icnVsSprite[id][0] = fheroes2::Crop( Assets::getImage( ICN::RECRUIT, 4 ), 5, 0, 60, 25 );
@@ -1276,6 +1277,7 @@ namespace
                 break;
             }
 
+#endif
             const char * text = fheroes2::getSupportedText( gettext_noop( "MAX" ), fheroes2::FontType::buttonReleasedWhite() );
             fheroes2::makeButtonSprites( _icnVsSprite[id][0], _icnVsSprite[id][1], text, { 61, 25 }, false, ICN::STONEBAK );
 
@@ -2400,6 +2402,13 @@ namespace
     void generateLanguageSpecificImages( int id )
     {
         assert( isLanguageDependentIcnId( id ) );
+#ifdef __EMSCRIPTEN__
+        // The new recruitment set contains icons instead of letter fragments.
+        if ( id == ICN::BUTTON_SMALL_MAX_GOOD || id == ICN::BUTTON_SMALL_MIN_GOOD ) {
+            generateDefaultImages( id );
+            return;
+        }
+#endif
 
         const fheroes2::SupportedLanguage resourceLanguage = fheroes2::getResourceLanguage();
 
@@ -2884,6 +2893,8 @@ namespace
                 text.draw( ( _icnVsSprite[id][26].width() - text.width() ) / 2, 6, _icnVsSprite[id][26] );
             }
             break;
+#ifndef __EMSCRIPTEN__
+        // Pixel repairs only apply to the original town sheets.
         case ICN::TOWNBKG2:
             if ( _icnVsSprite[id].size() == 1 ) {
                 fheroes2::Sprite fix;
@@ -2904,6 +2915,7 @@ namespace
                 Blit( fix, 0, 0, out, fix.x(), fix.y(), fix.width(), fix.height() );
             }
             break;
+#endif
         case ICN::HSICONS:
             if ( _icnVsSprite[id].size() > 7 ) {
                 fheroes2::Sprite & out = _icnVsSprite[id][7];
@@ -3477,6 +3489,7 @@ namespace
                 fheroes2::h2d::readImage( "main_menu_editor_pressed_button.image", _icnVsSprite[id][22] );
             }
             break;
+#ifndef __EMSCRIPTEN__
         case ICN::TOWNBKG3:
             // Warlock town background image contains 'empty' pixels leading to appear them as black.
             if ( !_icnVsSprite[id].empty() ) {
@@ -3492,6 +3505,7 @@ namespace
                 }
             }
             break;
+#endif
         case ICN::MINIPORT:
             // Some heroes portraits have incorrect transparent pixels.
             if ( _icnVsSprite[id].size() > 60 ) {
@@ -3930,6 +3944,7 @@ namespace
             }
             break;
         }
+#ifndef __EMSCRIPTEN__
         case ICN::RECRUIT: {
             if ( _icnVsSprite[id].size() >= 10 ) {
                 // fix transparent corners on released OKAY button
@@ -3937,6 +3952,7 @@ namespace
             }
             break;
         }
+#endif
         case ICN::NGEXTRA: {
             std::vector<fheroes2::Sprite> & images = _icnVsSprite[id];
 

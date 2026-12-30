@@ -20,6 +20,10 @@ The Mac app bundles the same game in WebKit. It targets macOS 13 or later on App
 
 The package contains six campaigns with 47 mission files, 184 videos and 48 music files, including alternate town themes in Settings. The game runs without a separate installation or a file import.
 
+## Version 1.3.1
+
+The town stays visible while recruitment opens and closes. Right-click a dwelling to see the available troops and the price per creature. The kingdom overview now keeps its own background during recruitment. On the adventure map, trees and rocks form groups, roads meet streams at bridges and the fields have a quieter texture.
+
 ## Version 1.3.0
 
 To move a game between browsers, save your turn with **S**. Choose **☰ → Transfer saves** and download a single save or all of them. In the other browser, open **Saves → Import file** on the title screen, select your `.heirs` file and confirm. Both copies are kept if the names match. Use **Load game** to resume.
@@ -34,7 +38,7 @@ Combat has new mounted commanders, obstacle art and morale effects. The log now 
 
 The [menus](preview/menu.jpg) use illuminated orders. On the adventure map, **+** and **−** magnify the terrain and **0** resets the view. The map starts at 124%. Double-click the rider to inspect the [hero](preview/hero.jpg). In town, use the name or the glowing diamond on a building to enter. The necromancer has a new panorama extending to the edges of widescreen windows. Select the skull gate to [build](preview/construction.jpg) and the excavation to recruit. The town name depends on the scenario.
 
-The [illustration notes](tests/illustrations.json) document the new art. The [media audit](tests/media) checks 4,032 replaced records in 229 native image sets, including technical entries. This remains a mixed-media edition. Of 997 graphics files checked in the two archives, 768 match Gold byte for byte. The new renderers cover many of these on screen. Some dialogs, the editor, campaign screens and movies retain classic artwork.
+The [illustration notes](tests/illustrations.json) document the new art. The [media audit](tests/media) checks 4,998 records in 439 updated native image sets, including technical entries. This remains a mixed-media edition. Of 997 graphics files checked in the two archives, 558 match Gold byte for byte. The new renderers cover many of these on screen. Some dialogs, the editor, campaign screens and movies retain classic artwork.
 
 ## Build and verify
 

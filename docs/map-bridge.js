@@ -5,12 +5,16 @@ window.HeirsMap=(()=>{
 'use strict';
 const tr=(en,ru)=>window.English===false?ru:en;
 const src=new URL('world/',document.currentScript?.src||document.baseURI);
-const art={},images=['ground','clouds','wild','groves','biomes','bounty','sites','keeps','ride','riders','stride','profile','pennants'];
+const art={},images=['ground','fields','highlands','clouds','wild','groves','biomes','bounty','sites','keeps','ride','riders','stride','profile','pennants'];
 let revision=0,land=null,mini=null,point=null,buttons=[],hover=null;
 const ready=Promise.all(images.map(key=>new Promise(done=>{
  const el=art[key]=HeirsMedia.picture();
  // Terrain art is drawn only when the ground changes. Keep it decoded.
- el.onload=()=>{if(['ground','wild','groves','biomes','sites'].includes(key))art[key]=HeirsMedia.still(el);revision++;done(true)};el.onerror=()=>{console.warn('Missing world illustration',key);done(false)};
+ el.onload=()=>{
+  if(['ground','wild','groves','biomes','sites'].includes(key))art[key]=HeirsMedia.still(el);
+  if(key==='highlands')art[key]=woodlandSheet(el);
+  revision++;done(true)
+ };el.onerror=()=>{console.warn('Missing world illustration',key);done(false)};
  el.src=new URL(key+'.webp',src).href;
 })));
 const gold='#ddb869',paper='#fff1c5',silver='#c9dce7';
@@ -94,12 +98,15 @@ function swatch(c,k,T,S,originX,originY){
 }
 // Blend the overlapping margins once. No mirrored crests or shells,
 // pixel readback or external texture, including on file://.
-const repeats={};
+const repeats={},fields={1:0,6:1,3:2,8:3};
 function seamless(T,id){
- if(repeats[id]?.size===T)return repeats[id].tile;
- const d=T*(id?5:7),g=T,im=art.ground,sw=im.naturalWidth/3,sh=im.naturalHeight/3;
+ const meadow=id in fields&&art.fields.naturalWidth>0;
+ const im=meadow?art.fields:art.ground;
+ if(repeats[id]?.size===T&&repeats[id].source===im)return repeats[id].tile;
+ const count=meadow?2:3,frame=meadow?fields[id]:id;
+ const d=T*(meadow?9:id?5:7),g=T*(meadow?2:1),sw=im.naturalWidth/count,sh=im.naturalHeight/count;
  const tile=buffer(d,d),c=tile.getContext('2d'),strip=buffer(g,d+g),s=strip.getContext('2d');
- const sample=(ctx,x,y)=>ctx.drawImage(im,id%3*sw+4,floor(id/3)*sh+4,sw-8,sh-8,x,y,d+g,d+g);
+ const sample=(ctx,x,y)=>ctx.drawImage(im,frame%count*sw+4,floor(frame/count)*sh+4,sw-8,sh-8,x,y,d+g,d+g);
  sample(c,0,0);sample(s,-d,0);
  s.globalCompositeOperation='destination-in';
  s.fillStyle=surface(s,0,0,g,0,['#fff','#fff0']);s.fillRect(0,0,g,d+g);
@@ -109,12 +116,12 @@ function seamless(T,id){
  e.globalCompositeOperation='destination-in';e.fillStyle=surface(e,0,0,0,g,['#fff','#fff0']);e.fillRect(0,0,d,g);
  c.drawImage(end,0,0);
  if(!id){c.fillStyle='#03264035';c.fillRect(0,0,d,d)}
- repeats[id]={size:T,tile};return tile
+ repeats[id]={size:T,tile,source:im};return tile
 }
-function coastPattern(brush,T,id){
+function terrainPattern(brush,T,id){
  const pattern=brush.createPattern(seamless(T,id),'repeat');
  const origin=new DOMMatrix().translate((3-m.ox)*T,(3-m.oy)*T);
- pattern.setTransform(id?origin.rotate(17):origin.skewY(-7).skewX(16));
+ pattern.setTransform(id?origin.rotate(id===6?8:17):origin.skewY(-7).skewX(16));
  brush.fillStyle=pattern;brush.fillRect(0,0,Ncells*T,Ncells*T)
 }
 function grain(x,y){
@@ -207,7 +214,7 @@ function paintSea(layer,brush,T,kind){
  }
  for(const t of tiles)brush.drawImage(t.pos.atlas.canvas,t.pos.x,t.pos.y,T,T,t.x,t.y,T,T);
  brush.globalCompositeOperation='source-in';
- coastPattern(brush,T,0);
+ terrainPattern(brush,T,0);
  layer.drawImage(brush.canvas,0,0);
  for(const t of tiles)layer.drawImage(t.pos.atlas.canvas,t.pos.x+T,t.pos.y,T,T,t.x,t.y,T,T)
 }
@@ -287,9 +294,9 @@ function underpaint(T){
   let kind=types[i];
   brush.globalCompositeOperation='source-over';
   brush.fillStyle=palette[kind];brush.fillRect(0,0,D,D);
-  if(kind===8)coastPattern(brush,T,kind);
+  if(kind in fields)terrainPattern(brush,T,kind);
   else swatch(brush,kind,T,4,m.ox-3,m.oy-3);
-  brush.fillStyle=['#06294041','#16432020','#bce9ff12','#113a341b','#35203e1b','#cd8f411c','#6b462622','#ac74351b','#c08d5422'][kind];
+  brush.fillStyle=['#06294041','#06473847','#bce9ff12','#113a341b','#35203e1b','#cd8f411c','#753f242c','#ac74351b','#bd824824'][kind];
   brush.fillRect(0,0,D,D);
   brush.globalCompositeOperation='destination-in';
   brush.drawImage(use(masks[i],'mask'+kind),0,0,D,D);
@@ -303,138 +310,287 @@ function details(paint){
  for(const q of m.blocks){
   let {x,y,b}=q;if(b<0)continue;
   const xx=(x+3.5)*T,yy=(y+3.5)*T;
-  let n=hash(x+m.ox,y+m.oy);
-  light(layer,xx,yy,T*.98,n>.56?'#fff8a9':'#081c17',.21*abs(n-.45));
+  const form=landform(q);
+  if(form)bank(layer,form-1,xx+T*.08,yy+T*.23,2.52*T,1.88*T);
+  else if(b>0&&q.live&&q.obj!==27&&q.obj!==55)bank(layer,2,xx+T*.08,yy+T*.26,1.76*T,.88*T);
+  const n=grain((x+m.ox)*.23,(y+m.oy)*.34);
+  if(b&&abs(n)>.1)light(layer,xx,yy,T*1.32,n>0?'#ffeda0':'#102f47',.32*abs(n));
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
    if(cell(x+dx,y+dy)?.b<0)light(layer,xx+dx*T*.53,yy+dy*T*.53,T*.84,'#0b2339',.76)
   }
-  if(b===1||b===3){
-   for(let j=0;j<9;j++){
-    let a=hash(x+m.ox,y+m.oy,j*11+6),z=hash(x+m.ox,y+m.oy,j*7+5);
-    if(a<.33)continue;
-    let px=xx+(a-.6)*T,py=yy+(z-.5)*T;
-    line(layer,px,py,px-1,py-3,'#173d2b80',1);
-    ellipse(layer,px,py-3,T*.011,T*.014,z>.7?'#ffdc73':z<.23?'#fff2b4':'#91b952')
-   }
-  }
  }
- paths(layer,T,true,effects,32,32);paths(layer,T,false);
+ paintLanes(layer,T,effects);
  layer.globalCompositeOperation='destination-in';
  layer.drawImage(use(fog,'visibility'),0,0,D,D);
  paint.effects=effects;return paint
 }
-// Paths use the actual 32 road joins and 13 stream joins from the level.
-// Each letter is an edge anchor in the original cell. Quadratics are sampled
-// densely so gravel, rushes and flowing glints follow the local tangent.
-const anchors={A:[0,0],B:[.5,0],C:[1,0],D:[0,.5],E:[.5,.5],F:[1,.5],G:[0,1],H:[.5,1],I:[1,1]};
-const roadShapes=['BH','AC','GI','BH GI','AC BH','BC BH','HI BH','BCI','','CEH','','','AEH','AB BH','HG BH','','BEG','AI','CG','AEG','CEI','AC GI','','','','','BH','AC','GI','AI','CG','BH'];
-const brookShapes=['DEH','FEH','DF','BH','BEF','DF','DF BH','BED','BED BEF','BH EF','BH DE','DF EH','BH'];
-
-function paths(c,T,water,effects,u,v){
- const pieces=[],bridges=[];
- // Horizontal roads originally span two cells, each with a thin half
- // of the road. Pin the shared axis nearer the active cell.
- const upper=new Set();
- if(!water)for(const q of m.blocks){
-  if(q.track===2||q.track===28||q.track===3||q.track===6||q.track===14){
-   upper.add((q.y+4)*Ncells+q.x+3);upper.add((q.y+4)*Ncells+q.x+4)
+// Routes are grounded in the passable road cells supplied by the engine.
+// A decorative half-road on the tile below is not a second carriageway.
+const streamJoins=[[4,2],[0,2],[4,0],[6,2],[6,0],[0,4],[6,2,0,4],[6,4],[6,4,0],[6,2,0],[6,2,4],[0,4,2],[6,2]];
+const laneSteps=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+let lanes;
+function releaseLanes(){
+ if(lanes)for(const page of lanes.pages)HeirsMedia.rest(page.canvas,0);
+ HeirsMedia.rest(stores.footbridge,0);lanes=null
+}
+// A patch contains all the strokes that cross it, including those on a
+// diagonal from another cell. Sample the centre line only on cache misses.
+function lanePatch(T,patch,cache){
+ const im=cache.image,px=im.data,distance=cache.d,fade=cache.f,flare=cache.g;
+ px.fill(0);
+ for(let pass=0;pass<2;pass++){
+  const brook=pass===0;
+  if(!(patch.mask&(1<<pass)))continue;
+  distance.fill(1);
+  for(const part of patch.parts){
+   if(part.brook!==brook)continue;
+   const pts=part.pts;
+   for(let i=0;i<24;i+=3){
+    const a=pts[i],b=pts[i+3],dx=b[0]-a[0],dy=b[1]-a[1];
+    const ax=a[0]-patch.x,ay=a[1]-patch.y;
+    const k=1/(dx*dx+dy*dy||1),r=.305;
+    const x0=max(0,floor((ax+min(dx,0)-r)*T)),x1=min(T,Math.ceil((ax+max(dx,0)+r)*T));
+    const y0=max(0,floor((ay+min(dy,0)-r)*T)),y1=min(T,Math.ceil((ay+max(dy,0)+r)*T));
+    for(let j=y0;j<y1;j++){
+     const y=(j+.5)/T-ay;
+     for(let l=x0,n=j*T+x0;l<x1;l++,n++){
+      const x=(l+.5)/T-ax,t=clamp((x*dx+y*dy)*k,0,1),u=x-t*dx,v=y-t*dy;
+      const d=u*u+v*v;
+      if(d<distance[n]){
+       distance[n]=d;
+       fade[n]=a[2]+t*(b[2]-a[2]);
+       if(brook)flare[n]=a[3]+t*(b[3]-a[3])
+      }
+     }
+    }
+   }
+  }
+  for(let j=0,n=0;j<T;j++)for(let i=0;i<T;i++,n++){
+   if(distance[n]>.09)continue;
+   const x=patch.x+(i+.5)/T,y=patch.y+(j+.5)/T,d=Math.sqrt(distance[n]);
+   const stipple=hash(patch.x*T+i,patch.y*T+j)-.5;
+   const broad=grain(3.2*x,3.2*y),rough=grain(10.4*x,10.4*y),fleck=grain(21*x,21*y);
+   const end=fade[n],weight=clamp(end*1.6,0,1);
+   const fray=rough*.083+fleck*.072+stipple*.047;
+   let red,green,blue,cover;
+   if(brook){
+    // Dark eddies and lighter broken reflections, surrounded by damp ochre
+    // and irregular warm patches of exposed gravel on the inner bank.
+    const plume=min(1,flare[n]),salt=max(0,flare[n]-1);
+    const width=(.104+.097*broad+.043*rough+.061*grain(x+3,y*1.4))*(.42+.58*end)+plume*.081+salt*.086;
+    const rim=d-width+fray*.34,wet=clamp(.5-rim*T*.82,0,1);
+    const depth=clamp(.85+rim*7+rough*.53,0,1);
+    const ripples=grain(x*7,y*32)+stipple*.33;
+    const foam=plume*max(0,8+113*rough+108*fleck);
+    const gleam=max(0,ripples-.11)*223+max(0,fleck-.15)*109+foam;
+    const sheen=gleam+27*rough+19*stipple;
+    const stone=clamp((broad+.22+fleck)*1.8,0,1);
+    const soil=55*stone+94*rough+66*fleck+55*stipple+35*clamp(rim*22,0,1);
+    red=(88+soil)*(1-wet)+(25+depth*41+sheen)*wet;
+    green=(72+soil*.91)*(1-wet)+(76+depth*80+sheen)*wet;
+    blue=(45+soil*.78)*(1-wet)+(80+depth*79+sheen)*wet;
+    cover=clamp((.118-rim-fray)*11,0,.98)*weight*clamp((.3-d)*32,0,1);
+    cover*=(1-plume*(1-wet))*clamp(1+salt*(rough*.8+fleck*.67-1.42),0,1)
+   }else{
+    // A wash of raw sienna through the local terrain. Wagon ruts are
+    // interrupted by loose, sunlit sand, then break up at forks and ends.
+    const width=(.131+.061*broad+.043*rough)*(.51+.49*end);
+    const rim=d-width+fray,wear=clamp(.45-rim*9,0,1);
+    const gap=abs(d-.058-.011*broad-.009*rough);
+    const track=clamp(1-gap*39,0,1)*clamp(.81+rough+fleck,0,1)*end;
+    const chip=clamp((fleck+.45*stipple-.27)*3.2,0,1);
+    const dust=56*broad+50*rough+59*fleck+58*stipple+39*chip-51*track;
+    red=150+60*wear+dust;
+    green=98+65*wear+dust*.94;
+    blue=55+47*wear+dust*.78;
+    cover=clamp((.078-rim)*7.4,0,.96)*weight*clamp((.3-d)*32,0,1)
+   }
+   if(cover<=0)continue;
+   const k=4*n,remain=(1-cover)*px[k+3]/255,alpha=cover+remain;
+   px[k]=(red*cover+px[k]*remain)/alpha;
+   px[k+1]=(green*cover+px[k+1]*remain)/alpha;
+   px[k+2]=(blue*cover+px[k+2]*remain)/alpha;
+   px[k+3]=255*alpha
   }
  }
- function put(q,a,b,j){
-  let begin=anchors[a],end=anchors[b],mid=j?anchors[j]:null;
-  let x=q.x+3,y=q.y+3;
-  const pts=[];
-  const shoulder=p=>p&&upper.has((y+p[1])*Ncells+x+p[0]) ? .36 : 0;
-  const startLift=shoulder(begin),endLift=shoulder(end),lift=shoulder(mid);
-  for(let step=0;step<=24;step++){
-   const h=step/24,v=1-h;
-   const interp=s=>mid?v*v*begin[s]+2*h*v*mid[s]+h*h*end[s]:v*begin[s]+h*end[s];
-   let px=x+interp(0),py=y+interp(1);
-   py-=mid?v*v*startLift+2*h*v*lift+h*h*endLift:v*startLift+h*endLift;
-   // Displacement is world-space continuous, including cell boundaries.
-   let xx=px+m.ox,yy=py+m.oy;
-   const bend=water?.084:.044;
-   const xx1=px+bend*(sin(xx*3.1+yy*2.6)+.4*cos(5.5*yy+2*xx));
-   const yy1=py+bend*(cos(xx*2+yy*3.5)+.3*sin(5.4*xx-yy*.4));
-   pts.push([xx1*T,yy1*T]);
+ return im
+}
+// Only put a bridge where the centre lines actually cross. Riding beside
+// the water can put both layers in a single cell without a crossing.
+function laneCrossings(patch,bridges){
+ if(patch.mask!==3)return;
+ for(const road of patch.parts){
+  if(road.brook)continue;
+  for(const river of patch.parts){
+   if(!river.brook)continue;
+   for(let i=0;i<24;i+=3){
+    const a=road.pts[i],b=road.pts[i+3];
+    if(max(a[2],b[2])<.45)continue;
+    const u=b[0]-a[0],v=b[1]-a[1];
+    for(let j=0;j<24;j+=3){
+     const p=river.pts[j],q=river.pts[j+3];
+     if(max(p[2],q[2])<.45)continue;
+     const r=q[0]-p[0],s=q[1]-p[1],cross=u*s-v*r;
+     if(cross*cross<.19*(u*u+v*v)*(r*r+s*s)||!cross)continue;
+     const dx=p[0]-a[0],dy=p[1]-a[1];
+     const h=(dx*s-dy*r)/cross,t=(dx*v-dy*u)/cross;
+     if(h<0||h>1||t<0||t>1)continue;
+     const x=a[0]+h*u,y=a[1]+h*v;
+     if(floor(x)!==patch.x||floor(y)!==patch.y)continue;
+     if(bridges.some(k=>(k[0]-x)**2+(k[1]-y)**2<.27))continue;
+     bridges.push([x,y,Math.atan2(v,u)])
+    }
+   }
   }
-  return pts
  }
+}
+// A delta has a three-cell axis. The parent shoreline and sea can hide
+// the first part underneath another object. Resolve it from the visible
+// centre, and extend only into cells the player can already see.
+const deltaParts={0:[2,-1],2:[2,0],5:[2,1],13:[6,-1],11:[6,0],8:[6,1],
+ 218:[0,-1],220:[0,0],223:[0,1],231:[4,-1],229:[4,0],226:[4,1]};
+function laneDeltas(){
+ const tails=new Map();
  for(const q of m.blocks){
   if(q.b<0)continue;
-  let f=water?q.flow:q.track;if(f<0)continue;
-  const route=(water?brookShapes:roadShapes)[f]||'';
-  for(const s of route.split(' ')){
-   if(!s)continue;
-   const p=put(q,s[0],s[s.length-1],s.length>2?s[1]:null);
-   pieces.push({p,q,f});
-   if(water)effects.push({kind:'flow',x:0,y:0,z:hash(q.x+m.ox,q.y+m.oy),line:p.map(s=>[s[0]*u/T,s[1]*v/T])});
-   if(!water&&q.flow>=0){
-    const a=p[0],b=p[p.length-1];
-    bridges.push([p[12][0],p[12][1],Math.atan2(b[1]-a[1],b[0]-a[0])])
-   }
+  const axis=deltaParts[q.flow>=256?q.flow-256:q.set===41?q.frame:-1];
+  if(!axis)continue;
+  const [dir,index]=axis,[dx,dy]=laneSteps[dir];
+  const at=step=>cell(q.x+(step-index)*dx,q.y+(step-index)*dy);
+  const centre=at(0),spring=at(-2),end=at(1);
+  // A decorative side layer by itself never implies a new waterway.
+  if(!(centre?.b>=0)||!streamJoins[spring?.flow]?.includes(dir)
+     ||!(end?.b===0||end?.obj===104||end?.lake))continue;
+  for(let step=-1;step<=1;step++){
+   const t=at(step);
+   if(t?.b>=0&&(t.flow<0||t.flow>=256))tails.set(t,{dir,step})
   }
  }
- c.save();c.lineCap='round';c.lineJoin='round';
- // Hue shifts from dark recess through lower bank to the crown of the road.
- const layers=water?[
-  ['#142f1d88',.42],['#233b24',.316],['#5b6439',.285],['#8a7949',.24],['#183942',.206],['#19667f',.175],['#329baf',.104],['#8bd6d9',.044]
- ]:[
-  ['#1b2d1a55',.405],['#644523cc',.318],['#906837',.27],['#bd9056',.23],['#d7ac6b',.152],['#c6985b',.07]
- ];
- for(const [col,size] of layers){
-  c.lineWidth=T*size;c.strokeStyle=col;c.beginPath();
-  for(const {p} of pieces){c.moveTo(...p[0]);for(let j=1;j<p.length;j++)c.lineTo(...p[j])}
-  c.stroke()
- }
- for(const {p,q,f} of pieces){
-  for(let j=1;j<p.length-1;j++){
-   const a=p[j-1],b=p[j+1],v=p[j];
-   const angle=Math.atan2(b[1]-a[1],b[0]-a[0]),tx=cos(angle),ty=sin(angle);
-   const seed=(q.x+m.ox)*237+q.y+m.oy;
-   let u=hash(seed,j,f+2),z=hash(seed,j+12,f+6),n=hash(seed,j+14,f+5);
-   const put=(offset,drift)=>[v[0]-ty*offset*T+tx*drift*T,v[1]+tx*offset*T+ty*drift*T];
-   if(water){
-    let [x,y]=put((n-.5)*.143,(u-.5)*.067);
-    line(c,x,y,x+tx*z*5,y+ty*z*5,u>.42?'#c6fcff82':'#15374d87',.7+u*.57);
-   }else{
-    let [x,y]=put((n-.5)*.2,(u-.5)*.06);
-    ellipse(c,x,y,.5+z*1.7,.3+u*1.27,u>.63?'#ffe5a282':'#6f503069');
-    for(let s of [-1,1]){
-     let [a,b]=put(s*.071,0),[v,w]=put(s*.071,.05);
-     line(c,a,b,v,w,z<.34?'#8053258d':'#81553262',1.6)
-    }
-   }
-   for(let side of [-1,1]){
-    const d=hash(seed+side,j,f);
-    let [x,y]=put(side*(.114+d*.10),(n-.5)*.051);
-    let radius=1.1+u*2.4;
-    if(z>.48||d<.43){
-     ellipse(c,x,y+1,radius,radius*.74,'#352a1ccc');
-     ellipse(c,x,y,radius,radius*.7,water?(d<.5?'#79807a':'#606849'):(d<.5?'#9d7442':'#647037'));
-     ellipse(c,x-1,y-.6,radius*.66,.56,'#e4c984b0')
-    }
-    if(d>.45){
-     for(let j=-1;j<2;j++)line(c,x+j,y+1,x+side*(n*4+j*2),y-2-u*6,j?'#2d551c':'#aac243',1.12)
-    }
-   }
-  }
- }
- for(const [x,y,a] of bridges){
-  c.save();c.translate(x,y);c.rotate(a);
-  box(c,-16,-12,34,25,'#142317ab',null,2);
-  for(let i=-3;i<=3;i++){
-   box(c,i*4,-10,4.5,20,i%2?'#97532a':'#bd7f48','#492b1f',1);
-   line(c,i*4+1.4,-8,i*4+1.3,5,'#dea56788')
-  }
-  for(let j of [-9,9]){
-   line(c,-14,j,15,j,'#442717',3.5);line(c,-14,j-1,15,j-1,'#e7be78',1);
-   for(let k of [-13,13])ellipse(c,k,j,2.5,2,'#9b6a39','#37241b')
-  }
-  c.restore()
- }
- c.restore()
+ return tails
 }
+function paintLanes(c,T,effects){
+ const tiles=new Map(),bridges=[],tails=laneDeltas();
+ const actual=q=>q?.b>=0&&q.road;
+ const open=q=>q?.b>=0&&((q.flow>=0&&q.flow<streamJoins.length)||tails.has(q));
+ for(const q of m.blocks){
+  if(!actual(q)&&!open(q))continue;
+  const X=q.x+m.ox,Y=q.y+m.oy,both=actual(q)&&open(q);
+  const neighbor=i=>cell(q.x+laneSteps[i][0],q.y+laneSteps[i][1]);
+  const mouth=tails.get(q);
+  // Offset the water at the shared edge when it runs along the trail.
+  // Use the same displacement on both sides to avoid hiding it under dirt.
+  const parallel=i=>both&&i>=0&&actual(neighbor(i))&&open(neighbor(i)) ? .248 : 0;
+  // A shared midpoint and tangent guarantee that two adjacent painted
+  // curves join even when one comes from an older atlas page.
+  function stroke(brook,i,j,stop=false,start=false){
+   const a=laneSteps[i],b=j>=0?laneSteps[j]:[0,0];
+   const pts=[],rate=brook ? .082 : .055;
+   const left=brook?parallel(i):0,right=brook?parallel(j):0;
+   let x0=1e3,x1=-1e3,y0=1e3,y1=-1e3;
+   for(let h=0;h<=24;h++){
+    const t=h/24,u=1-t;
+    const ax=.5*u*u,by=(stop ? .31 : .5)*t*t;
+    const X0=X+.5+ax*a[0]+by*b[0]+left*u*u*(1+2*t)*abs(a[1])+right*t*t*(1+2*u)*abs(b[1]);
+    const Y0=Y+.5+ax*a[1]+by*b[1]+left*u*u*(1+2*t)*abs(a[0])+right*t*t*(1+2*u)*abs(b[0]);
+    const x=X0+rate*(sin(3.2*Y0+1.3*X0)+.37*cos(6.35*Y0-1.8*X0));
+    const y=Y0+rate*(cos(3*X0+1.4*Y0)+.34*sin(7*X0+2*Y0));
+    const f=clamp(min(stop?u*2.3:1,start?t*2.3:1),0,1);
+    const flare=brook&&mouth?clamp(.11+.89*(mouth.step+t),0,2):0;
+    pts.push([x,y,f,flare]);
+    x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)
+   }
+   const shape={pts,brook};
+   const mark=[X,Y,brook?1:0,i,j,+stop,+start,left,right,mouth?.step].join(',');
+   for(let y=floor(y0-.30);y<=floor(y1+.30);y++)for(let x=floor(x0-.30);x<=floor(x1+.30);x++){
+    const key=y*512+x;
+    let p=tiles.get(key);
+    if(!p)tiles.set(key,p={x,y,parts:[],mask:0,id:''});
+    p.id+=';'+mark;p.parts.push(shape);p.mask|=brook?1:2
+   }
+   if(brook&&!both&&!start&&!stop)effects.push({kind:'flow',x:0,y:0,z:hash(X,Y),
+    line:pts.map(p=>[(p[0]-m.ox+3)*32,(p[1]-m.oy+3)*32])});
+  }
+  if(mouth){
+   const back=(mouth.dir+4)%8;
+   stroke(true,back,mouth.dir,mouth.step===1,mouth.step===-1&&!open(neighbor(back)))
+  }else if(open(q)){
+   const dirs=streamJoins[q.flow],near=i=>{const v=neighbor(i);return open(v)||v?.b===0||!!v?.lake};
+   if(dirs.length===2){
+    const [a,b]=dirs;
+    if(!near(a)&&near(b))stroke(true,b,a,true);
+    else stroke(true,a,b,!near(b),!near(a))
+   }else for(const a of dirs)stroke(true,a,-1)
+  }
+  if(!actual(q))continue;
+  const dirs=[];
+  for(let i=0;i<8;i++){
+   if(!actual(neighbor(i)))continue;
+   // A bend already connected through a cardinal neighbour should not
+   // turn into a triangular junction just because the corners touch.
+   if((i&1)&&(actual(neighbor(i-1))||actual(neighbor((i+1)%8))))continue;
+   dirs.push(i)
+  }
+  if(dirs.length===2)stroke(false,...dirs);
+  else if(dirs.length===1)stroke(false,dirs[0],(dirs[0]+4)%8,true);
+  else if(!dirs.length){
+   if(q.track<0)continue; // A lone castle entrance without a marked road.
+   const a=[0,26,31].includes(q.track)?2:[17,29].includes(q.track)?1:[18,30].includes(q.track)?3:0;
+   stroke(false,a,a+4,true,true)
+  }else for(const a of dirs)stroke(false,a,-1)
+ }
+ if(!tiles.size)return;
+ if(!lanes||lanes.T!==T){
+  releaseLanes();
+  lanes={T,image:new ImageData(T,T),d:new Float32Array(T*T),f:new Float32Array(T*T),g:new Float32Array(T*T),pages:[],keys:new Map()}
+ }
+ // Pin the current view before replacing an old patch. Finish all uploads
+ // before reading the pages so that WebKit can batch the blits.
+ const {keys,pages}=lanes,limit=Math.ceil((tiles.size+Ncells*2)/64)*64;
+ for(const p of tiles.values()){
+  laneCrossings(p,bridges);
+  p.id=p.x+','+p.y+p.id;
+  p.pos=keys.get(p.id);
+  if(p.pos){keys.delete(p.id);keys.set(p.id,p.pos)}
+ }
+ for(const p of tiles.values()){
+  if(p.pos)continue;
+  if(keys.size>=limit){
+   const k=keys.keys().next().value;p.pos=keys.get(k);keys.delete(k)
+  }else{
+   const i=keys.size,page=floor(i/64);
+   if(!pages[page])pages[page]=scratch('lanes'+page,T*8,T*8);
+   p.pos={page:pages[page],x:i%8*T,y:floor(i%64/8)*T}
+  }
+  keys.set(p.id,p.pos);
+  p.pos.page.putImageData(lanePatch(T,p,lanes),p.pos.x,p.pos.y)
+ }
+ for(const p of tiles.values()){
+  c.drawImage(p.pos.page.canvas,p.pos.x,p.pos.y,T,T,(p.x-m.ox+3)*T,(p.y-m.oy+3)*T,T,T)
+ }
+ for(const [x,y,angle] of bridges)laneBridge(c,T,x,y,angle)
+}
+// Rasterize the planks in local coordinates. The antialiasing of a rotated
+// path can otherwise vary by a pixel when its screen-space origin moves.
+function laneBridge(target,T,x,y,angle){
+  const c=scratch('footbridge',T,T);
+  c.clearRect(0,0,T,T);c.save();c.translate(T/2,T/2);c.rotate(angle);c.scale(T/45,T/45);
+  ellipse(c,.5,1.7,14,9,'#3a201892');
+  for(let i=-3;i<=3;i++){
+   const x=i*3.2;
+   c.fillStyle=['#9c5f33','#b97a43','#cf9559'][(i+3)%3];c.fillRect(x-1.6,-7,3.4,14);
+   line(c,x-1,-6,x-1.1,6,'#ffde98a6',.8);line(c,x+1.5,-6,x+1.6,6,'#543517b8',.65)
+  }
+  for(const y of [-6,6]){
+   line(c,-12,y+1,12,y+1,'#513122',2.5);line(c,-12,y-.5,12,y-.5,'#fed397',1.1);
+   for(const x of [-10,10]){
+    line(c,x,y-2.4,x,y+1.5,'#683c1f',3.3);
+    ellipse(c,x,y-2.6,1.7,1.3,'#f1c179','#5c391d',.9)
+   }
+  }
+  c.restore();
+  target.drawImage(c.canvas,Math.round((x-m.ox+2.5)*T),Math.round((y-m.oy+2.5)*T))
+}
+
 const sites={1:2,5:14,7:8,9:7,10:12,13:3,14:3,15:12,16:3,17:3,21:9,22:5,23:1,25:6,26:10,30:2,32:15,34:11,36:8,37:11,38:10,40:4,43:15,50:1,63:11,64:1,65:12,66:8,69:2,72:3,73:11,76:8,78:1,79:6,80:13,82:7,83:13,84:10,85:2,87:14,88:3,89:2,91:15,94:10,95:7,97:13,120:11,121:12,122:8,123:14};
 const castles={12:13,20:3,31:15,58:6,59:10,60:2,61:7,62:6,68:10,70:15,71:6,74:15,75:15,77:5,86:4,96:6,119:14};
 const finds={2:14,3:13,4:15,6:7,8:8,11:9,33:7,41:9,45:9,46:6,67:11,90:0,92:15,93:13};
@@ -469,6 +625,94 @@ function tilePick(q){
  if((q.flags&8)&&!(q.flags&128)&&!q.road&&!q.stream&&!live&&o===0&&f>20)
   return ['wild',b===2?14:b===5?11:b===4?13:b===1?15:9,.65];
  return null
+}
+// Soften only the cut edges where neighbouring groups touch in the atlas.
+// Do this once for the whole sheet rather than masking every painted tree.
+const hills=[
+ [0,76,417,398],[418,70,840,398],[841,64,1254,398],
+ [0,460,416,785],[417,450,840,788],[841,475,1254,779],
+ [0,900,414,1169],[415,867,836,1169],[837,890,1254,1169]
+].map(box=>box.map(x=>Math.round(x*1020/1254)));
+function woodlandSheet(im){
+ const page=HeirsMedia.still(im),c=page.getContext('2d');
+ c.globalCompositeOperation='destination-in';
+ for(const [x,y,r,b] of hills){
+  const w=r-x,h=b-y;
+  c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+  for(const [ax,ay,low,high] of [[w,0,.047,.956],[0,h,.024,.86]]){
+   const f=c.createLinearGradient(x,y,x+ax,y+ay);
+   f.addColorStop(0,'#fff0');f.addColorStop(low,'#fff');f.addColorStop(high,'#fff');f.addColorStop(1,'#fff0');
+   c.fillStyle=f;c.fillRect(x,y,w,h)
+  }
+  c.restore()
+ }
+ c.globalCompositeOperation='source-over';
+ return page
+}
+// Translucent banks of foliage and reflected sky join the stones and trees
+// into one shaded woodland floor. Paint below roads and interactive objects.
+const banks=[];
+function bank(c,id,x,y,w,h){
+ let tile=banks[id];
+ if(!tile){
+  tile=banks[id]=buffer(144,96);
+  const b=tile.getContext('2d');b.scale(1,2/3);
+  const f=b.createRadialGradient(72,72,0,72,72,72);
+  const colors=[['#102d30f2','#27452ade','#58612787','#79824600'],
+                ['#233d46ea','#344734cc','#73733771','#93974a00'],
+                ['#172b35c9','#24352ea0','#563d203b','#67472600']][id];
+  colors.forEach((color,i)=>f.addColorStop([0,.38,.67,1][i],color));
+  b.fillStyle=f;b.fillRect(0,0,144,144)
+ }
+ c.drawImage(tile,x-w/2,y-h/2,w,h)
+}
+function landform(q){
+ if(!q||q.live||q.b<1||q.lake||q.set===12)return 0;
+ const o=tilePick(q);
+ if(o?.[0]!=='wild'||o[2]<1.2)return 0;
+ const id=o[1];
+ if(id===0||id===1||id===2)return 1;
+ return id===9||id===10?2:0
+}
+// Select local maxima on neighbouring edges. No scan order or camera
+// coordinates enter the choice of a double-width silhouette.
+function painterPair(q){
+ if(!q?.form)return false;
+ const {x,y,form}=q;
+ if(cell(x+1,y)?.form!==form)return false;
+ const X=x+m.ox,Y=y+m.oy,n=hash(X,Y,155);
+ // Rank both adjacent edges even when their far endpoints are off screen.
+ // Only the two cells sharing this silhouette need to be visible.
+ return hash(X-1,Y,155)<n&&hash(X+1,Y,155)<=n
+}
+function thicket(props,q,id,x,y,u){
+ const wx=q.x+m.ox,wy=q.y+m.oy,rock=q.form===2;
+ const rand=k=>hash(wx,wy,k),twin=painterPair(q);
+ const behind=cell(q.x,q.y-1),ahead=cell(q.x,q.y+1);
+ const pairedWest=painterPair(cell(q.x-1,q.y));
+ if(!pairedWest){
+  const rise=grain(wx*.245,wy*.296),tone=grain(wx*.32+27,wy*.27);
+  let shape;
+  if(rock)shape=(id===9&&rise<.07)?6:rise+rand(90)*.3>.185?7:8;
+  else if(id===2)shape=tone+rand(91)*.21<.11?0:1;
+  else if(id===1)shape=tone<-.03?5:4;
+  else shape=tone<-.09?3:2;
+  const span=twin?2:1;
+  const width=span+(rock?.64:.54)+rand(61)*.32;
+  const tall=rock?1.06:.96;
+  const crowded=behind?.live||behind?.road||behind?.obj===35||behind?.obj===55;
+  const height=min(crowded?1.23:2.3,width*(.64+rand(62)*.18)*tall);
+  const side=(twin?.5:0)+(rand(60)-.5)*.19;
+  const base=.45+rand(63)*.17+(ahead?.form?.09:0);
+  props.push({k:'highlands',id:shape,x:x+side*u,y:y+base*u,width:width*u,height:height*u})
+ }
+ // The margins get occasional individual trees, not a second full canopy.
+ if(rand(68)<(ahead?.form?.18:.44)){
+  const shape=sceneryTypes[id][floor(rand(69)*4)];
+  const side=(rand(70)-.5)*.68;
+  props.push({k:shape<16?'groves':'biomes',id:shape,x:x+side*u,
+    y:y+u*(.53+rand(74)*.17),width:u*(.47+rand(72)*.49)})
+ }
 }
 // The hand-painted cells have uneven gutters. Bound each silhouette separately
 // and align its roots or foothills with the tile, preserving its aspect ratio.
@@ -510,16 +754,22 @@ function sceneryIndex(x,y){
  }
  return n
 }
-function site(c,k,id,x,y,w,flip=false){
+function site(c,k,id,x,y,w,flip=false,hillsHeight){
+ if(k==='highlands'){
+  const [l,t,r,b]=hills[id];
+  c.drawImage(art.highlands,l,t,r-l,b-t,x-w*.5,y-hillsHeight,w,hillsHeight);
+  return
+ }
  if(k==='groves'||k==='biomes'){
   const [l,t,r,b]=groveRects[id],s=w/max(b-t,r-l);
   const width=(r-l)*s,height=(b-t)*s;
-  shadow(c,x+1,y-2,width*.88);
+  bank(c,2,x+width*.07,y-2,width*1.09,height*.27);
   c.drawImage(art[k],l,t,r-l,b-t,x-width/2,y-height,width,height);
   return
  }
  const h=w*(k==='ride'?.71:1);
- shadow(c,x+2,y-2,w);
+ if(k==='ride')shadow(c,x+2,y-2,w);
+ else bank(c,2,x+w*.05,y-w*.09,w*.95,w*.33);
  sprite(c,k,id,x-w*.5,y-h,w,h,flip)
 }
 function rebuild(W,H,ratio,paint){
@@ -530,7 +780,7 @@ function rebuild(W,H,ratio,paint){
  c.clearRect(0,0,el.width,el.height);
  c.drawImage(layer.canvas,0,0,el.width,el.height);
  c.setTransform(el.width/w,0,0,el.height/h,0,0);
-
+ if(art.highlands.naturalWidth)for(const q of m.blocks)q.form=landform(q);
  for(const q of m.blocks){
   if(q.b<0)continue;
   let x=(q.x+3.5)*u,y=(q.y+3.5)*v;
@@ -551,6 +801,11 @@ function rebuild(W,H,ratio,paint){
   }
   if(!obj||q.set===12||q.obj===35)continue;
   let [k,id,scale]=obj;
+  if(q.form){
+   thicket(props,q,id,x,y,u);
+   continue
+  }
+  if(k==='bounty'&&q.obj===27)scale=.78;
   if(k==='wild'&&!q.live){
    const wx=q.x+m.ox,wy=q.y+m.oy;
    x+=u*(a-.5)*.26;y+=v*(z-.5)*.27;
@@ -583,8 +838,9 @@ function rebuild(W,H,ratio,paint){
   props.push({x,y:y+v*.57,k:'keeps',id:clamp(t.type,0,5)+(t.pic?0:8),width:size});
   effects.push({kind:'banner',x:x+size*.38,y:y-v*.2,color:banners[t.color],town:t});
  }
- props.sort((a,b)=>a.y-b.y);
- for(const p of props)site(c,p.k,p.id,p.x,p.y,p.width,p.flip);
+ const depth=p=>p.y+(['sites','keeps','bounty'].includes(p.k)?u*1.35:0);
+ props.sort((a,b)=>depth(a)-depth(b));
+ for(const p of props)site(c,p.k,p.id,p.x,p.y,p.width,p.flip,p.height);
  return {el,effects,w,h,ox:m.ox,oy:m.oy,nx:m.nx,ny:m.ny,color:m.color,key:m.signature,rev:revision,W,H,ratio}
 }
 // Both a completed pass and an interrupted pan can retire these buffers.
@@ -798,7 +1054,7 @@ function hide(){
   if(shown)return;
   land=null;HeirsMedia.rest(stores.map,0);
   if(coast)for(const ctx of coast.pages)HeirsMedia.rest(ctx.canvas,0);
-  coast=null
+  coast=null;releaseLanes()
  },8000)
 }
 function worldCoords(x,y){return [m.x+(x-m.ox+.5)*32,m.y+(y-m.oy+.5)*32]}
@@ -1117,6 +1373,7 @@ function draw(){
  try{render(t)}catch(err){hide();console.error('map animation',err)}
 }
 function display(heap,ptr,w,h){
+ if(window.HeirsCastle?.visiting){hide();return}
  if(held())return;
  if(!m||!ui||!baseline||!prev||m.w!==w||m.h!==h||!Gold.pref.hd||!art.ground.naturalWidth||!art.keeps.naturalWidth||window.HeirsBattle?.active){hide();return}
  let x1=w,y1=h,x2=0,y2=0,n=0;

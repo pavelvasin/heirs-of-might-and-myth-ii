@@ -54,10 +54,15 @@
 #include "translations.h"
 #include "ui_button.h"
 #include "ui_dialog.h"
+#include "ui_heirs.h"
 #include "ui_text.h"
 #include "ui_tool.h"
 #include "ui_window.h"
 #include "world.h"
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 namespace
 {
@@ -130,6 +135,7 @@ namespace
             for ( const PlayerColor color : colors ) {
                 const fheroes2::Sprite & flag = Assets::getImage( ICN::TOWNWIND, 22 + Color::GetIndex( color ) );
                 fheroes2::Blit( flag, output, offsetX, offsetY );
+                Heirs::glyph( output, { offsetX, offsetY, sptireWidth, flag.height() }, "flag", 2 * Color::GetIndex( color ) );
                 offsetX += sptireWidth;
             }
         }
@@ -178,6 +184,7 @@ namespace
 
             const fheroes2::Sprite & icon = hero->GetPortrait( PORT_SMALL );
             fheroes2::Copy( icon, 0, 0, output, offsetX - icon.width() / 2, pos.y, icon.width(), icon.height() );
+            Heirs::glyph( output, { offsetX - icon.width() / 2, pos.y, icon.width(), icon.height() }, "lord", hero->getPortraitId() - 1 );
 
             if ( drawStats ) {
                 drawHeroStats( hero, offsetX - 26, pos.y + 34, output );
@@ -209,6 +216,7 @@ namespace
             if ( monster.isValid() ) {
                 const fheroes2::Sprite & sprite = Assets::getImage( ICN::MONS32, monster.GetSpriteIndex() );
                 fheroes2::Blit( sprite, output, offsetX - sprite.width() / 2, pos.y - sprite.height() / 2 );
+                Heirs::glyph( output, { offsetX - 21, pos.y - 16, 42, 32 }, "unit", monster.GetID() - 1 );
             }
 
             offsetX += step;
@@ -276,6 +284,16 @@ void Dialog::ThievesGuild( const bool oracle )
     const fheroes2::Sprite & backgroundSprite = Assets::getImage( isEvilInterfaceTown ? ICN::STONEBAK_EVIL : ICN::STONEBAK, 0 );
     fheroes2::Copy( backgroundSprite, 0, 0, display, dialogRoi.x, dialogRoi.y, backgroundSprite.width(), backgroundSprite.height() );
 
+#ifdef __EMSCRIPTEN__
+    // In town the rankings reuse the parent rectangle without creating a StandardWindow.
+    if ( !oracle && Heirs::isPainted( display ) ) {
+        EM_ASM( {
+            if ( window.HeirsInk )
+                window.HeirsInk.panel( HEAPU8, $0, $1, $2, $3, $4, 3, $5 );
+        }, display.image(), dialogRoi.x - 12, dialogRoi.y - 12, dialogRoi.width + 24, dialogRoi.height + 24, &dialogRoi );
+    }
+#endif
+
     const uint32_t thievesGuildCount = oracle ? 0xFF : world.GetKingdom( Settings::Get().CurrentColor() ).GetCountBuilding( BUILD_THIEVESGUILD );
 
     std::vector<ValueColors> valuesForPlayerColors;
@@ -306,6 +324,10 @@ void Dialog::ThievesGuild( const bool oracle )
     fheroes2::Copy( bottomBar, 1, 0, display, dialogRoi.x, offset.y, fheroes2::Display::DEFAULT_WIDTH / 2, barHeight );
     fheroes2::Copy( bottomBar, bottomBar.width() - fheroes2::Display::DEFAULT_WIDTH / 2 + exitWidth - 1, 0, display, dialogRoi.x + fheroes2::Display::DEFAULT_WIDTH / 2,
                     offset.y, fheroes2::Display::DEFAULT_WIDTH / 2 - exitWidth + 1, barHeight );
+
+    if ( !oracle ) {
+        Heirs::shade( display, { dialogRoi.x, offset.y, dialogRoi.width, barHeight } );
+    }
 
     // Exit button.
     offset.x = dialogRoi.x + fheroes2::Display::DEFAULT_WIDTH - exitWidth;
@@ -467,6 +489,11 @@ void Dialog::ThievesGuild( const bool oracle )
         }
     }
 
+#ifdef __EMSCRIPTEN__
+    if ( !oracle ) {
+        EM_ASM( { if ( window.HeirsInk ) window.HeirsInk.release( $0 ); }, &dialogRoi );
+    }
+#endif
     // Fade-out dialog.
     fheroes2::fadeOutDisplay( dialogRoi, !isDefaultScreenSize );
 

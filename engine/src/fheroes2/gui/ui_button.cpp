@@ -460,6 +460,7 @@ namespace fheroes2
                 case ICN::UNIFORM_EVIL_EXIT_BUTTON:
                 case ICN::BUTTON_SMALL_EXIT_EVIL:
                 case ICN::BUTTON_SMALL_EXIT_GOOD:
+                case ICN::BUTTON_GUILDWELL_EXIT:
                     kind = 8;
                     break;
                 case ICN::BUTTON_SMALL_DISMISS_EVIL:
@@ -489,6 +490,10 @@ namespace fheroes2
                 case ICN::BUTTON_VIRTUAL_KEYBOARD_EVIL:
                 case ICN::BUTTON_VIRTUAL_KEYBOARD_GOOD:
                     kind = 14;
+                    break;
+                case ICN::BUTTON_GIFT_GOOD:
+                case ICN::BUTTON_GIFT_EVIL:
+                    kind = 15;
                     break;
                 default:
                     break;

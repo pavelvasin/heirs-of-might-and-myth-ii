@@ -54,6 +54,7 @@ window.HeirsCouncil=(()=>{
   }
   c.save();
   if(sky.naturalWidth)c.drawImage(sky,0,0,960,600);
+  else rect(0,0,960,600,'#081729');
   rect(0,0,960,600,'#03091799');
   HeirsMap.royal(c,s.x,s.y,s.w,s.h);
   label(L('Kingdom overview','Обзор королевства'),480,24,520,23,gold);

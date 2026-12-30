@@ -26,6 +26,24 @@ namespace CastleDialog
 
 namespace HeirsCastle
 {
+    // A visit includes both fades and any nested recruitment, construction
+    // or hero dialogs. Polls alone cannot identify the lifetime of a town.
+    struct Visit final
+    {
+        explicit Visit( const int race )
+        {
+            EM_ASM( { if ( window.HeirsCastle ) window.HeirsCastle.enter( $0 ); }, race );
+        }
+
+        ~Visit()
+        {
+            EM_ASM( { if ( window.HeirsCastle ) window.HeirsCastle.leave(); } );
+        }
+
+        Visit( const Visit & ) = delete;
+        Visit & operator=( const Visit & ) = delete;
+    };
+
     inline uintptr_t address( const char * value )
     {
         return reinterpret_cast<uintptr_t>( value );
@@ -73,8 +91,7 @@ namespace HeirsCastle
         }
     }
 
-    // On entering a child dialog the parent polling loop pauses. The
-    // overlay then yields both drawing and input to the original child.
+    // Child dialogs take input while the illustrated parent remains visible.
     inline bool poll( LocalEvent & events, const bool sleep = true )
     {
         EM_ASM( { if ( window.HeirsCastle ) window.HeirsCastle.present(); } );

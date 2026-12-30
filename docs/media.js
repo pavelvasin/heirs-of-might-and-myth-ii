@@ -33,7 +33,7 @@ window.HeirsMedia=(()=>{
   await Promise.all(Array.from({length:Math.min(online?limit:1,list.length)},take))
  }
  async function volume(file,expected){
-  const uri='Data/'+file+(online&&/^book-0[45]/.test(file)?'?v=110':'');
+  const uri='Data/'+file+(online&&/^book-0[45]/.test(file)?'?v=134':'');
   for(let i=0;;i++){
    const el=document.createElement('script');
    el.src=retryURL(uri,i);

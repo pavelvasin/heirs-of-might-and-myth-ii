@@ -78,7 +78,7 @@ function panel(a,p,x,y,w,h,bg,owner){
  frames.delete(k);frames.set(k,s);
  if(frames.size>12)frames.delete(frames.keys().next().value)
 }
-const keys=window.English?['Cancel','OK','Accept','Decline','Learn','Trade','Yes','No','Exit','Dismiss','Upgrade','Restart','Min','Max','Keyboard','New game','Load game','Restart','Save game','Quick save','Quit']:['Отмена','ОК','Принять','Отклонить','Изучить','Обмен','Да','Нет','Выход','Распустить','Улучшить','Сначала','Мин','Макс','Клавиши','Новая игра','Загрузить','Начать заново','Сохранить','Быстрая запись','Выход'];
+const keys=window.English?['Cancel','OK','Accept','Decline','Learn','Trade','Yes','No','Exit','Dismiss','Upgrade','Restart','Min','Max','Keyboard','Gift','Load game','Restart','Save game','Quick save','Quit']:['Отмена','ОК','Принять','Отклонить','Изучить','Обмен','Да','Нет','Выход','Распустить','Улучшить','Сначала','Мин','Макс','Клавиши','Подарок','Загрузить','Начать заново','Сохранить','Быстрая запись','Выход'];
 const texture=HeirsMedia.picture();texture.src='art/tracery.png';
 function enclosing(p,x,y,w,h){
  return Array.from(frames.values()).reverse().find(s=>s.p===p&&s.x<=x&&s.y<=y&&s.x+s.w>=x+w&&s.y+s.h>=y+h)
@@ -136,11 +136,11 @@ function glyph(a,p,x,y,w,h,kind,id,title,detail){
  s.glyphs.set(x+'/'+y,{x,y,w,h,kind:caption(a,kind),id,title:caption(a,title),detail:caption(a,detail),sample:take(a,p,x,y,w,h)});
  last=''
 }
-function intact(a,p,{x,y,w,h,sample}){
+function intact(a,p,{x,y,w,h,sample},inset=0){
  if(!sample)return false;
- for(let j=0;j<h;j++){
+ for(let j=inset;j<h-inset;j++){
   const row=p+(y+j)*W+x;
-  for(let i=0;i<w;i++)if(a[row+i]!==sample[j*w+i])return false
+  for(let i=inset;i<w-inset;i++)if(a[row+i]!==sample[j*w+i])return false
  }
  return true
 }
@@ -185,6 +185,7 @@ function heraldry(active){
    case 'relic':cell=window.HeirsHero?.relicTile(id);break;
    case 'secondary':cell=window.HeirsHero?.skillTile(id);break;
    case 'resource':atlas=goods;cols=4;cell=id;break;
+   case 'market':window.HeirsCastle?.building(ctx,id,x,y,w,h);continue;
    case 'primary':atlas=regalia;cols=4;cell=[8,13,14,9][id];break;
    case 'luck':cell=32;break;
    case 'morale':atlas=regalia;cols=4;cell=5;break;
@@ -221,6 +222,7 @@ function heraldry(active){
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f9e8bf';ctx.font='10.5px Georgia, serif';
   if(title)ctx.fillText(title,cx,y+9,w-7);
   if(detail){ctx.fillStyle='#ffda89';ctx.font='bold 11px Georgia, serif';ctx.fillText(detail,cx,y+h-9,w-7)}
+  if(glyph.selected){ctx.strokeStyle='#ffd785';ctx.lineWidth=1.4;ctx.strokeRect(x+.8,y+.8,w-1.6,h-1.6)}
   if(kind==='luck'||kind==='morale'){
    ctx.font='bold 18px Georgia, serif';ctx.fillStyle=id?'#9ff2bd':'#ff8978';
    ctx.fillText(id?'+':'−',x+w-9,y+h-9,15)
@@ -228,15 +230,15 @@ function heraldry(active){
   stats.glyphs++;ctx.restore()
  }
 }
-function recruits(a,p,x,y,id,count,buy,ptr,choice,minimum){
- const s=enclosing(p,x,y,299,272);
- if(!s||s.w!==331||s.h!==304||id<0||id>=66)return;
- s.offer={x,y,id,count,buy,coin:Array.from(new Int32Array(a.buffer,ptr,21)),choice,minimum};
+function recruits(a,p,x,y,id,count,buy,ptr,choice,minimum,info=false){
+ const w=info?289:299,h=info?141:272;
+ const s=enclosing(p,x,y,w,h);
+ if(!s||s.w!==w+32||s.h!==h+32||id<0||id>=66)return;
+ s.offer={x,y,id,count,buy,coin:Array.from(new Int32Array(a.buffer,ptr,info?7:21)),choice,minimum,info};
  last=''
 }
 function hirePanel(s){
- const {x,y,id,count,buy,coin,choice,minimum}=s.offer;
- if(!goods.naturalWidth||!window.Actors?.fit)return;
+ const {x,y,id,count,buy,coin,choice,minimum,info}=s.offer;
  ctx.save();ctx.translate(x,y);ctx.shadowBlur=0;
  const c=ctx,L=(a,b)=>window.English?a:b;
  const text=(str,x,y,size,w,tint='#f9ebc8')=>{
@@ -248,14 +250,18 @@ function hirePanel(s){
   if(hot){c.fillStyle='#26605b73';c.fillRect(x+1,y+1,w-2,h-2)}
  };
  const icon=(i,x,y,r)=>{
+  if(!goods.naturalWidth){
+   text(L(['Wood','Mercury','Ore','Sulfur','Crystal','Gems','Gold'],['Дерево','Ртуть','Руда','Сера','Кристалл','Самоцвет','Золото'])[i],x,y,10,r*3);
+   return
+  }
   const a=goods.width/4,b=goods.height/4;
   c.drawImage(goods,a*(i%4)+3,b*Math.floor(i/4)+3,a-6,b-6,x-r,y-r,r*2,r*2)
  };
  HeirsMap.royal(c,-16,-16,s.w,s.h);
- text(UnitNames[id],149,10,18,259,'#ffda92');
+ text(UnitNames[id],(s.w-32)/2,10,18,259,'#ffda92');
  plate(22,25,82,88);
  const seq=window.Sprites?.units?.[id]?.seq;
- Actors.fit(c,id,seq?.[7]?.[0]??0,63,69,76,79);
+ window.Actors?.fit?.(c,id,seq?.[7]?.[0]??0,63,69,76,79);
  text(L('Available','Доступно')+'   '+count,63,124,11,118);
  if(choice){text('‹',12,72,22,14);text('›',112,72,22,14)}
  text(L('Cost per creature','Цена за существо'),201,35,12,159,'#fee1ac');
@@ -265,6 +271,7 @@ function hirePanel(s){
   const i=pay[j],cx=202+(j-(pay.length-1)/2)*65;
   icon(i,cx,71,19);text(coin[i],cx,99,13,61)
  }
+ if(info){c.restore();return}
  text(L('Recruit','Нанять'),64,154,13,96);
  plate(116,140,67,27);
  text(buy,149,154,15,61,'#fff4cb');
@@ -294,6 +301,7 @@ function buttons(s){
  }
 }
 function illustrated(s){
+ if(s.offer){hirePanel(s);return true}
  if(s.council){HeirsCouncil.draw(ctx,s,heraldry,dusk);return true}
  if(window.HeirsScenario?.draw(ctx,s))return true;
  if(s.menu){HeirsMap.royal(ctx,s.x,s.y,s.w,s.h);buttons(s);return true}
@@ -315,7 +323,7 @@ function verify(a,p,s){
  if(s.surface){
   // Fade frames and child windows overwrite the underlying pixels.
   // Illustrated windows have an explicit lifetime supplied by the engine.
-  if(s.owner&&(s.menu||s.almanac||s.promotion))return true;
+  if(s.owner&&(s.menu||s.almanac||s.promotion||s.offer))return true;
   let hit=0,count=0;
   for(let i=1;i<18;i++){
    const u=Math.floor(i*s.w/19),v=Math.floor(i*s.h/19);
@@ -387,8 +395,7 @@ function unit(x,y,id,count,flip,battle,withButtons,mirror){
  const byId=k=>document.getElementById(k);
  if(dusk.naturalWidth)layer(dusk);
  if(HeirsMap.active)layer(byId('landscape'));
- if(window.HeirsCastle?.active)layer(byId('cities'));
- else if(boxes.some(s=>s.offer||s.w===672)&&!battle)layer(window.HeirsCastle?.backdrop);
+ if(!battle)window.HeirsCastle?.copyTo?.(b);
  if(window.HeirsHero?.active)layer(byId('character-sheet'));
  if(battle){layer(byId('glass'));layer(byId('magic'))}
  if(!paper.hidden)layer(paper);
@@ -455,6 +462,10 @@ function display(a,p,w,h,rx,ry,rw,rh,pal){
  }
  const enabled=w===W&&h===H&&window.Gold?.pref?.hd!==false;
  const map=window.HeirsMap,combat=window.HeirsBattle?.active;
+ const town=window.HeirsCastle;
+ // The map has rendered by this point. Keep the last town until its
+ // successor has a real frame, including a return to the kingdom list.
+ if(map?.active||combat||boxes.some(s=>s.council))town?.handoff?.();
  if(combat)window.HeirsBattle.orders(a,p,w,h);
  if(lasting)part();
  if(enabled&&inspector){
@@ -462,24 +473,39 @@ function display(a,p,w,h,rx,ry,rw,rh,pal){
   else if(last!=='unit'||paper.hidden){prepare();paintUnit();last='unit'}
   return
  }
- const show=enabled&&boxes.length&&!window.HeirsCastle?.active&&!(window.HeirsHero?.active&&!window.HeirsHero.behind)&&!window.HeirsFolio?.active&&(!map?.active||!!map.dialog||boxes.some(s=>s.menu||s.promotion||s.almanac||s.council||window.HeirsScenario?.owns(s)));
+ const recruiting=boxes.some(s=>s.offer);
+ const show=enabled&&boxes.length&&(!town?.active||recruiting)&&!(window.HeirsHero?.active&&!window.HeirsHero.behind)&&!window.HeirsFolio?.active&&(!map?.active||!!map.dialog||recruiting||boxes.some(s=>s.menu||s.promotion||s.almanac||s.council||window.HeirsScenario?.owns(s)));
  if(!show){conceal();last='';return}
- const stack=boxes.filter(s=>!(combat&&s.w===672&&s.h===512)&&s.w>64&&s.h>55&&s.w*s.h<.9*W*H);
+ const stack=boxes.filter(s=>!((combat||town?.covered)&&s.w===672&&s.h===512)&&s.w>64&&s.h>55&&s.w*s.h<.9*W*H);
  if(!stack.length){conceal();last='';return}
  paint(a,p,pal,stack);
  }catch(e){conceal();if(!stats.errors++)console.warn('Window lettering',e)}
 }
 function paint(a,p,pal,stack){
  const s=stack.at(-1),{x,y,w,h}=s;
+ if(s.offer){
+  // Both the actionable offer and the right-click info panel own their
+  // entire rectangle. Never punch a hole for the native price or monster.
+  const parent=stack.find(v=>v.council);
+  const signature='hire/'+s.id+'/'+goods.naturalWidth+'/'+HeirsPanels.revision+'/'+Number(!!window.HeirsCastle?.covered)+'/'+parent?.council.revision;
+  if(last===signature&&!paper.hidden)return;
+  prepare();
+  if(parent&&!window.HeirsCastle?.covered)illustrated(parent);
+  if(parent||window.HeirsCastle?.covered){ctx.fillStyle='#020b1c80';ctx.fillRect(0,0,W,H)}
+  hirePanel(s);last=signature;stats.repairs++;return
+ }
  const words=lines.filter(v=>v.x>=x+7&&v.x+v.w<=x+w-5&&v.y>=y+6&&v.y+v.h<=y+h-4);
  let signature=s.id+'|'+HeirsPanels.revision+'|'+words.map(v=>[v.text,v.x,v.y].join('/')).join('|');
  if(s.council)signature+='|'+s.council.revision;
  const active=[];
  for(const glyph of s.glyphs.values()){
   const visible=intact(a,p,glyph);
+  // The marketplace cursor replaces the rim of a resource slot.
+  const selected=!visible&&glyph.kind==='resource'&&glyph.w===34&&glyph.h===34&&intact(a,p,glyph,4);
   // The sparse window sample below can miss a small occlusion of an icon.
-  signature+=visible?'1':'0';
-  if(visible)active.push(glyph)
+  signature+=visible?'1':selected?'2':'0';
+  if(visible)active.push(glyph);
+  else if(selected)active.push({...glyph,selected:true})
  }
  const covers=active.filter(g=>g.kind==='creature');
  for(let r=0;r<h;r+=5)for(let j=0;j<w;j+=5){
@@ -520,10 +546,21 @@ function paint(a,p,pal,stack){
    curr.set(s.surface.subarray(row*w+l,row*w+r),row*w+l)
   }
  }
- for(let i=0;i<curr.length;i++)pixels[i*4+3]=curr[i]===s.surface[i]?255:0;
- mc.putImageData(data,0,0);
  window.HeirsMap.royal(ctx,x,y,w,h);
- underpaint(s);ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,x,y,w,h);ctx.globalCompositeOperation='source-over';
+ underpaint(s);
+ if(window.HeirsCastle?.covered){
+  // Child dialogs such as trade have sliders, borders and prices of their own.
+  // Draw only those widget pixels over the panel. The town stays opaque.
+  for(let i=0;i<curr.length;i++)if(curr[i]!==s.surface[i]){
+   const color=pal+curr[i]*3,j=i*4;
+   pixels[j]=a[color];pixels[j+1]=a[color+1];pixels[j+2]=a[color+2];pixels[j+3]=255
+  }
+  mc.putImageData(data,0,0);ctx.drawImage(mask,x,y,w,h)
+ }else{
+  for(let i=0;i<curr.length;i++)pixels[i*4+3]=curr[i]===s.surface[i]?255:0;
+  mc.putImageData(data,0,0);
+  ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,x,y,w,h);ctx.globalCompositeOperation='source-over'
+ }
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#010207';ctx.shadowBlur=1.6*scale;
  for(const v of rows){
   const size=Math.min(22,Math.max(9,v.height*1.13));
@@ -532,13 +569,7 @@ function paint(a,p,pal,stack){
   ctx.fillText(v.text,v.x+v.w/2,v.top+v.height*.55,v.w+.8)
  }
  ctx.shadowBlur=0;heraldry(active);
- if(s.offer)hirePanel(s);
- else for(const item of visible)HeirsPanels.button(ctx,item,keys[item.key]);
- const city=window.HeirsCastle?.backdrop;
- if(!window.HeirsBattle?.active&&city?.width&&stack.some(v=>v.w===672&&v.h===512)&&s.w<672){
-  ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(x,y,w,h);ctx.clip('evenodd');
-  ctx.drawImage(city,0,0,W,H);ctx.fillStyle='#0405128a';ctx.fillRect(0,0,W,H);ctx.restore()
- }
+ for(const item of visible)HeirsPanels.button(ctx,item,keys[item.key]);
  if(inspector)outside(s,paintUnit);
  else if(stack.length>1)outside(s,()=>{for(const parent of stack.slice(0,-1))illustrated(parent)});
  stats.repairs++

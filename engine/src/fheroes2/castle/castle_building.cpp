@@ -496,6 +496,13 @@ bool CastleDialog::FadeBuilding::updateFadeAlpha()
 void CastleDialog::redrawAllBuildings( const Castle & castle, const fheroes2::Point & offset, const BuildingsRenderQueue & buildings,
                                        const CastleDialog::FadeBuilding & alphaBuilding, const uint32_t animationIndex )
 {
+#ifdef __EMSCRIPTEN__
+    // The browser draws the panorama from the same building queue. Its
+    // geometry and fade state are maintained by the caller, independently.
+    if ( EM_ASM_INT( { return ( window.HeirsCastle && window.HeirsCastle.visiting ) ? 1 : 0; } ) ) {
+        return;
+    }
+#endif
     redrawCastleBuildings( castle, offset, buildings, alphaBuilding, animationIndex );
     fheroes2::drawCastleName( castle, fheroes2::Display::instance(), offset );
 }

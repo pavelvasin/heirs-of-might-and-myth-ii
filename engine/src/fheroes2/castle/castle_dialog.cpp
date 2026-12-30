@@ -221,6 +221,9 @@ namespace
 Castle::CastleDialogReturnValue Castle::OpenDialog( const bool openConstructionWindow, const bool openMageGuildWindow, const bool fade,
                                                     const bool renderBackgroundDialog )
 {
+#ifdef __EMSCRIPTEN__
+    const HeirsCastle::Visit visit( _race );
+#endif
     // Set the cursor image. This dialog does not require a cursor restorer. It is called from other dialogs that have the same cursor
     // or from the Game Area that will set the appropriate cursor after this dialog is closed.
     Cursor::Get().SetThemes( Cursor::POINTER );

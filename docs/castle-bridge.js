@@ -17,7 +17,7 @@ for(const name of [...skins,...skins.map(key=>'houses-'+key),'lords0','lords1','
  img.src=new URL((name==='bounty'||name==='keeps'?'world/':'art/')+name+'.webp',src)
 }
 let draft,view,stage,base,c,raf=0,live=false,enabled=true,painted=false,broken=false;
-let inTownPoll=false,nativeHook=false,lastPoll=0;
+let inTownPoll=false,visits=0,departing=false;
 let W=1280,H=800,mouse=[-1,-1],targets=[],hint='',lastFrame=-90,prev='';
 function packet(bytes,loc,len){
  if(!enabled||broken||window.Gold?.pref?.hd===false)return;
@@ -126,10 +126,10 @@ function photo(name,x,y,w,h,fy=.46){
  const ratio=max(w/im.width,h/im.height),sw=w/ratio,sh=h/ratio;
  c.drawImage(im,(im.width-sw)*.5,(im.height-sh)*fy,sw,sh,x,y,w,h)
 }
-function tile(name,id,x,y,w,h,cols=6,rows=3){
+function tile(name,id,x,y,w,h,cols=6,rows=3,target=c){
  const im=images[name];if(!im?.naturalWidth)return;
  const i=id%cols,j=floor(id/cols),sw=im.width/cols,sh=im.height/rows;
- c.drawImage(im,i*sw+2,j*sh+2,sw-4,sh-4,x,y,w,h)
+ target.drawImage(im,i*sw+2,j*sh+2,sw-4,sh-4,x,y,w,h)
 }
 function seal(k,id,x,y,r){
  tile(k,id,x-r,y-r,r*2,r*2,4,4)
@@ -550,24 +550,63 @@ function offer(t,skin){
   if(!view.controls[8].active)badge(m+207,y+height-57,5)
  }
 }
-let panorama,pointed='';
+let pointed='';
+function attach(){
+ if(!stage){
+  base=document.getElementById('canvas');stage=document.getElementById('cities');
+  if(!stage||!base)return false;
+  c=stage.getContext('2d')
+ }
+ stage.hidden=false;HeirsMedia.wake(stage);
+ return true
+}
+// OpenDialog owns the presentation across fades and child event loops.
+// A fade happens before the engine has even sent the first town record.
+function enter(race){
+ if(!enabled||window.Gold?.pref?.hd===false||!attach())return;
+ if(visits++)return;
+ departing=false;broken=false;
+ base.parentElement.dataset.court='';
+ if(painted)return;
+ const landscape=document.getElementById('landscape');
+ const haveMap=window.HeirsMap?.active&&landscape?.width>1;
+ W=960;H=600;wing=0;
+ stage.style.setProperty('width','100%','important');stage.style.left='0';stage.style.right='auto';
+ HeirsMedia.wake(stage,haveMap?landscape.width:1920,haveMap?landscape.height:1200);
+ c.setTransform(stage.width/W,0,0,stage.height/H,0,0);
+ c.fillStyle=ink;c.fillRect(0,0,W,H);
+ if(haveMap)c.drawImage(landscape,0,0,W,H);
+ else photo(skins[index(race)],0,0,W,H);
+ painted=true
+}
+function suspend(){
+ live=false;inTownPoll=false;
+ if(raf)cancelAnimationFrame(raf);
+ raf=0;prev='';targets=[]
+}
+function leave(){
+ if(!visits||--visits)return;
+ suspend();departing=true;draft=null
+}
+function handoff(){
+ if(departing)clear()
+}
+function copyTo(target){
+ if(!painted||!stage)return;
+ const cut=stage.width*wing/(W+2*wing);
+ target.drawImage(stage,cut,0,stage.width-cut*2,stage.height,0,0,target.canvas.width,target.canvas.height)
+}
 function clear(){
+ suspend();departing=false;
  if(painted&&c){
-  if(view&&stage.width>0){
-   if(!panorama)panorama=document.createElement('canvas');
-   panorama.width=1920;panorama.height=1200;
-   const cut=stage.width*wing/(W+2*wing);
-   panorama.getContext('2d').drawImage(stage,cut,0,stage.width-cut*2,stage.height,0,0,1920,1200)
-  }
-  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,stage.width,stage.height);HeirsMedia.rest(stage);
+  stage.hidden=true;HeirsMedia.rest(stage);delete base.parentElement.dataset.court;
   const host=document.getElementById('stage');delete host.dataset.town;host.style.removeProperty('background');
  }
  painted=false;targets=[];view=null;prev='';mouse=[-1,-1]
 }
 function paint(t){
  raf=0;
- if(!nativeHook&&!inTownPoll&&t-lastPoll>155)live=false;
- if(!live||!draft||!enabled||broken||window.Gold?.pref?.hd===false){clear();return}
+ if(!live||!draft||!enabled||broken||window.Gold?.pref?.hd===false)return;
  try{
   const key=draft.name+':'+draft.mode;
   if(key!==prev)mouse=[-1,-1];
@@ -585,26 +624,28 @@ function paint(t){
    [homes,construction,guild,well,offer,offer][view.mode](t,skin)
   }
   raf=requestAnimationFrame(paint)
- }catch(e){broken=true;clear();console.error('City layer',e)}
+ }catch(e){broken=true;suspend();console.error('City layer',e)}
 }
 function present(){
  if(!enabled||broken||!draft||window.Gold?.pref?.hd===false)return;
- if(!stage){
-  base=document.getElementById('canvas');stage=document.getElementById('cities');
-  if(!stage||!base)return;
-  c=stage.getContext('2d')
- }
+ if(!attach())return;
+ const changed=!live||!view||view.mode!==draft.mode||view.name!==draft.name||view.race!==draft.race;
  live=true;inTownPoll=true;
- if(!raf)raf=requestAnimationFrame(paint)
+ if(changed){
+  if(raf)cancelAnimationFrame(raf);
+  prev='';paint(performance.now())
+ }
 }
 function pause(){
- inTownPoll=false;lastPoll=performance.now()
+ inTownPoll=false
 }
 // SDL can yield while submitting a frame, between consecutive polls of
 // the same dialog. Only a new, unmarked native event loop owns a child UI.
 function eventLoop(){
- nativeHook=true;
- if(!inTownPoll&&live){live=false;clear()}
+ if(!inTownPoll&&live){
+  if(visits)suspend();
+  else clear()
+ }
 }
 function aim(u,v){
  for(let i=targets.length-1;i>=0;i--){
@@ -637,6 +678,9 @@ function input(e){
 }
 for(const type of ['mousemove','mousedown','mouseup','click','dblclick','contextmenu','wheel','touchstart','touchend','touchmove'])
  addEventListener(type,input,{capture:true,passive:true});
-return Object.freeze({packet,present,pause,eventLoop,display(){},get active(){return live&&painted},get view(){return view},get targets(){return targets},get backdrop(){return panorama},forget(){broken=false;panorama=null},
- setEnabled(value){enabled=!!value;if(!enabled){live=false;clear()}}})
+return Object.freeze({packet,present,pause,eventLoop,enter,leave,handoff,copyTo,display(){},
+ building(target,id,x,y,w,h){tile('houses-'+skins[view?.race??0],id,x,y,w,h,6,3,target)},
+ get visiting(){return visits>0},get covered(){return painted},get active(){return live&&painted},get view(){return view},get targets(){return targets},
+ forget(){broken=false;handoff()},
+ setEnabled(value){enabled=!!value;if(!enabled){visits=0;clear()}}})
 })();
