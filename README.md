@@ -6,7 +6,7 @@
 
 Choose a realm, lead an army and fight for the succession. Start with **Enter the game → Standard game → Broken Alliance** or use **Battle only** to try a tactical encounter. English is the default. Select **Русский** on the title screen to switch languages. Scenario names and story text can retain the language of their maps.
 
-The first web load transfers several hundred megabytes. The offline edition works by opening `Browser/index.html` after extracting the entire ZIP. Use a current desktop browser with WebAssembly, WebGL and gzip streams. Saves live in browser storage on this device. Use **S** on the adventure map to save and **Load game** in the main menu to resume. Browser profiles, the offline folder and the Mac app have separate saves.
+The offline edition works by opening `Browser/index.html` after extracting the entire ZIP. Use a current desktop browser with WebAssembly, WebGL and gzip streams. Saves live in browser storage on this device. Use **S** on the adventure map to save and **Load game** in the main menu to resume. Browser profiles, the offline folder and the Mac app have separate saves.
 
 The Mac app bundles the same game in WebKit. It targets macOS 13 or later on Apple silicon and Intel. The app has a local ad hoc signature and has not been notarized by Apple. The repository includes the Swift project and a local build script.
 
@@ -19,6 +19,12 @@ The Mac app bundles the same game in WebKit. It targets macOS 13 or later on App
 | **66 creatures** with illustrated army rolls, combat animation and a frame viewer in the Bestiary | **67 effects** in the Grimoire, including two creature abilities |
 
 The package contains six campaigns with 47 mission files, 184 videos and 48 music files, including alternate town themes in Settings. The game runs without a separate installation or a file import.
+
+## Version 1.3.0
+
+To move a game between browsers, save your turn with **S**. Choose **☰ → Transfer saves** and download a single save or all of them. In the other browser, open **Saves → Import file** on the title screen, select your `.heirs` file and confirm. Both copies are kept if the names match. Use **Load game** to resume.
+
+Music, videos and animation sheets load on demand. This version updates recruitment, unit cards, map tooltips, skill selection, the kingdom overview and the world map. Trees and rocks have more variations and the shoreline has a band of surf.
 
 ## Version 1.2.0
 
