@@ -11,8 +11,8 @@ window.HeirsFolio = (() => {
     sheet.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;display:none';
     table.append(sheet);
     const c = sheet.getContext('2d');
-    const parchment = new Image();
-    const realm = new Image();
+    const parchment = HeirsMedia.picture();
+    const realm = HeirsMedia.picture();
     realm.onload=()=>{ if (page && !paused) paint(); };
     const L = (en,ru) => window.English ? en : ru;
     const tau = Math.PI * 2;

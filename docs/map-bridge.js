@@ -8,7 +8,7 @@ const src=new URL('world/',document.currentScript?.src||document.baseURI);
 const art={},images=['ground','clouds','wild','bounty','sites','keeps','ride'];
 let revision=0,land=null,mini=null,radarHash=0,point=null,buttons=[],hover=null;
 const ready=Promise.all(images.map(key=>new Promise(done=>{
- const el=art[key]=new Image();
+ const el=art[key]=HeirsMedia.picture();
  el.onload=()=>{revision++;done(true)};el.onerror=()=>{console.warn('Missing world illustration',key);done(false)};
  el.src=new URL(key+'.webp',src).href;
 })));
@@ -475,7 +475,7 @@ input.after(canvas);
 const stats={frames:0,changes:0,hidden:0,errors:0};
 const special={};
 for(const [key,file] of Object.entries({mist:'world/mist.png',panel:'art/panel.png',icons:'art/regalia.png',a:'art/lords0.webp',b:'art/lords1.webp',d:'art/lords2.webp'})){
- const im=special[key]=new Image();im.src=file;im.onload=()=>{revision++;redraw=true}
+ const im=special[key]=HeirsMedia.picture();im.src=file;im.onload=()=>{revision++;redraw=true}
 }
 let draft=null,shown=false,redraw=false,baseline=null,prev=null,ui=null,timer=0,tip=null,modal=null,player=null;
 const decode=p=>{if(!p)return '';let a=Module.HEAPU8||window.HEAPU8;if(!a)return '';let end=p;while(end<p+190&&a[end])end++;let s=a.subarray(p,end),v=utf.decode(s);return v.includes('�')?(window.English?latin:win).decode(s):v};

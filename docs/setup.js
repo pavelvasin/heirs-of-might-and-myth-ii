@@ -9,7 +9,7 @@ sheet.id='scenario-settings';
 sheet.setAttribute('aria-hidden','true');
 sheet.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;z-index:8';
 table.append(sheet);
-const keeps=new Image();
+const keeps=HeirsMedia.picture();
 keeps.onload=()=>{stamp=''};
 keeps.src='world/keeps.webp';
 const L=(en,ru)=>window.English?en:ru;

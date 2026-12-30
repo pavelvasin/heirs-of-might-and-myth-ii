@@ -47,7 +47,7 @@ function parse(heap,p,len){
 }
 function image(name){
  if(!art[name]){
-  const im=art[name]=new Image();
+  const im=art[name]=HeirsMedia.picture();
   im.src=new URL('art/'+name+'.webp',src);
  }
  return art[name];

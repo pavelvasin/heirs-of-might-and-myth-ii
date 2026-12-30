@@ -271,7 +271,7 @@ window.Grimoire=(()=>{
  const folder=new URL('art/',document.currentScript.src);
  let index=3,canvas,c,heading,copy,counter,controls,list,back,started=-10000,frame,paused=false;
  const scenes=['field','lava','snow','swamp','sea','desert','dirt'],images=scenes.map(n=>{
-  const i=new Image();i.src=new URL(n+'.webp',folder);return i
+  const i=HeirsMedia.picture();i.src=new URL(n+'.webp',folder);return i
  });
  const css=document.createElement('style');
  css.textContent=`

@@ -10,14 +10,17 @@
  const drawn=Array(units.length).fill(false);
  const tag=i=>String(i).padStart(2,'0');
  const enabled=data.flatMap((a,i)=>a?(a.bonus?[i,i+100]:[i]):[]);
- const ready=Promise.all(enabled.map(i=>{
-  const img=new Image();img.decoding='async';
+ const loadPage=i=>{
+  const img=HeirsMedia.picture();img.decoding='async';
   return new Promise((resolve,reject)=>{
    img.onload=()=>{pages[i]=img;if(i<100)drawn[i]=true;resolve(i)};
    img.onerror=()=>reject(Error('Missing combat page '+tag(i)));
    img.src=new URL(tag(i)+'.webp',source).href;
   })
- }));
+ };
+ const ready=HeirsMedia.online?HeirsMedia.each(enabled,4,loadPage):Promise.all(enabled.map(loadPage));
+ // The engine waits for this promise after loading the data volumes.
+ ready.catch(()=>{});
  const wide=new Set([7,8,14,27,28,29,31,34,35,36,37,39,42,56,58]);
  const wings=new Set([20,28,30,31,35,36,37,42,52,53,56,59,60,63]);
  const dragon=new Set([19,28,35,36,37]);

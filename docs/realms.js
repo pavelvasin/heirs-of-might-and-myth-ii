@@ -307,7 +307,7 @@
     q('seal').innerHTML = svg(crest+town.icon,'0 0 64 64','rg-crest');
     if (!reduced.matches) q('caption').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:450});
     const url = new URL(town.id==='necro'?'art/ossuary.png':'art/'+town.id+'.webp',base).href;
-    const image = new Image();
+    const image = HeirsMedia.picture();
     image.alt = town.title;
     image.onload = () => {
       if (!dialog.open || id !== artID) return;

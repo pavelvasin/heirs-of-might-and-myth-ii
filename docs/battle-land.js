@@ -4,7 +4,7 @@
 window.HeirsLand=(()=>{
 'use strict';
 const keys=['sea','field','snow','swamp','lava','desert','dirt','waste','beach','snow','orchard','woodland'];
-const images=keys.map(name=>{const im=new Image();im.src='art/'+name+(['woodland','orchard'].includes(name)?'.png':'.webp');return im});
+const images=keys.map(name=>{const im=HeirsMedia.picture();im.src='art/'+name+(['woodland','orchard'].includes(name)?'.png':'.webp');return im});
 const make=()=>document.createElement('canvas'),mask=make(),paper=make(),brush=mask.getContext('2d'),c=paper.getContext('2d');
 let terrain=-1,w=0,h=0,layers=[],pixels=null;
 const stats={frames:0,errors:0};

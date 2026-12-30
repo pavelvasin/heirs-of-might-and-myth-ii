@@ -13,7 +13,7 @@ const utf=new TextDecoder(),rus=new TextDecoder('windows-1251'),latin=new TextDe
 const {min,max,sin,cos,floor}=Math,turn=Math.PI*2;
 const index=n=>31-Math.clz32(n);
 for(const name of [...skins,...skins.map(key=>'houses-'+key),'lords0','lords1','lords2','bounty','keeps']){
- const img=images[name]=new Image();
+ const img=images[name]=HeirsMedia.picture();
  img.src=new URL((name==='bounty'||name==='keeps'?'world/':'art/')+name+'.webp',src)
 }
 let draft,view,stage,base,c,raf=0,live=false,enabled=true,painted=false,broken=false;
@@ -117,7 +117,7 @@ function region(x,y,w,h,to,label,notice){
  return selected
 }
 const palace=()=>['#edc886','#f1af6e','#9ff5c8','#dfa8ff','#a5dcff','#98edcd'][view.race]||gold;
-const regalia=new Image(),tracery=new Image();
+const regalia=HeirsMedia.picture(),tracery=HeirsMedia.picture();
 regalia.src=new URL('art/regalia.png',src);tracery.src=new URL('art/tracery.png',src);
 images.necro.src=new URL('art/ossuary.png',src);
 let wing=0;
@@ -150,7 +150,7 @@ function inset(x,y,w,h,glow=false,weight=1){
  if(glow)gradient(x+1,y+1,w-2,h-2,palace()+'3c',palace()+'0f');
  c.restore()
 }
-images.filigree=new Image();images.filigree.src=new URL('art/panel.png',src);
+images.filigree=HeirsMedia.picture();images.filigree.src=new URL('art/panel.png',src);
 function mark(n,x,y,s){
  if(!regalia.naturalWidth)return;
  c.save();c.beginPath();c.arc(x,y,s*.49,0,turn);c.clip();

@@ -2,7 +2,7 @@
 const Gold = window.Gold = (() => {
 'use strict';
 const $=id=>document.getElementById(id);
-let flashTimer, playing=false, packReady, activeTown='knight', activeUnit=-1;
+let flashTimer, playing=false, activeTown='knight', activeUnit=-1;
 const stored=(k,d)=>{try{return localStorage.getItem('enroth.'+k)??d}catch{return d}};
 const remember=(k,v)=>{try{localStorage.setItem('enroth.'+k,v)}catch{}};
 const pref={hd:true, magic:stored('magic','1')==='1', intro:stored('intro','0')==='1', sw:stored('sw','0')==='1',menuMusic:stored('menuMusic','1')==='1'};
@@ -20,7 +20,8 @@ function bytes(s){
  for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i);return a
 }
 function load(index,base64){
- packReady=(async()=>{
+ const source=document.currentScript;
+ source.unpacked=(async()=>{
   const gzip=new Blob([bytes(base64)]).stream().pipeThrough(new DecompressionStream('gzip'));
   const data=new Uint8Array(await new Response(gzip).arrayBuffer());
   const fs=Module.FS;
@@ -30,13 +31,8 @@ function load(index,base64){
    fs.writeFile(path,data.subarray(offset,offset+length),{canOwn:true});
   }
   return data.length;
- })()
-}
-function script(file){
- return new Promise((resolve,reject)=>{
-  const s=document.createElement('script');s.src='Data/'+file+(/^https?:$/.test(location.protocol)&&/^book-0[45]/.test(file)?'?v=110':'');
-  s.onload=()=>{s.remove();resolve()};s.onerror=()=>reject(new Error(tr('Missing file '+file,'Файл '+file+' недоступен')));document.body.appendChild(s)
- })
+ })();
+ source.unpacked.catch(()=>{})
 }
 async function init(){
  const fs=Module.FS;
@@ -54,11 +50,10 @@ async function init(){
  fs.writeFile('/fheroes2.cfg',keep.join('\n')+'\n');
  const total=Gold.parts.reduce((n,p)=>n+p[1],0);
  let done=0;
- for(const [name,size] of Gold.parts){
-  packReady=null;await script(name);
-  if(await packReady!==size)throw Error(tr('Invalid data — ','Данные повреждены — ')+name);
+ await HeirsMedia.each(Gold.parts,3,async([name,size])=>{
+  await HeirsMedia.volume(name,size);
   done+=size;loading(tr('Enroth','Энрот')+'  ·  '+Math.round(done*100/total)+' %',done/total);
- }
+ });
  for(const key of ['data','music','anim']) {try {fs.symlink('/game/'+key,'/'+key)}catch(e){console.warn('alias',key,e.message)}}
  await Promise.all([Actors.ready]);
  $('play').disabled=false;loading(tr("97 scenarios   \u00b7   6 campaigns",'97 сценариев   ·   6 кампаний'),1);

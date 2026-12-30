@@ -5,7 +5,7 @@ window.Muster=(()=>{
 const pictures=new Map();
 const art=(name)=>{
  if(!pictures.has(name)){
-  const image=new Image();image.src='art/'+name+(['tracery','orchard','woodland'].includes(name)?'.png':'.webp');pictures.set(name,image);
+  const image=HeirsMedia.picture();image.src='art/'+name+(['tracery','orchard','woodland'].includes(name)?'.png':'.webp');pictures.set(name,image);
  }
  return pictures.get(name);
 };

@@ -52,7 +52,7 @@ function panel(a,p,x,y,w,h,bg){
  if(frames.size>12)frames.delete(frames.keys().next().value)
 }
 const keys=window.English?['Cancel','OK','Accept','Decline','Learn','Trade','Yes','No','Exit','Dismiss','Upgrade','Restart','Min','Max','Keyboard']:['Отмена','ОК','Принять','Отклонить','Изучить','Обмен','Да','Нет','Выход','Распустить','Улучшить','Сначала','Мин','Макс','Клавиши'];
-const texture=new Image();texture.src='art/tracery.png';
+const texture=HeirsMedia.picture();texture.src='art/tracery.png';
 function enclosing(p,x,y,w,h){
  return Array.from(frames.values()).reverse().find(s=>s.p===p&&s.x<=x&&s.y<=y&&s.x+s.w>=x+w&&s.y+s.h>=y+h)
 }
@@ -83,7 +83,7 @@ function underpaint(s){
  }
  ctx.restore()
 }
-const goods=new Image();goods.src='world/bounty.webp';
+const goods=HeirsMedia.picture();goods.src='world/bounty.webp';
 function recruits(a,p,x,y,id,count,buy,ptr,choice,minimum){
  const s=enclosing(p,x,y,299,272);
  if(!s||s.w!==331||s.h!==304||id<0||id>=66)return;
@@ -181,7 +181,7 @@ function verify(a,p,s){
  return hit>=count*.95
 }
 // The title painting continues behind native windows such as Load and Setup.
-const mat=document.createElement('canvas'),mctx=mat.getContext('2d'),dusk=new Image(),cut=document.createElement('canvas'),brush=cut.getContext('2d');
+const mat=document.createElement('canvas'),mctx=mat.getContext('2d'),dusk=HeirsMedia.picture(),cut=document.createElement('canvas'),brush=cut.getContext('2d');
 dusk.src='art/dusk.webp';mat.style.cssText='position:absolute;inset:0;z-index:1;pointer-events:none';
 document.getElementById('canvas').after(mat);
 mat.id='underpainting';mat.hidden=true;
