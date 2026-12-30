@@ -79,7 +79,7 @@ class Results:
             yield '  ' + ', '.join(f'{field} {v[0]}/{v[1]}' for (group, field), v in self.counts.items() if group == key)
         yield ''
         checks = [v for k,v in self.totals.items() if k not in ('Rare-cost fixture', 'Spell graphics')]
-        yield 'Gameplay parameters compared directly with DOS: ' + str(sum(a for a,b in checks)) + '/' + str(sum(b for a,b in checks)) + ' equal.'
+        yield 'Gameplay checks against DOS tables and rules: ' + str(sum(a for a,b in checks)) + '/' + str(sum(b for a,b in checks)) + ' equal.'
         yield ''
         yield 'Differences'
         yield from (self.bad or ['None'])
@@ -90,12 +90,17 @@ class Results:
         yield 'Base spell costs and levels come from SpellStats and Spell::Level().'
         yield 'Icon IDs use raw sprite numbers. fheroes2 adds its own variants from ID 60.'
         yield 'Construction compares the seven resource amounts per declared building cost row.'
-        yield 'Experience is the first 12 thresholds only. Starting stats use the four primary fields.'
+        yield 'Starting stats cover four primary fields. Experience ranks 1..12 use the signed-16'
+        yield 'table at 1450132. Higher boundaries use 1.2 from both DOS routines (1299644 and'
+        yield '1299652), truncating each increment. The DOS rank loop checks >= for ranks 1..12'
+        yield 'and > thereafter. Boundary cases sample one below, equal and one above the number.'
+        yield 'Only ranks representable in both signed DOS and unsigned engine arithmetic are tested.'
+        yield 'Battle factors are compared at -20..20 as binary32, using the attackFactor expression.'
         yield 'Starting resources cover five difficulties, separate AI and human values.'
         yield 'Estates income uses integers. Logistics, Navigation and Archery percentages'
         yield 'are converted to float32 multipliers for comparison to the DOS constants.'
         yield 'The separate rare-cost fixture compares the earlier gold-tables.py rules only.'
-        yield 'Excludes AI weights, sound and animation names, spell probabilities, formulas,'
+        yield 'Excludes AI weights, sound and animation names, spell probabilities, other formulas,'
         yield 'runtime modifiers, movement and other game logic. Equal fields are not a proof'
         yield 'of identical rules. Source initializers are inspected, not compiled binaries.'
 
@@ -238,6 +243,57 @@ def heroes(read, gold, out):
             out.check('Skill parameters', f'level {i}', name, original, value)
 
 
+
+def battle(read, gold, out):
+    code = re.sub(r'\s+', '', read('battle/heirs_damage.h'))
+    require('attackFactor(constintdifference)' in code, 'Unknown attackFactor signature')
+    match = re.search(r'intr=std::clamp\(difference,(-?\d+),(\d+)\);returnstatic_cast<float>\((\d+)\+r\*\(r>0\?(\d+):(\d+)\)\)/(\d+(?:\.\d+)?)f;', code)
+    require(match, 'Unexpected attackFactor expression')
+    low, high, base, gain, loss = map(int, match.groups()[:5])
+    for diff in range(-20, 21):
+        x = max(low, min(high, diff))
+        factor = (base + x * (gain if x > 0 else loss)) / float(match[6])
+        actual = struct.unpack('<f', struct.pack('<f', factor))[0]
+        original = struct.unpack_from('<f', gold, 1463220 + 4 * (diff + 20))[0]
+        out.check('Battle stats', f'attack minus defense {diff:+d}', 'damage factor', original, actual)
+
+
+def late_levels(read, gold, out):
+    # DOS sections mapped to physical positions for the pinned release.
+    # Rank lookup jumps back on >= in the table; after it, <= exits the loop.
+    require(gold[752782] == 0x7d and gold[752841] == 0x7e, 'Unexpected experience branches')
+    require(gold[1017877] == 0x1f, 'Unexpected x87 rounding control')
+    multipliers = struct.unpack_from('<2d', gold, 1299644)
+    require(multipliers == (1.2, 1.2), 'Unexpected growth factors')
+    src = read('heroes/heroes.cpp')
+    compact = re.sub(r'\s+', '', re.sub(r'//[^\n]*', '', src))
+    for term in ('uint64_ttotal=GetExperienceFromLevel(11);',
+                 'uint64_tstep=total-GetExperienceFromLevel(10);',
+                 'for(intindex=12;index<=level;++index){step+=step/5;total+=step;',
+                 'constuint32_tthreshold=GetExperienceFromLevel(lvl);',
+                 'experience<threshold||(lvl>=12&&experience==threshold)',
+                 '_experience=GetExperienceFromLevel(level)+(level>=12?1u:0u);'):
+        require(term in compact, 'Unrecognized experience implementation: ' + term)
+    cases = src.split('uint32_t Heroes::GetExperienceFromLevel(')[1].split('default:')[0]
+    engine = dict((int(k), int(v)) for k, v in re.findall(r'case\s+(\d+):\s*return\s+(\d+);', cases))
+    dos = list(struct.unpack_from('<12h', gold, 1450132))
+    inc, step = dos[-1] - dos[-2], engine[11] - engine[10]
+    while dos[-1] < 2**31:
+        inc = int(inc * multipliers[0])
+        step += step // 5
+        dos.append(dos[-1] + inc)
+        i = len(dos) - 1
+        engine[i] = engine[i - 1] + step
+    for i in range(1, len(dos) - 1):
+        if i >= 12:
+            out.check('Higher experience', f'rank {i+1}', 'threshold', dos[i], engine[i])
+        for bias, name in [(-1, 'below'), (0, 'equal'), (1, 'above')]:
+            xp = dos[i] + bias
+            expected = next(n for n in range(1, len(dos)) if (xp < dos[n] if n < 12 else xp <= dos[n]))
+            actual = next(n for n in range(1, len(engine)) if xp < engine[n] or (n >= 12 and xp == engine[n]))
+            out.check('Rank boundaries', f'rank {i+1}', name, expected, actual)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('engine', type=Path)
@@ -253,7 +309,7 @@ def main():
         sources[name] = hashlib.sha256(blob).hexdigest()
         return blob.decode('utf-8')
     results = Results()
-    for compare in (monsters, spells, buildings, economy, heroes):
+    for compare in (monsters, spells, buildings, economy, heroes, battle, late_levels):
         compare(read, data, results)
     report = '\n'.join(results.report()) + '\n'
     report += '\nCompared source files (SHA-256)\n'

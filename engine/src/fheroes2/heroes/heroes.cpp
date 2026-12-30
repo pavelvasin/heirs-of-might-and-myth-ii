@@ -27,6 +27,7 @@
 #include <array>
 #include <cmath>
 #include <iterator>
+#include <limits>
 #include <set>
 #include <sstream>
 #include <utility>
@@ -1486,7 +1487,8 @@ void Heroes::IncreaseExperience( const uint32_t amount, const bool autoselect /*
     const uint32_t updatedExperience = _experience + amount;
 
     for ( int level = oldLevel; level < newLevel - 1; ++level ) {
-        _experience = GetExperienceFromLevel( level );
+        // At an extrapolated boundary the new rank starts one point later.
+        _experience = GetExperienceFromLevel( level ) + ( level >= 12 ? 1u : 0u );
         _levelUp( false, autoselect, false );
     }
 
@@ -1500,7 +1502,10 @@ void Heroes::IncreaseExperience( const uint32_t amount, const bool autoselect /*
 int Heroes::GetLevelFromExperience( const uint32_t experience )
 {
     for ( int lvl = 1; lvl < 255; ++lvl ) {
-        if ( experience < GetExperienceFromLevel( lvl ) ) {
+        // The initial twelve ranks include the boundary. Higher ranks use
+        // a strict test against the extrapolated threshold.
+        const uint32_t threshold = GetExperienceFromLevel( lvl );
+        if ( experience < threshold || ( lvl >= 12 && experience == threshold ) ) {
             return lvl;
         }
     }
@@ -1535,69 +1540,27 @@ uint32_t Heroes::GetExperienceFromLevel( const int level )
         return 15500;
     case 11:
         return 18500;
-    case 12:
-        return 22100;
-    case 13:
-        return 26400;
-    case 14:
-        return 31600;
-    case 15:
-        return 37800;
-    case 16:
-        return 45300;
-    case 17:
-        return 54200;
-    case 18:
-        return 65000;
-    case 19:
-        return 78000;
-    case 20:
-        return 93600;
-    case 21:
-        return 112300;
-    case 22:
-        return 134700;
-    case 23:
-        return 161600;
-    case 24:
-        return 193900;
-    case 25:
-        return 232700;
-    case 26:
-        return 279300;
-    case 27:
-        return 335200;
-    case 28:
-        return 402300;
-    case 29:
-        return 482800;
-    case 30:
-        return 579400;
-    case 31:
-        return 695300;
-    case 32:
-        return 834400;
-    case 33:
-        return 1001300;
-    case 34:
-        return 1201600;
-    case 35:
-        return 1442000;
-    case 36:
-        return 1730500;
-    case 37:
-        return 2076700;
-    case 38:
-        return 2492100;
-    case 39:
-        return 2990600;
-
     default:
         break;
     }
 
-    const uint32_t l1 = GetExperienceFromLevel( level - 1 );
-    return ( l1 + static_cast<uint32_t>( round( ( l1 - GetExperienceFromLevel( level - 2 ) ) * 1.2 / 100 ) * 100 ) );
+    if ( level < 0 ) {
+        return 0;
+    }
+
+    // DOS rank 12 starts at 18500. Each subsequent increment grows by
+    // one fifth, discarding the fractional point before the next step.
+    uint64_t total = GetExperienceFromLevel( 11 );
+    uint64_t step = total - GetExperienceFromLevel( 10 );
+    for ( int index = 12; index <= level; ++index ) {
+        step += step / 5;
+        total += step;
+        if ( total >= std::numeric_limits<uint32_t>::max() ) {
+            return std::numeric_limits<uint32_t>::max();
+        }
+    }
+
+    return static_cast<uint32_t>( total );
 }
 
 uint32_t Heroes::getExperienceMaxValue()

@@ -20,6 +20,10 @@ The Mac app bundles the same game in WebKit. It targets macOS 13 or later on App
 
 The package contains six campaigns with 47 mission files, 184 videos and 48 music files, including alternate town themes in Settings. The game runs without a separate installation or a file import.
 
+## Version 1.0.1
+
+Combat now rolls damage per creature and rounds the final hit after modifiers. Experience above level 12 uses the original progression, including the extra point required beyond each displayed threshold. The [damage regression](tests/damage.cpp) checks scaling and rounding for 61,000 combinations and stack rolls for 1,024 sizes. The random generator is still PCG32, so a replay need not produce the same sequence as DOS.
+
 ## Build and verify
 
 The engine is based on [fheroes2 1.1.19](https://github.com/ihhub/fheroes2/tree/da4a134511a7711c91e3be8e3559e9cc36405f61). This edition adds browser menus, campaign and scenario selection, the adventure, town and combat renderers, local saves, animation hooks and adjustments to five weekly growth values. The JavaScript and CSS in `docs/` are directly editable. GitHub Pages serves that directory.
@@ -30,12 +34,13 @@ Build with an activated Emscripten SDK (tested with 7.0.5), GNU make, gettext an
 python3 tools/rebuild.py
 python3 tools/verify.py
 python3 tests/magic/validate.py
+c++ -std=c++17 -O2 tests/damage.cpp -o /tmp/heirs-damage && /tmp/heirs-damage
 bash mac/build.sh docs 'Heirs of Might & Myth II.app'
 ```
 
 [Combat records](tests/creatures/coverage.json) cover 11 staged encounters in the test build. All 66 species acted. The [separate frame check](tests/creatures/poses.json) rendered 2,940 frames. The [spell report](tests/magic/validation.json) covers 48 battle spells, 17 adventure spells and two creature abilities. The test setup supplied armies, spell access, mana and valid starting positions. The validator checks saved observations.
 
-[The static comparison](tools/compare_gold.txt) matches 1,905 game parameters. To repeat it locally use `python3 tools/compare_gold.py engine /path/to/HEROES2.EXE` with DOS Gold build 33438. This optional test reads the local file only. Gameplay never loads it. Seven mass spells use different icon indices. AI, random events, movement, damage formulas and every campaign branch have not been exhaustively compared. Some dialogs, HUD elements and battlefield backgrounds still use the engine’s classic presentation.
+[The DOS comparison](tools/compare_gold.txt) passes 2,235 checks of game parameters and level thresholds. To repeat it locally use `python3 tools/compare_gold.py engine /path/to/HEROES2.EXE` with DOS Gold build 33438. This optional test reads the local file only. Gameplay never loads it. Seven mass spells use different icon indices. AI, random events, movement, damage formulas and every campaign branch have not been exhaustively compared. Some dialogs, HUD elements and battlefield backgrounds still use the engine’s classic presentation.
 
 ## Credits and licensing
 

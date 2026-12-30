@@ -24,8 +24,14 @@ Starting hero: 24/24 equal, 0 different
   attack 6/6, defense 6/6, power 6/6, knowledge 6/6
 Skill parameters: 12/12 equal, 0 different
   estates 3/3, logistics 3/3, navigation 3/3, archery 3/3
+Battle stats: 41/41 equal, 0 different
+  damage factor 41/41
+Rank boundaries: 225/225 equal, 0 different
+  below 75/75, equal 75/75, above 75/75
+Higher experience: 64/64 equal, 0 different
+  threshold 64/64
 
-Gameplay parameters compared directly with DOS: 1905/1905 equal.
+Gameplay checks against DOS tables and rules: 2235/2235 equal.
 
 Differences
 Spell graphics | 06/07 Mass Cure | icon | 6 -> 60
@@ -42,19 +48,25 @@ Race names are normalized to DOS order. Neutral units use NONE.
 Base spell costs and levels come from SpellStats and Spell::Level().
 Icon IDs use raw sprite numbers. fheroes2 adds its own variants from ID 60.
 Construction compares the seven resource amounts per declared building cost row.
-Experience is the first 12 thresholds only. Starting stats use the four primary fields.
+Starting stats cover four primary fields. Experience ranks 1..12 use the signed-16
+table at 1450132. Higher boundaries use 1.2 from both DOS routines (1299644 and
+1299652), truncating each increment. The DOS rank loop checks >= for ranks 1..12
+and > thereafter. Boundary cases sample one below, equal and one above the number.
+Only ranks representable in both signed DOS and unsigned engine arithmetic are tested.
+Battle factors are compared at -20..20 as binary32, using the attackFactor expression.
 Starting resources cover five difficulties, separate AI and human values.
 Estates income uses integers. Logistics, Navigation and Archery percentages
 are converted to float32 multipliers for comparison to the DOS constants.
 The separate rare-cost fixture compares the earlier gold-tables.py rules only.
-Excludes AI weights, sound and animation names, spell probabilities, formulas,
+Excludes AI weights, sound and animation names, spell probabilities, other formulas,
 runtime modifiers, movement and other game logic. Equal fields are not a proof
 of identical rules. Source initializers are inspected, not compiled binaries.
 
 Compared source files (SHA-256)
+3c1308d06fdd58cc6999594126d7da8e3a8f361b82c8ffc2c58a8cccfee4a64e  src/fheroes2/battle/heirs_damage.h
 b0e53a57d3bb6249bf24f89a48656d5b89fc677a7288065f166e261debea7c67  src/fheroes2/castle/buildinginfo.cpp
 61620337eff405d098d9d03e8bc0c3f777c908074d687ed2aac3c30bb5acbff2  src/fheroes2/game/game_static.cpp
-ea86286e2c61c781ac1c72304aea89bf518d75ec0c7a219c35e18991017936ae  src/fheroes2/heroes/heroes.cpp
+cca2a1073e042abf341a9bb141dbc6ff50d71a415fc427532e5daa199b4adb9a  src/fheroes2/heroes/heroes.cpp
 e14968288f93694aa9b02990f321c1c6219f6e0140e93a02a041086364a51919  src/fheroes2/kingdom/kingdom.cpp
 bfcac0c02df365e9703777cc7c23ab7efb24420910ba7bb5b5feefab2510b18a  src/fheroes2/kingdom/speed.h
 1f5848b4a53f99565c4bbdc4acf830d34392bb6213f872a731600bc04c0c61d3  src/fheroes2/monster/monster.h

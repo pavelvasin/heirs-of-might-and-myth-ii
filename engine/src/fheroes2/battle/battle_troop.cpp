@@ -22,6 +22,7 @@
  ***************************************************************************/
 
 #include "battle_troop.h"
+#include "heirs_damage.h"
 
 #include <algorithm>
 #include <cassert>
@@ -516,6 +517,12 @@ uint32_t Battle::Unit::getPotentialDamage( const Unit & enemy ) const
 
 uint32_t Battle::Unit::CalculateDamageUnit( const Unit & enemy, double dmg ) const
 {
+    int difference = static_cast<int>( GetAttack() ) - static_cast<int>( enemy.GetDefense() );
+    if ( enemy.isDragons() && Modes( SP_DRAGONSLAYER ) ) {
+        difference += Spell( Spell::DRAGONSLAYER ).ExtraValue();
+    }
+    dmg = static_cast<float>( dmg ) * HeirsDamage::attackFactor( difference );
+
     if ( isArchers() ) {
         // Melee penalty can be applied either if the archer is blocked by enemy units and cannot shoot,
         // or if he is not blocked, but was attacked by a friendly unit (for example, in the case of using
@@ -576,30 +583,13 @@ uint32_t Battle::Unit::CalculateDamageUnit( const Unit & enemy, double dmg ) con
         dmg *= 2;
     }
 
-    int r = GetAttack() - enemy.GetDefense();
-    if ( enemy.isDragons() && Modes( SP_DRAGONSLAYER ) ) {
-        r += Spell( Spell::DRAGONSLAYER ).ExtraValue();
-    }
-
-    // Attack bonus is 20% to 300%
-    dmg *= 1 + ( 0 < r ? 0.1 * std::min( r, 20 ) : 0.05 * std::max( r, -16 ) );
-
-    return std::max<uint32_t>( fheroes2::checkedCast<uint32_t>( dmg ).value(), 1U );
+    return HeirsDamage::roundHit( dmg );
 }
 
 uint32_t Battle::Unit::GetDamage( const Unit & enemy, Rand::PCG32 & randomGenerator ) const
 {
-    uint32_t res = 0;
-
-    if ( Modes( SP_BLESS ) ) {
-        res = CalculateMaxDamage( enemy );
-    }
-    else if ( Modes( SP_CURSE ) ) {
-        res = CalculateMinDamage( enemy );
-    }
-    else {
-        res = Rand::GetWithGen( CalculateMinDamage( enemy ), CalculateMaxDamage( enemy ), randomGenerator );
-    }
+    double res = HeirsDamage::rollStack( GetCount(), Monster::GetDamageMin(), Monster::GetDamageMax(), Modes( SP_BLESS ), Modes( SP_CURSE ),
+                                         [&randomGenerator]( uint32_t low, uint32_t high ) { return Rand::GetWithGen( low, high, randomGenerator ); } );
 
     if ( Modes( LUCK_GOOD ) ) {
         res *= 2;
@@ -608,7 +598,7 @@ uint32_t Battle::Unit::GetDamage( const Unit & enemy, Rand::PCG32 & randomGenera
         res /= 2;
     }
 
-    return std::max<uint32_t>( res, 1U );
+    return CalculateDamageUnit( enemy, res );
 }
 
 uint32_t Battle::Unit::HowManyWillBeKilled( const uint32_t dmg ) const
