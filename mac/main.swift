@@ -1,10 +1,11 @@
 import AppKit
+import UniformTypeIdentifiers
 import WebKit
 
 /// A single offline game window. The browser and Mac share the same code and assets.
 @MainActor
 final class GameHost: NSObject, NSApplicationDelegate, NSWindowDelegate,
-                      WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+                      WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler {
     private var english = true
     private let title = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Heirs of Might & Myth II"
     private func tr(_ en: String, _ ru: String) -> String { english ? en : ru }
@@ -13,6 +14,8 @@ final class GameHost: NSObject, NSApplicationDelegate, NSWindowDelegate,
     private var fullScreenItem: NSMenuItem!
     private var changingMode = false
     private var entry: URL?
+    private let saveExtensions = ["heirs", "sav", "savc", "savh", "savm"]
+    private var exports: [WKDownload: (temporary: URL, destination: URL, replace: Bool)] = [:]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") else {
@@ -113,11 +116,97 @@ final class GameHost: NSObject, NSApplicationDelegate, NSWindowDelegate,
         fullScreenItem.title = window.styleMask.contains(.fullScreen) ? tr("Exit Full Screen", "Выйти из полноэкранного режима") : tr("Enter Full Screen", "На весь экран")
     }
 
+    private func isGame(_ url: URL?) -> Bool {
+        guard let url, let entry else { return false }
+        return url.isFileURL && url.host == entry.host && url.standardizedFileURL.path == entry.standardizedFileURL.path
+    }
+
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         let url = navigationAction.request.url
-        let localGame = url?.isFileURL == true && url?.standardizedFileURL.path == entry?.standardizedFileURL.path
-        decisionHandler(localGame ? .allow : .cancel)
+        // The local save dialog creates <a download> links to in-memory blobs.
+        // Do not navigate to blobs or turn arbitrary links into downloads.
+        if navigationAction.shouldPerformDownload {
+            let allowed = !smoke && isGame(webView.url) && navigationAction.sourceFrame.isMainFrame && url?.scheme == "blob"
+            decisionHandler(allowed ? .download : .cancel)
+            return
+        }
+        decisionHandler(isGame(url) ? .allow : .cancel)
+    }
+
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor ([URL]?) -> Void) {
+        guard !smoke, isGame(webView.url), frame.isMainFrame else { completionHandler(nil); return }
+        let panel = NSOpenPanel()
+        panel.title = tr("Choose a save file", "Выберите файл сохранения")
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = saveExtensions.compactMap { UTType(filenameExtension: $0) }
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK, let url = panel.url, url.isFileURL,
+                  self.saveExtensions.contains(url.pathExtension.lowercased()) else { completionHandler(nil); return }
+            // WebKit hands this one file to the HTML input. The game checks the
+            // contents and asks for confirmation before writing any saves.
+            completionHandler([url])
+        }
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String,
+                  completionHandler: @escaping @MainActor (URL?) -> Void) {
+        let name = (suggestedFilename as NSString).lastPathComponent
+        let ext = (name as NSString).pathExtension.lowercased()
+        guard !smoke, isGame(download.webView?.url), download.originalRequest?.url?.scheme == "blob",
+              saveExtensions.contains(ext), let type = UTType(filenameExtension: ext) else { completionHandler(nil); return }
+        let panel = NSSavePanel()
+        panel.title = tr("Export saves", "Экспорт сохранений")
+        panel.allowedContentTypes = [type]
+        panel.nameFieldStringValue = name
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK, let url = panel.url, url.isFileURL,
+                  url.pathExtension.lowercased() == ext else { completionHandler(nil); return }
+            do {
+                // WebKit requires a nonexistent destination. Keep the previous
+                // save intact until the download finishes, even after Replace.
+                let fm = FileManager.default
+                let folder = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
+                let file = folder.appendingPathComponent("save." + ext)
+                self.exports[download] = (file, url, fm.fileExists(atPath: url.path))
+                completionHandler(file)
+            } catch {
+                completionHandler(nil)
+                self.exportError(error)
+            }
+        }
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        guard let save = exports.removeValue(forKey: download) else { return }
+        let fm = FileManager.default
+        defer { try? fm.removeItem(at: save.temporary.deletingLastPathComponent()) }
+        do {
+            if save.replace {
+                _ = try fm.replaceItemAt(save.destination, withItemAt: save.temporary, options: .usingNewMetadataOnly)
+            } else {
+                try fm.moveItem(at: save.temporary, to: save.destination)
+            }
+        } catch { exportError(error) }
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        guard let save = exports.removeValue(forKey: download) else { return }
+        try? FileManager.default.removeItem(at: save.temporary.deletingLastPathComponent())
+        exportError(error)
+    }
+
+    private func exportError(_ error: Error) {
+        let alert = NSAlert()
+        alert.messageText = tr("Could not export saves", "Не удалось выгрузить сохранения")
+        alert.informativeText = error.localizedDescription
+        alert.beginSheetModal(for: window)
     }
 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
