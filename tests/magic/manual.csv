@@ -1,0 +1,68 @@
+id,spell,page,manual_cost
+0,Fireball,64,9
+1,Fireblast,67,15
+2,Lightning Bolt,63,7
+3,Chain Lightning,67,15
+4,Teleport,66,9
+5,Cure,60,6
+6,Mass Cure,67,15
+7,Resurrect,68,12
+8,Resurrect True,70,15
+9,Haste,60,3
+10,Mass Haste,65,10
+11,Slow,61,3
+12,Mass Slow,68,15
+13,Blind,62,6
+14,Bless,60,3
+15,Mass Bless,65,12
+16,Stoneskin,61,3
+17,Steelskin,63,6
+18,Curse,60,3
+19,Mass Curse,65,12
+20,Holy Word,65,9
+21,Holy Shout,67,12
+22,Anti-Magic,64,7
+23,Dispel Magic,60,5
+24,Mass Dispel,65,12
+25,Magic Arrow,61,3
+26,Berzerker,67,12
+27,Armageddon,70,20
+28,Elemental Storm,69,15
+29,Meteor Shower,68,15
+30,Paralyze,66,9
+31,Hypnotize,70,15
+32,Cold Ray,62,6
+33,Cold Ring,64,9
+34,Disrupting Ray,62,7
+35,Death Ripple,62,6
+36,Death Wave,64,10
+37,Dragon Slayer,62,6
+38,Blood Lust,60,3
+39,Animate Dead,64,10
+40,Mirror Image,70,25
+41,Shield,61,3
+42,Mass Shield,67,7
+43,Summon Earth Elemental,71,30
+44,Summon Air Elemental,70,30
+45,Summon Fire Elemental,71,30
+46,Summon Water Elemental,71,30
+47,Earthquake,64,15
+48,View Mines,61,1
+49,View Resources,61,1
+50,View Artifacts,63,2
+51,View Towns,66,2
+52,View Heroes,66,2
+53,View All,69,3
+54,Identify Hero,65,3
+55,Summon Boat,63,5
+56,Dimension Door,70,10
+57,Town Gate,69,10
+58,Town Portal,71,20
+59,Visions,63,6
+60,Haunt,62,8
+61,Set Earth Guardian,68,15
+62,Set Air Guardian,68,15
+63,Set Fire Guardian,68,15
+64,Set Water Guardian,69,15
+101,Petrify,91,
+102,Dispel good magic,88,

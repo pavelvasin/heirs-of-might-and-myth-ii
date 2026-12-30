@@ -1,0 +1,418 @@
+{
+  "scope": "Renderer only. Each frame was rendered once using alternating facing via actors-bridge.js on a 300 × 212 native canvas. Areas count pixels with alpha > 133.",
+  "byType": [
+    {
+      "id": 0,
+      "name": "Peasant",
+      "frames": 38,
+      "minArea": 1265
+    },
+    {
+      "id": 1,
+      "name": "Archer",
+      "frames": 51,
+      "minArea": 1343
+    },
+    {
+      "id": 2,
+      "name": "Ranger",
+      "frames": 51,
+      "minArea": 1372
+    },
+    {
+      "id": 3,
+      "name": "Pikeman",
+      "frames": 36,
+      "minArea": 848
+    },
+    {
+      "id": 4,
+      "name": "Veteran Pikeman",
+      "frames": 36,
+      "minArea": 1400
+    },
+    {
+      "id": 5,
+      "name": "Swordsman",
+      "frames": 45,
+      "minArea": 1960
+    },
+    {
+      "id": 6,
+      "name": "Master Swordsman",
+      "frames": 45,
+      "minArea": 1745
+    },
+    {
+      "id": 7,
+      "name": "Cavalry",
+      "frames": 32,
+      "minArea": 4075
+    },
+    {
+      "id": 8,
+      "name": "Champion",
+      "frames": 32,
+      "minArea": 3659
+    },
+    {
+      "id": 9,
+      "name": "Paladin",
+      "frames": 39,
+      "minArea": 1097
+    },
+    {
+      "id": 10,
+      "name": "Crusader",
+      "frames": 39,
+      "minArea": 1616
+    },
+    {
+      "id": 11,
+      "name": "Goblin",
+      "frames": 40,
+      "minArea": 1946
+    },
+    {
+      "id": 12,
+      "name": "Orc",
+      "frames": 44,
+      "minArea": 1641
+    },
+    {
+      "id": 13,
+      "name": "Orc Chief",
+      "frames": 44,
+      "minArea": 1959
+    },
+    {
+      "id": 14,
+      "name": "Wolf",
+      "frames": 33,
+      "minArea": 2592
+    },
+    {
+      "id": 15,
+      "name": "Ogre",
+      "frames": 41,
+      "minArea": 2120
+    },
+    {
+      "id": 16,
+      "name": "Ogre Lord",
+      "frames": 41,
+      "minArea": 1558
+    },
+    {
+      "id": 17,
+      "name": "Troll",
+      "frames": 66,
+      "minArea": 2212
+    },
+    {
+      "id": 18,
+      "name": "War Troll",
+      "frames": 66,
+      "minArea": 1954
+    },
+    {
+      "id": 19,
+      "name": "Cyclops",
+      "frames": 39,
+      "minArea": 2223
+    },
+    {
+      "id": 20,
+      "name": "Sprite",
+      "frames": 41,
+      "minArea": 1553
+    },
+    {
+      "id": 21,
+      "name": "Dwarf",
+      "frames": 56,
+      "minArea": 1740
+    },
+    {
+      "id": 22,
+      "name": "Battle Dwarf",
+      "frames": 56,
+      "minArea": 1440
+    },
+    {
+      "id": 23,
+      "name": "Elf",
+      "frames": 48,
+      "minArea": 1673
+    },
+    {
+      "id": 24,
+      "name": "Grand Elf",
+      "frames": 48,
+      "minArea": 1906
+    },
+    {
+      "id": 25,
+      "name": "Druid",
+      "frames": 50,
+      "minArea": 2138
+    },
+    {
+      "id": 26,
+      "name": "Greater Druid",
+      "frames": 50,
+      "minArea": 2098
+    },
+    {
+      "id": 27,
+      "name": "Unicorn",
+      "frames": 52,
+      "minArea": 3161
+    },
+    {
+      "id": 28,
+      "name": "Phoenix",
+      "frames": 48,
+      "minArea": 4564
+    },
+    {
+      "id": 29,
+      "name": "Centaur",
+      "frames": 77,
+      "minArea": 1699
+    },
+    {
+      "id": 30,
+      "name": "Gargoyle",
+      "frames": 32,
+      "minArea": 1204
+    },
+    {
+      "id": 31,
+      "name": "Griffin",
+      "frames": 34,
+      "minArea": 4859
+    },
+    {
+      "id": 32,
+      "name": "Minotaur",
+      "frames": 35,
+      "minArea": 1522
+    },
+    {
+      "id": 33,
+      "name": "Minotaur King",
+      "frames": 35,
+      "minArea": 1451
+    },
+    {
+      "id": 34,
+      "name": "Hydra",
+      "frames": 43,
+      "minArea": 3743
+    },
+    {
+      "id": 35,
+      "name": "Green Dragon",
+      "frames": 54,
+      "minArea": 3696
+    },
+    {
+      "id": 36,
+      "name": "Red Dragon",
+      "frames": 54,
+      "minArea": 3709
+    },
+    {
+      "id": 37,
+      "name": "Black Dragon",
+      "frames": 54,
+      "minArea": 3895
+    },
+    {
+      "id": 38,
+      "name": "Halfling",
+      "frames": 41,
+      "minArea": 1373
+    },
+    {
+      "id": 39,
+      "name": "Boar",
+      "frames": 29,
+      "minArea": 2018
+    },
+    {
+      "id": 40,
+      "name": "Iron Golem",
+      "frames": 40,
+      "minArea": 2771
+    },
+    {
+      "id": 41,
+      "name": "Steel Golem",
+      "frames": 40,
+      "minArea": 2685
+    },
+    {
+      "id": 42,
+      "name": "Roc",
+      "frames": 39,
+      "minArea": 4423
+    },
+    {
+      "id": 43,
+      "name": "Mage",
+      "frames": 51,
+      "minArea": 2119
+    },
+    {
+      "id": 44,
+      "name": "Archmage",
+      "frames": 51,
+      "minArea": 2056
+    },
+    {
+      "id": 45,
+      "name": "Giant",
+      "frames": 38,
+      "minArea": 3078
+    },
+    {
+      "id": 46,
+      "name": "Titan",
+      "frames": 56,
+      "minArea": 2696
+    },
+    {
+      "id": 47,
+      "name": "Skeleton",
+      "frames": 39,
+      "minArea": 1330
+    },
+    {
+      "id": 48,
+      "name": "Zombie",
+      "frames": 54,
+      "minArea": 1578
+    },
+    {
+      "id": 49,
+      "name": "Mutant Zombie",
+      "frames": 54,
+      "minArea": 1797
+    },
+    {
+      "id": 50,
+      "name": "Mummy",
+      "frames": 40,
+      "minArea": 1204
+    },
+    {
+      "id": 51,
+      "name": "Royal Mummy",
+      "frames": 40,
+      "minArea": 1692
+    },
+    {
+      "id": 52,
+      "name": "Vampire",
+      "frames": 36,
+      "minArea": 1693
+    },
+    {
+      "id": 53,
+      "name": "Vampire Lord",
+      "frames": 36,
+      "minArea": 2148
+    },
+    {
+      "id": 54,
+      "name": "Lich",
+      "frames": 38,
+      "minArea": 2121
+    },
+    {
+      "id": 55,
+      "name": "Power Lich",
+      "frames": 38,
+      "minArea": 1773
+    },
+    {
+      "id": 56,
+      "name": "Bone Dragon",
+      "frames": 52,
+      "minArea": 3496
+    },
+    {
+      "id": 57,
+      "name": "Rogue",
+      "frames": 50,
+      "minArea": 1495
+    },
+    {
+      "id": 58,
+      "name": "Nomad",
+      "frames": 42,
+      "minArea": 1988
+    },
+    {
+      "id": 59,
+      "name": "Ghost",
+      "frames": 28,
+      "minArea": 1564
+    },
+    {
+      "id": 60,
+      "name": "Genie",
+      "frames": 40,
+      "minArea": 2745
+    },
+    {
+      "id": 61,
+      "name": "Medusa",
+      "frames": 75,
+      "minArea": 1740
+    },
+    {
+      "id": 62,
+      "name": "Earth Elemental",
+      "frames": 42,
+      "minArea": 2354
+    },
+    {
+      "id": 63,
+      "name": "Air Elemental",
+      "frames": 42,
+      "minArea": 2103
+    },
+    {
+      "id": 64,
+      "name": "Fire Elemental",
+      "frames": 42,
+      "minArea": 2235
+    },
+    {
+      "id": 65,
+      "name": "Water Elemental",
+      "frames": 42,
+      "minArea": 2229
+    }
+  ],
+  "time": 5.766099999999628,
+  "pages": 132,
+  "total": 2940,
+  "minimum": 848,
+  "stats": {
+    "frames": 2940,
+    "draws": 2940,
+    "displays": 2940,
+    "masked": 0,
+    "extended": 0,
+    "fallbacks": 0,
+    "errors": 0,
+    "types": 66,
+    "enabled": true
+  },
+  "gaps": [],
+  "borders": []
+}

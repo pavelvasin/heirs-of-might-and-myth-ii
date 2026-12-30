@@ -1,0 +1,50 @@
+[
+  {
+    "id": 15,
+    "disabled": 0,
+    "mana": 3,
+    "hp0": 5000,
+    "hp1": 5000,
+    "events": 1,
+    "frames": 64,
+    "last": {
+      "type": "cast",
+      "id": 14,
+      "x": 111,
+      "y": 190
+    },
+    "failed": false
+  },
+  {
+    "id": 102,
+    "disabled": 0,
+    "mana": 0,
+    "hp0": 1500,
+    "hp1": 1500,
+    "events": 19,
+    "frames": 159,
+    "last": {
+      "type": "cast",
+      "id": 102,
+      "x": 111,
+      "y": 190
+    },
+    "failed": false
+  },
+  {
+    "id": 101,
+    "disabled": 0,
+    "mana": 0,
+    "hp0": 1500,
+    "hp1": 1386,
+    "events": 1,
+    "frames": 79,
+    "last": {
+      "type": "cast",
+      "id": 101,
+      "x": 89,
+      "y": 316
+    },
+    "failed": false
+  }
+]

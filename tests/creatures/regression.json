@@ -1,0 +1,236 @@
+{
+  "scope": "Additional renderer regression. Synthetic buffers and a twofold canvas, including 53-pixel letterboxes.",
+  "extensions": [
+    {
+      "id": 5,
+      "k": 45,
+      "cel": 3,
+      "pixels": 8476
+    },
+    {
+      "id": 6,
+      "k": 45,
+      "cel": 3,
+      "pixels": 7407
+    },
+    {
+      "id": 40,
+      "k": 40,
+      "cel": 6,
+      "pixels": 11488
+    },
+    {
+      "id": 40,
+      "k": 41,
+      "cel": 7,
+      "pixels": 11788
+    },
+    {
+      "id": 40,
+      "k": 42,
+      "cel": 8,
+      "pixels": 12196
+    },
+    {
+      "id": 40,
+      "k": 43,
+      "cel": 9,
+      "pixels": 11609
+    },
+    {
+      "id": 40,
+      "k": 44,
+      "cel": 10,
+      "pixels": 11939
+    },
+    {
+      "id": 40,
+      "k": 45,
+      "cel": 11,
+      "pixels": 11372
+    },
+    {
+      "id": 41,
+      "k": 40,
+      "cel": 6,
+      "pixels": 11895
+    },
+    {
+      "id": 41,
+      "k": 41,
+      "cel": 7,
+      "pixels": 11653
+    },
+    {
+      "id": 41,
+      "k": 42,
+      "cel": 8,
+      "pixels": 11657
+    },
+    {
+      "id": 41,
+      "k": 43,
+      "cel": 9,
+      "pixels": 11294
+    },
+    {
+      "id": 41,
+      "k": 44,
+      "cel": 10,
+      "pixels": 11762
+    },
+    {
+      "id": 41,
+      "k": 45,
+      "cel": 11,
+      "pixels": 11039
+    }
+  ],
+  "dwarfCollapse": [
+    {
+      "id": 21,
+      "k": 49,
+      "cel": 47,
+      "pose": 59,
+      "pixels": 7156
+    },
+    {
+      "id": 21,
+      "k": 50,
+      "cel": 48,
+      "pose": 13,
+      "pixels": 7296
+    },
+    {
+      "id": 21,
+      "k": 51,
+      "cel": 49,
+      "pose": 60,
+      "pixels": 7106
+    },
+    {
+      "id": 21,
+      "k": 52,
+      "cel": 50,
+      "pose": 61,
+      "pixels": 7002
+    },
+    {
+      "id": 21,
+      "k": 53,
+      "cel": 51,
+      "pose": 14,
+      "pixels": 7408
+    },
+    {
+      "id": 21,
+      "k": 54,
+      "cel": 52,
+      "pose": 63,
+      "pixels": 7039
+    },
+    {
+      "id": 21,
+      "k": 55,
+      "cel": 53,
+      "pose": 15,
+      "pixels": 7134
+    },
+    {
+      "id": 22,
+      "k": 49,
+      "cel": 47,
+      "pose": 59,
+      "pixels": 6019
+    },
+    {
+      "id": 22,
+      "k": 50,
+      "cel": 48,
+      "pose": 13,
+      "pixels": 5948
+    },
+    {
+      "id": 22,
+      "k": 51,
+      "cel": 49,
+      "pose": 60,
+      "pixels": 5983
+    },
+    {
+      "id": 22,
+      "k": 52,
+      "cel": 50,
+      "pose": 61,
+      "pixels": 5965
+    },
+    {
+      "id": 22,
+      "k": 53,
+      "cel": 51,
+      "pose": 14,
+      "pixels": 6009
+    },
+    {
+      "id": 22,
+      "k": 54,
+      "cel": 52,
+      "pose": 63,
+      "pixels": 5753
+    },
+    {
+      "id": 22,
+      "k": 55,
+      "cel": 53,
+      "pose": 15,
+      "pixels": 5817
+    }
+  ],
+  "ref": {
+    "area": 4697,
+    "cx": 300.35022354694485,
+    "cy": 341.5279965935704
+  },
+  "hidden": {
+    "area": 0,
+    "cx": 0,
+    "cy": 0
+  },
+  "restored": {
+    "area": 4697,
+    "cx": 300.35022354694485,
+    "cy": 341.5279965935704
+  },
+  "white": {
+    "area": 4702,
+    "cx": 300.3177371331348,
+    "cy": 341.5574223734581
+  },
+  "red": {
+    "area": 4702,
+    "cx": 300.3177371331348,
+    "cy": 341.5574223734581
+  },
+  "quake": {
+    "area": 4697,
+    "cx": 322.35022354694485,
+    "cy": 325.5279965935704
+  },
+  "cleared": {
+    "area": 0,
+    "cx": 0,
+    "cy": 0
+  },
+  "stats": {
+    "frames": 34,
+    "draws": 33,
+    "displays": 34,
+    "masked": 1,
+    "extended": 28,
+    "fallbacks": 0,
+    "errors": 0,
+    "types": 0,
+    "enabled": true
+  },
+  "ok": true
+}

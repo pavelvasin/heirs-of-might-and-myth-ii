@@ -1,0 +1,138 @@
+{
+  "engine": "fheroes2 1.1.19 WASM",
+  "test_cases": 67,
+  "manual_costs": 65,
+  "battle": {
+    "log": "battle-48.json",
+    "spent_mana": 48,
+    "events": 90,
+    "frames_within_cases": 3328,
+    "damage_first_target": 12,
+    "resurrection_hp": 3
+  },
+  "attacks": {
+    "log": "abilities-log.json",
+    "medusa": {
+      "attempts": 4,
+      "stone": true
+    },
+    "archmage": {
+      "attempts": 2,
+      "bless_removed": true
+    }
+  },
+  "adventure": [
+    {
+      "guards": [
+        [
+          63,
+          12,
+          3
+        ],
+        [
+          64,
+          12,
+          3
+        ],
+        [
+          65,
+          12,
+          3
+        ],
+        [
+          66,
+          12,
+          3
+        ],
+        [
+          60,
+          12,
+          3
+        ]
+      ],
+      "map": "Broken Alliance",
+      "file": "world-log.json",
+      "native_selection": false,
+      "events": 20,
+      "frames_within_cases": 1279,
+      "visible": 17
+    },
+    {
+      "guards": [
+        [
+          63,
+          8,
+          2
+        ],
+        [
+          64,
+          8,
+          2
+        ],
+        [
+          65,
+          8,
+          2
+        ],
+        [
+          66,
+          8,
+          2
+        ],
+        [
+          60,
+          8,
+          2
+        ]
+      ],
+      "map": "Broken Alliance",
+      "file": "full-log.json",
+      "native_selection": true,
+      "events": 20,
+      "frames_within_cases": 1470,
+      "visible": 17
+    },
+    {
+      "guards": [
+        [
+          63,
+          8,
+          2
+        ],
+        [
+          64,
+          8,
+          2
+        ],
+        [
+          65,
+          8,
+          2
+        ],
+        [
+          66,
+          8,
+          2
+        ],
+        [
+          60,
+          8,
+          2
+        ]
+      ],
+      "map": "Lost Continent",
+      "file": "large-log.json",
+      "native_selection": true,
+      "events": 20,
+      "frames_within_cases": 1458,
+      "visible": 17
+    }
+  ],
+  "limits": [
+    "The private test harness grants spells, restores action eligibility and mana, sets armies and stages the hero at valid sites.",
+    "Successful battle records include the repeated cases. Hypnotize needs a surviving low-HP target. Mirror Image takes a cell index.",
+    "Dimension Door charges mana and movement internally and reports false to prevent a second charge.",
+    "Frame counts measure renderer calls during each command, including overlapping effects.",
+    "The test does not establish equivalence for AI, random distributions, durations or all legal target combinations."
+  ]
+}

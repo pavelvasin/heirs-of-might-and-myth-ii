@@ -1,0 +1,359 @@
+[
+  {
+    "id": 49,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 1,
+    "move": 0,
+    "start": 8899,
+    "end": 8899,
+    "dest": -1,
+    "result": 0,
+    "pixels": 52072,
+    "events": 1,
+    "frames": 50,
+    "last": {
+      "type": "arrival",
+      "id": 48,
+      "x": 115,
+      "y": 61
+    },
+    "failed": false
+  },
+  {
+    "id": 50,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 1,
+    "move": 0,
+    "start": 8899,
+    "end": 8899,
+    "dest": -1,
+    "result": 0,
+    "pixels": 51338,
+    "events": 1,
+    "frames": 87,
+    "last": {
+      "type": "arrival",
+      "id": 49,
+      "x": 115,
+      "y": 61
+    },
+    "failed": false
+  },
+  {
+    "id": 51,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 2,
+    "move": 0,
+    "start": 8899,
+    "end": 8899,
+    "dest": -1,
+    "result": 0,
+    "pixels": 50866,
+    "events": 1,
+    "frames": 85,
+    "last": {
+      "type": "arrival",
+      "id": 50,
+      "x": 115,
+      "y": 61
+    },
+    "failed": false
+  },
+  {
+    "id": 52,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 2,
+    "move": 0,
+    "start": 8899,
+    "end": 8899,
+    "dest": -1,
+    "result": 0,
+    "pixels": 50534,
+    "events": 1,
+    "frames": 84,
+    "last": {
+      "type": "arrival",
+      "id": 51,
+      "x": 115,
+      "y": 61
+    },
+    "failed": false
+  },
+  {
+    "id": 53,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 2,
+    "move": 0,
+    "start": 8899,
+    "end": 8899,
+    "dest": -1,
+    "result": 0,
+    "pixels": 51562,
+    "events": 1,
+    "frames": 83,
+    "last": {
+      "type": "arrival",
+      "id": 52,
+      "x": 115,
+      "y": 61
+    },
+    "failed": false
+  },
+  {
+    "id": 54,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 3,
+    "move": 0,
+    "start": 8899,
+    "end": 8899,
+    "dest": -1,
+    "result": 0,
+    "pixels": 83981,
+    "events": 1,
+    "frames": 84,
+    "last": {
+      "type": "arrival",
+      "id": 53,
+      "x": 115,
+      "y": 61
+    },
+    "failed": false
+  },
+  {
+    "id": 55,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 3,
+    "move": 0,
+    "start": 8899,
+    "end": 8899,
+    "dest": -1,
+    "result": 1,
+    "pixels": 53111,
+    "events": 1,
+    "frames": 71,
+    "last": {
+      "type": "arrival",
+      "id": 54,
+      "x": 115,
+      "y": 61
+    },
+    "failed": false
+  },
+  {
+    "id": 57,
+    "allowed": 1,
+    "cast": 0,
+    "mana": 10,
+    "move": 225,
+    "start": 8899,
+    "end": 8464,
+    "dest": 8464,
+    "result": 0,
+    "pixels": 659,
+    "events": 2,
+    "frames": 195,
+    "last": {
+      "type": "arrival",
+      "id": 56,
+      "x": 112,
+      "y": 58
+    },
+    "failed": false
+  },
+  {
+    "id": 58,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 10,
+    "move": 225,
+    "start": 8464,
+    "end": 8899,
+    "dest": 8899,
+    "result": 0,
+    "pixels": 15117,
+    "events": 2,
+    "frames": 160,
+    "last": {
+      "type": "arrival",
+      "id": 57,
+      "x": 115,
+      "y": 61
+    },
+    "failed": false
+  },
+  {
+    "id": 59,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 20,
+    "move": 225,
+    "start": 8464,
+    "end": 8899,
+    "dest": 8899,
+    "result": 0,
+    "pixels": 20950,
+    "events": 2,
+    "frames": 157,
+    "last": {
+      "type": "arrival",
+      "id": 58,
+      "x": 115,
+      "y": 61
+    },
+    "failed": false
+  },
+  {
+    "id": 56,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 5,
+    "move": 0,
+    "start": 1508,
+    "end": 1508,
+    "dest": 1364,
+    "result": 1,
+    "pixels": 67960,
+    "events": 1,
+    "frames": 86,
+    "last": {
+      "type": "arrival",
+      "id": 55,
+      "x": 68,
+      "y": 9
+    },
+    "failed": false
+  },
+  {
+    "id": 60,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 6,
+    "move": 0,
+    "start": 1930,
+    "end": 1930,
+    "dest": -1,
+    "result": 1,
+    "pixels": 89829,
+    "events": 1,
+    "frames": 55,
+    "last": {
+      "type": "arrival",
+      "id": 59,
+      "x": 58,
+      "y": 13
+    },
+    "failed": false
+  },
+  {
+    "id": 62,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 15,
+    "move": 0,
+    "start": 2487,
+    "end": 2487,
+    "dest": -1,
+    "result": 62,
+    "pixels": 35814,
+    "events": 1,
+    "frames": 52,
+    "last": {
+      "type": "arrival",
+      "id": 61,
+      "x": 39,
+      "y": 17
+    },
+    "failed": false
+  },
+  {
+    "id": 63,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 15,
+    "move": 0,
+    "start": 3102,
+    "end": 3102,
+    "dest": -1,
+    "result": 63,
+    "pixels": 18123,
+    "events": 1,
+    "frames": 52,
+    "last": {
+      "type": "arrival",
+      "id": 62,
+      "x": 78,
+      "y": 21
+    },
+    "failed": false
+  },
+  {
+    "id": 64,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 15,
+    "move": 0,
+    "start": 3235,
+    "end": 3235,
+    "dest": -1,
+    "result": 64,
+    "pixels": 40163,
+    "events": 1,
+    "frames": 52,
+    "last": {
+      "type": "arrival",
+      "id": 63,
+      "x": 67,
+      "y": 22
+    },
+    "failed": false
+  },
+  {
+    "id": 65,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 15,
+    "move": 0,
+    "start": 3630,
+    "end": 3630,
+    "dest": -1,
+    "result": 65,
+    "pixels": 22771,
+    "events": 1,
+    "frames": 52,
+    "last": {
+      "type": "arrival",
+      "id": 64,
+      "x": 30,
+      "y": 25
+    },
+    "failed": false
+  },
+  {
+    "id": 61,
+    "allowed": 1,
+    "cast": 1,
+    "mana": 8,
+    "move": 0,
+    "start": 2216,
+    "end": 2216,
+    "dest": -1,
+    "result": 61,
+    "pixels": 25254,
+    "events": 1,
+    "frames": 53,
+    "last": {
+      "type": "arrival",
+      "id": 60,
+      "x": 56,
+      "y": 15
+    },
+    "failed": false
+  }
+]

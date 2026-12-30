@@ -6,13 +6,13 @@ window.HeirsBattle = (() => {
     let canvas, ctx, draft, scene, dirty = false, enabled = true;
     let scaleX = 0, scaleY = 0, offsetX = 0, offsetY = 0;
     const seen = new Set();
-    const stats = { frames: 0, draws: 0, displays: 0, masked: 0, fallbacks: 0, errors: 0 };
+    const stats = { frames: 0, draws: 0, displays: 0, masked: 0, extended: 0, fallbacks: 0, errors: 0 };
     const warn = error => {
         if (stats.errors++ < 3) console.warn('Combat overlay', error);
     };
 
     function ready() {
-        if (!enabled || !window.Actors || !window.Sprites) return false;
+        if (!enabled || !window.Actors || !window.Sprites || window.Gold?.pref?.hd === false) return false;
         if (!canvas?.isConnected) {
             canvas = document.getElementById('glass');
             ctx = canvas?.getContext('2d', { alpha: true });
@@ -29,6 +29,7 @@ window.HeirsBattle = (() => {
     }
 
     function reset() {
+        window.Muster?.hide();
         clear();
         draft = scene = null;
         scaleX = scaleY = offsetX = offsetY = 0;
@@ -37,6 +38,7 @@ window.HeirsBattle = (() => {
 
     function begin(x, y, width, height) {
         try {
+            if (!window.Gold?.pref.hd) reset();
             draft = ready() ? { x, y, width, height, actors: [], counters: [] } : null;
         } catch (e) {
             draft = null;
@@ -61,6 +63,20 @@ window.HeirsBattle = (() => {
         if (!draft || !Actors.available(id)) return false;
         try {
             const unit = Sprites.units[id];
+            // fheroes2 appends six shifted copies of the golem's stride
+            // and a transition based on swordsman frame 3 (bin_info.cpp).
+            // Movement coordinates already include the interpolated shift.
+            const engineFrame = frame;
+            if ((id === 40 || id === 41) && frame >= 40 && frame < 46) frame -= 34;
+            if ((id === 5 || id === 6) && frame === 45) {
+                frame = 3;
+                y -= 1.15;
+            }
+            // fheroes2 corrects the Dwarves' fatal sequence to 49…55.
+            // The seven painted collapse poses occupy ICN slots 47…53.
+            // Keep the final fallen pose under the graveyard, too.
+            if ((flags & 128) && (id === 21 || id === 22) && frame >= 49 && frame <= 55) frame -= 2;
+            if (engineFrame !== frame) stats.extended++;
             if (!unit || !Actors.inspect(id, frame) || !Number.isFinite(x + y) || !ptr) {
                 stats.fallbacks++;
                 return false;
@@ -243,6 +259,8 @@ window.HeirsBattle = (() => {
         if (draft) {
             scene = draft;
             draft = null;
+            try { window.Muster?.show(scene, width, height); }
+            catch (error) { window.Muster?.hide(); warn(error); }
         }
         display(mem, ptr, width, height);
     }

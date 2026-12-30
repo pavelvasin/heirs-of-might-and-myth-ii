@@ -2130,7 +2130,8 @@ void Battle::Interface::RedrawTroopSprite( const Unit & unit )
     const int appearance = ( unit.isReflect() ? 1 : 0 ) | ( unit.isWide() ? 2 : 0 ) | ( unit.Modes( SP_STONE ) ? 4 : 0 )
                            | ( unit.Modes( CAP_MIRRORIMAGE ) ? 8 : 0 ) | ( _unitToHighlight == &unit ? 16 : 0 )
                            | ( _currentUnit == &unit && !isCurrentMonsterAction ? 32 : 0 ) | ( inFlight ? 64 : 0 )
-                           | ( unit.GetCount() == 0 ? 128 : 0 ) | ( isCurrentMonsterAction ? 256 : 0 );
+                           | ( unit.GetCount() == 0 ? 128 : 0 ) | ( isCurrentMonsterAction ? 256 : 0 )
+                           | ( unit.GetColor() == arena.getDefendingForce().GetColor() ? 512 : 0 );
     const int drawn = EM_ASM_INT( {
         return window.HeirsBattle && window.HeirsBattle.troop( HEAPU8, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12 ) ? 1 : 0;
     }, _mainSurface.image(), unit.GetMonster().GetID() - Monster::PEASANT, unit.GetFrame(), feetX, feetY, appearance,

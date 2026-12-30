@@ -1,0 +1,63 @@
+DOS Gold 33438 and fheroes2 | Static source audit
+DOS SHA-256 255a6aca4c40f32dece105a65bea9ae5b3d83fbcf41a25dd139d2f1ef19e943f
+IDs in differences are DOS / fheroes2. Values are DOS -> fheroes2.
+DOS units 0..65 and spells 0..64. Both fheroes2 enums reserve ID 0.
+Offsets in bytes: monsters 1461340, stride 26; spells 1465268, stride 22.
+
+Units: 594/594 equal, 0 different
+  gold 66/66, growth 66/66, hp 66/66, speed 66/66, attack 66/66, defense 66/66, min 66/66, max 66/66, shots 66/66
+Unit traits: 396/396 equal, 0 different
+  race 66/66, DOUBLE_HEX_SIZE 66/66, FLYING 66/66, SHOOTER 66/66, TWO_CELL_MELEE_ATTACK 66/66, UNDEAD 66/66
+Rare-cost fixture: 396/396 equal, 0 different
+  wood 66/66, mercury 66/66, ore 66/66, sulfur 66/66, crystal 66/66, gems 66/66
+Spells: 195/195 equal, 0 different
+  level 65/65, mana 65/65, type 65/65
+Spell graphics: 58/65 equal, 7 different
+  icon 58/65
+Construction: 602/602 equal, 0 different
+  gold 86/86, wood 86/86, mercury 86/86, ore 86/86, sulfur 86/86, crystal 86/86, gems 86/86
+Starting resources: 70/70 equal, 0 different
+  gold 10/10, wood 10/10, mercury 10/10, ore 10/10, sulfur 10/10, crystal 10/10, gems 10/10
+Experience: 12/12 equal, 0 different
+  threshold 12/12
+Starting hero: 24/24 equal, 0 different
+  attack 6/6, defense 6/6, power 6/6, knowledge 6/6
+Skill parameters: 12/12 equal, 0 different
+  estates 3/3, logistics 3/3, navigation 3/3, archery 3/3
+
+Gameplay parameters compared directly with DOS: 1905/1905 equal.
+
+Differences
+Spell graphics | 06/07 Mass Cure | icon | 6 -> 60
+Spell graphics | 10/11 Mass Haste | icon | 14 -> 61
+Spell graphics | 12/13 Mass Slow | icon | 1 -> 62
+Spell graphics | 15/16 Mass Bless | icon | 7 -> 63
+Spell graphics | 19/20 Mass Curse | icon | 3 -> 64
+Spell graphics | 24/25 Mass Dispel | icon | 18 -> 73
+Spell graphics | 42/43 Mass Shield | icon | 15 -> 65
+
+Method and scope
+Unit flags compare wide, flying, shooter (shots > 0), two-cell melee and undead.
+Race names are normalized to DOS order. Neutral units use NONE.
+Base spell costs and levels come from SpellStats and Spell::Level().
+Icon IDs use raw sprite numbers. fheroes2 adds its own variants from ID 60.
+Construction compares the seven resource amounts per declared building cost row.
+Experience is the first 12 thresholds only. Starting stats use the four primary fields.
+Starting resources cover five difficulties, separate AI and human values.
+Estates income uses integers. Logistics, Navigation and Archery percentages
+are converted to float32 multipliers for comparison to the DOS constants.
+The separate rare-cost fixture compares the earlier gold-tables.py rules only.
+Excludes AI weights, sound and animation names, spell probabilities, formulas,
+runtime modifiers, movement and other game logic. Equal fields are not a proof
+of identical rules. Source initializers are inspected, not compiled binaries.
+
+Compared source files (SHA-256)
+b0e53a57d3bb6249bf24f89a48656d5b89fc677a7288065f166e261debea7c67  src/fheroes2/castle/buildinginfo.cpp
+61620337eff405d098d9d03e8bc0c3f777c908074d687ed2aac3c30bb5acbff2  src/fheroes2/game/game_static.cpp
+ea86286e2c61c781ac1c72304aea89bf518d75ec0c7a219c35e18991017936ae  src/fheroes2/heroes/heroes.cpp
+e14968288f93694aa9b02990f321c1c6219f6e0140e93a02a041086364a51919  src/fheroes2/kingdom/kingdom.cpp
+bfcac0c02df365e9703777cc7c23ab7efb24420910ba7bb5b5feefab2510b18a  src/fheroes2/kingdom/speed.h
+1f5848b4a53f99565c4bbdc4acf830d34392bb6213f872a731600bc04c0c61d3  src/fheroes2/monster/monster.h
+e9bf4d09e5d9fc5bbe2c1aa2d9845e5c9caea9ac60f60b8165a11277f96f3f64  src/fheroes2/monster/monster_info.cpp
+c918f2ef364cfa24ac7ea631c948858969372a51780d694e9be2012614fe58b3  src/fheroes2/spell/spell.cpp
+b118ad19d46f40d1fdec87151f34d2accef893c7f66b42bb2e53d2755c32e31f  src/fheroes2/spell/spell.h

@@ -54,6 +54,11 @@ final class GameHost: NSObject, NSApplicationDelegate, NSWindowDelegate,
             window.makeFirstResponder(view)
             if #available(macOS 14.0, *) { NSApp.activate() }
             else { NSApp.activate(ignoringOtherApps: true) }
+        } else {
+            // WebKit pauses animation callbacks in a never-ordered window.
+            window.alphaValue = 0.02
+            window.ignoresMouseEvents = true
+            window.orderBack(nil)
         }
         view.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
     }
@@ -173,7 +178,7 @@ final class GameHost: NSObject, NSApplicationDelegate, NSWindowDelegate,
         addEventListener('unhandledrejection', e => __bootErrors.push(String(e.reason).slice(0, 300)));
         """
         configuration.userContentController.addUserScript(WKUserScript(source: capture, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 40) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 64) {
             print("WebKit timed out")
             exit(2)
         }
@@ -204,7 +209,21 @@ final class GameHost: NSObject, NSApplicationDelegate, NSWindowDelegate,
         if (!window.__amberReady) throw Error('The game never raised __amberReady');
         await Actors.ready;
         if (Actors.loaded!==66 || Actors.pages!==132 || !window.HeirsBattle || !window.HeirsFX || !window.HeirsCastle || !window.Chancery || AtlasData.length!==97) throw Error('Incomplete Retina resources');
-        return JSON.stringify({actors: Actors.loaded, sheets:Actors.pages, title: document.title, width: innerWidth, height: innerHeight,
+        const waitFor = async (predicate, step) => {
+          const stop = Date.now() + 18000;
+          while (!predicate()) {
+            if (__bootErrors.length) throw Error(__bootErrors.join('; '));
+            if (Date.now() >= stop) throw Error('Timeout at ' + step + ' ' + JSON.stringify([document.visibilityState,HeirsMap.stats,Chancery.result,document.getElementById('chancery').hidden,document.getElementById('status').textContent,document.getElementById('canvas').width]));
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+        };
+        for (const selector of ['#play', '.standard', '.begin']) {
+          await waitFor(() => document.querySelector(selector), selector);
+          await new Promise(resolve => setTimeout(resolve, 400));
+          document.querySelector(selector).click();
+        }
+        await waitFor(() => window.HeirsMap?.stats.frames > 0, 'adventure map');
+        return JSON.stringify({map: HeirsMap.stats, actors: Actors.loaded, sheets:Actors.pages, title: document.title, width: innerWidth, height: innerHeight,
           scale: devicePixelRatio, scripts: document.scripts.length, images: document.images.length,
           canvases: Array.from(document.querySelectorAll('canvas'), c => [c.width, c.height])});
         """

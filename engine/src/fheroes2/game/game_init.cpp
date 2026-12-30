@@ -96,7 +96,7 @@ namespace
             display.setWindowPos( conf.getSavedWindowPos() );
             display.setResolution( bestResolution );
 
-            engine.setTitle( appCaption );
+            engine.setTitle( "Heirs of Might & Myth II - Retina Edition" );
 
             auto & cursor = fheroes2::cursor();
             if ( cursor.isSoftwareEmulationForced() ) {

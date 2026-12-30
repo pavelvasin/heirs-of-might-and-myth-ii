@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battle studies · fheroes2</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#e6ddcb;--dim:#b8b3a1;--gold:#f4c678;--line:#82775466}
+body{background:radial-gradient(ellipse at 10% -10%,#293a3c 0,transparent 61%),#111b20;font:15px/1.46 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);margin:0}
+main{max-width:1540px;margin:0 auto;padding:clamp(16px,3vw,40px) clamp(16px,4vw,72px)}
+header,nav,footer,.controls,.summary,.headline{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header,footer{padding-bottom:14px;border-bottom:1px solid var(--line)}
+h1,h2,strong{font-family:Georgia,"Times New Roman",serif;font-weight:normal}
+h1{font-size:clamp(28px,3vw,43px);letter-spacing:-.02em;line-height:1.16;margin:5px 0}
+h2{font-size:23px;line-height:1.1;margin:0 0 9px}
+strong{font-size:27px;color:var(--gold)}
+small{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--gold)}
+a{color:var(--gold);text-underline-offset:3px}
+button,select{font:500 13px/1.2 inherit;font-family:inherit;color:var(--ink);background:#18262b;border:1px solid #73674f;border-radius:5px;min-height:34px;min-width:34px;padding:7px 10px;cursor:pointer}
+button:hover,button:focus-visible,select:focus-visible{border-color:var(--gold);background:#324247}
+button.active{color:#13181c;background:#eec57e;border-color:#fcd993}
+.summary{padding:13px 0 17px;gap:14px}
+.summary span{display:inline-flex;align-items:baseline;gap:9px;color:var(--dim);font-size:14px}
+.controls,nav{justify-content:flex-start;gap:6px}
+.headline{margin-bottom:14px}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(264px,25%);gap:24px;align-items:start}
+figure{margin:0;min-width:0}
+figure img{display:block;width:100%;aspect-ratio:1.6;box-shadow:0 12px 30px #02040450;border:1px solid #655437;border-radius:4px;object-fit:contain}
+figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;font-size:13px;color:var(--dim)}
+aside{padding:4px 0}
+.side{padding:0 0 12px}
+.side h2{color:#ebdbb8}
+.row{display:grid;grid-template-columns:1fr 20px;gap:7px;border-top:1px solid var(--line);padding:6px 0;font-size:14px;line-height:1.28}
+.row b{color:var(--gold);font-weight:500;text-align:right}
+.row em{display:block;font-size:12px;font-style:normal;color:var(--dim);margin-top:1px}
+.row.match{color:#a8ddcf;border-left:2px solid #a8ddcf;padding-left:8px}
+footer{border-top:1px solid var(--line);border-bottom:none;padding-top:16px;align-items:start;font-size:13px}
+p{margin:0;max-width:82ch;color:var(--dim)}
+@media(max-width:920px){article{display:block}aside{display:grid;grid-template-columns:1fr 1fr;gap:18px}.summary{gap:3px 14px}.summary span{font-size:12px}strong{font-size:23px}select{max-width:100%}}
+</style>
+<main>
+<header><div><small>fheroes2 &nbsp; · &nbsp; Battle Only</small><h1 id="title"></h1></div><div class="controls"><button id="lang">RU</button></div></header>
+<div class="summary" id="summary"></div>
+<div class="headline"><nav id="duels"></nav><select id="unit" aria-label="Creature"></select></div>
+<article>
+<figure><a href="" id="full" target="_blank"><img id="screen" width="1280" style="height:auto" alt=""></a>
+<figcaption><div class="controls" id="phase"></div><span id="caption"></span></figcaption></figure>
+<aside id="armies"></aside>
+</article>
+<footer><p id="scope"></p><div class="controls"><a href="coverage.json" id="report"></a>&nbsp;·&nbsp;<a href="poses.json" id="poses"></a></div></footer>
+</main>
+<script>
+const data={"duels":[{"no":1,"frames":137,"draws":1352,"units":[[0,2,["stand","idle"]],[1,3,["stand","idle"]],[2,10,["stand","hit","attack"]],[3,1,["stand"]],[4,3,["stand","idle"]],[5,2,["stand","idle"]],[6,2,["stand","idle"]],[7,9,["stand","walk"]],[8,14,["stand","walk","attack","hit"]],[9,6,["stand","idle"]]],"action":true},{"no":2,"frames":126,"draws":1230,"units":[[10,15,["stand","idle","walk","hit","return"]],[11,3,["stand","idle"]],[12,1,["stand"]],[13,3,["stand","idle"]],[14,7,["stand","walk"]],[15,2,["stand","idle"]],[16,2,["stand","idle"]],[17,4,["stand","idle"]],[18,15,["stand","attack","cast","release"]],[19,4,["stand","idle"]]],"action":true},{"no":3,"frames":125,"draws":1220,"units":[[20,7,["stand","idle","hit","return"]],[21,4,["stand","idle"]],[22,4,["stand","idle"]],[23,2,["stand","idle"]],[24,10,["stand","cast","release"]],[25,13,["stand","idle","attack"]],[26,12,["stand","attack"]],[27,3,["stand","idle"]],[28,13,["stand","fly","hit","idle"]],[29,1,["stand"]]],"action":true},{"no":4,"frames":122,"draws":1190,"units":[[30,16,["stand","fly","attack","hit","return","idle"]],[31,8,["stand","idle","hit","return","attack"]],[32,2,["stand","idle"]],[33,3,["stand","idle"]],[34,14,["stand","idle"]],[35,8,["stand","idle"]],[36,12,["stand","idle"]],[37,24,["stand","idle","fly","attack","recoil"]],[38,9,["stand","hit","attack","idle"]],[39,1,["stand"]]],"action":true},{"no":5,"frames":130,"draws":1272,"units":[[40,3,["stand","idle"]],[41,2,["stand","idle"]],[42,11,["stand","idle","fly","return"]],[43,10,["stand","hit","return","cast","idle"]],[44,3,["stand","cast"]],[45,8,["stand","walk"]],[46,9,["stand","hit","cast","release"]],[47,12,["stand","idle","walk"]],[48,13,["idle","stand"]],[49,7,["idle","stand"]]],"action":true},{"no":6,"frames":73,"draws":712,"units":[[50,1,["stand"]],[51,1,["stand"]],[52,1,["stand"]],[53,1,["stand"]],[54,4,["stand","hit","return"]],[55,6,["stand","attack"]],[56,5,["stand","idle"]],[57,1,["stand"]],[58,11,["stand","idle","walk"]],[59,8,["fly","idle","stand"]]],"action":true},{"no":7,"frames":111,"draws":1080,"units":[[60,18,["idle","stand","fly","attack","recoil","hit"]],[61,8,["idle","recoil","stand"]],[62,1,["stand"]],[63,9,["stand","fly"]],[64,7,["stand","walk"]],[65,1,["stand"]],[0,2,["stand","idle"]],[1,3,["stand","idle"]],[2,10,["stand","hit","attack"]],[3,1,["stand"]]],"action":true},{"no":8,"frames":209,"draws":2063,"units":[[0,13,["stand","idle","walk","hit"]],[3,13,["stand","walk","hit","return"]],[15,10,["stand","idle","walk"]],[21,10,["stand","idle","walk"]],[40,12,["stand","walk"]],[1,9,["stand","cast","release"]],[12,13,["stand","cast","release"]],[34,18,["stand","idle","walk"]],[48,13,["idle","stand","walk"]],[62,9,["stand","walk"]]],"action":true},{"no":9,"frames":350,"draws":3470,"units":[[4,14,["stand","walk","hit","return","idle"]],[5,13,["stand","idle","walk"]],[11,13,["stand","idle","walk"]],[16,11,["stand","idle","walk"]],[22,10,["stand","idle","walk"]],[13,15,["stand","idle","cast","release"]],[17,19,["stand","attack","cast","release"]],[41,17,["stand","idle","walk"]],[49,19,["idle","stand","walk"]],[50,14,["stand","idle","walk"]]],"action":true},{"no":10,"frames":342,"draws":3393,"units":[[6,12,["stand","walk","idle"]],[9,14,["stand","idle","walk"]],[19,9,["stand","idle","walk"]],[23,15,["stand","idle","hit","cast","release"]],[27,11,["stand","walk","idle"]],[29,19,["stand","idle","cast","release","hit","down","return"]],[32,3,["stand","idle","hit"]],[33,11,["stand","walk","idle"]],[39,10,["stand","walk","idle"]],[51,13,["stand","walk"]]],"action":true},{"no":11,"frames":333,"draws":3300,"units":[[35,34,["stand","idle","fly","attack","recoil","hit","down"]],[36,16,["stand","hit","down","idle"]],[52,16,["stand","idle","fly","attack"]],[53,14,["stand","fly","attack","idle"]],[31,9,["stand","idle","fly","return"]],[56,25,["stand","idle","hit","fly","attack","recoil"]],[57,6,["stand","hit","idle"]],[65,21,["stand","idle","walk","attack","hit"]],[0,11,["stand","idle","attack"]],[1,5,["stand","idle","hit"]]],"action":true}],"en":["Peasant","Archer","Ranger","Pikeman","Veteran Pikeman","Swordsman","Master Swordsman","Cavalry","Champion","Paladin","Crusader","Goblin","Orc","Orc Chief","Wolf","Ogre","Ogre Lord","Troll","War Troll","Cyclops","Sprite","Dwarf","Battle Dwarf","Elf","Grand Elf","Druid","Greater Druid","Unicorn","Phoenix","Centaur","Gargoyle","Griffin","Minotaur","Minotaur King","Hydra","Green Dragon","Red Dragon","Black Dragon","Halfling","Boar","Iron Golem","Steel Golem","Roc","Mage","Archmage","Giant","Titan","Skeleton","Zombie","Mutant Zombie","Mummy","Royal Mummy","Vampire","Vampire Lord","Lich","Power Lich","Bone Dragon","Rogue","Nomad","Ghost","Genie","Medusa","Earth Elemental","Air Elemental","Fire Elemental","Water Elemental"],"ru":["Крестьянин","Стрелок","Рейнджер","Копейщик","Копейщик ветеран","Мечник","Мечник мастер","Всадник","Чемпион","Паладин","Крестоносец","Гоблин","Орк","Вождь орков","Волк","Огр","Лорд огров","Тролль","Боевой тролль","Циклоп","Фея","Гном","Боевой гном","Эльф","Высокий эльф","Друид","Старший друид","Единорог","Феникс","Кентавр","Горгулья","Грифон","Минотавр","Царь минотавров","Гидра","Зеленый дракон","Красный дракон","Черный дракон","Полурослик","Боров","Железный голем","Стальной голем","Рух","Маг","Архимаг","Гигант","Титан","Скелет","Зомби","Зомби мутант","Мумия","Королевская мумия","Вампир","Лорд вампиров","Лич","Могучий лич","Костяной дракон","Разбойник","Кочевник","Призрак","Джинн","Медуза","Земной элементал","Воздушный элементал","Огненный элементал","Водяной элементал"],"types":66,"total":2940,"distinct":869,"errors":0,"fallbacks":0,"activ":66};
+let ru=false,n=2,stage=0,match=-1;
+const $=id=>document.getElementById(id),t=(en,r)=>ru?r:en;
+const names=()=>ru?data.ru:data.en;
+const action={stand:'стойка',idle:'ожидание',walk:'шаг',fly:'полёт',attack:'атака',hit:'получение удара',down:'падение',cast:'прицеливание',release:'выстрел',recoil:'отдача',return:'возврат'};
+function draw(){
+ document.documentElement.lang=ru?'ru':'en';
+ $('lang').textContent=t('RU','EN');
+ $('title').textContent=t('Creatures on the battlefield','Существа на поле боя');
+ const stats=[[data.types+'/66',t('species observed','видов в бою')],[data.duels.length,t('battles sampled','боёв в выборке')],[data.distinct,t('distinct poses in battle','разных поз в бою')],[data.total,t('frames tested separately','кадров проверено отдельно')]];
+ $('summary').innerHTML=stats.map(([a,b])=>'<span><strong>'+a+'</strong>'+b+'</span>').join('');
+ $('duels').innerHTML=data.duels.map((d,i)=>'<button class="'+(n===i?'active':'')+'" data-i="'+i+'">'+String(i+1).padStart(2,'0')+'</button>').join('');
+ $('unit').innerHTML='<option value="-1">'+t('Find a creature','Найти существо')+'</option>'+names().map((v,i)=>[v,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([v,i])=>'<option value="'+i+'">'+v+'</option>').join('');
+ $('unit').value=String(match);
+ const d=data.duels[n];
+ if(!d.action&&stage===1)stage=0;
+ const labels=[t('Opening','Начало'),t('Action','Действие'),t('Last sample','Последний кадр')];
+ $('phase').innerHTML=labels.map((v,i)=>i===1&&!d.action?'':'<button class="'+(i===stage?'active':'')+'" data-i="'+i+'">'+v+'</button>').join('');
+ const src='duel-'+d.no+'-'+['start','action','end'][stage]+'.jpg';
+ $('full').href=src;$('screen').src=src;$('screen').alt=t('Battle ','Бой ')+d.no+' · '+labels[stage];
+ $('caption').textContent=t('Battle ','Бой ')+d.no+'   ·   '+d.frames+t(' rendered frames',' кадров сцены')+'   ·   '+d.draws+t(' unit draws',' отрисовок');
+ $('armies').innerHTML=[t('Attacker','Атака'),t('Defender','Защита')].map((v,i)=>'<div class="side"><h2>'+v+'</h2>'+d.units.slice(i*5,i*5+5).map(([id,count,acts])=>'<div class="row '+(match===id?'match':'')+'"><div>'+names()[id]+'<em>'+acts.map(a=>ru?action[a]||a:a).join(' · ')+'</em></div><b>'+count+'</b></div>').join('')+'</div>').join('');
+ $('scope').textContent=t('These screenshots show play in a test build. Each army was set before battle, then the engine ran combat. The number beside a creature counts distinct poses seen during this sample. The separate renderer check covers every frame.','Снимки сделаны в тестовой сборке. Составы армий заданы до начала боя, а сам бой проводил движок. Числа рядом с существами показывают количество разных поз за время наблюдения. Все кадры дополнительно проверены отдельно от боёв.');
+ $('report').textContent=t('Battles','Бои')+' · JSON';$('poses').textContent=t('Frames','Кадры')+' · JSON';
+}
+$('duels').onclick=e=>{if(e.target.dataset.i==null)return;n=Number(e.target.dataset.i);match=-1;draw()};
+$('phase').onclick=e=>{if(e.target.dataset.i==null)return;stage=Number(e.target.dataset.i);draw()};
+$('lang').onclick=()=>{ru=!ru;draw()};
+$('unit').onchange=e=>{match=Number(e.target.value);if(match>=0){const scored=data.duels.map((d,i)=>[i,d.units.find(u=>u[0]===match)?.[1]||0]).sort((a,b)=>b[1]-a[1]);n=scored[0][0];stage=0}draw()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){n=(n+data.duels.length+(e.key==='ArrowRight'?1:-1))%data.duels.length;match=-1;draw()}});
+draw();
+</script>
+</html>

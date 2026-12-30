@@ -1,0 +1,962 @@
+[
+  {
+    "id": 1,
+    "disabled": 0,
+    "mana": 9,
+    "hp0": 1500,
+    "hp1": 1490,
+    "events": 1,
+    "frames": 68,
+    "last": {
+      "type": "cast",
+      "id": 0,
+      "x": 551,
+      "y": 88
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Fireball",
+    "manual_page": "64",
+    "manual_cost": 9
+  },
+  {
+    "id": 2,
+    "disabled": 0,
+    "mana": 15,
+    "hp0": 1490,
+    "hp1": 1480,
+    "events": 1,
+    "frames": 64,
+    "last": {
+      "type": "cast",
+      "id": 1,
+      "x": 551,
+      "y": 88
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Fireblast",
+    "manual_page": "67",
+    "manual_cost": 15
+  },
+  {
+    "id": 3,
+    "disabled": 0,
+    "mana": 7,
+    "hp0": 1500,
+    "hp1": 1475,
+    "events": 1,
+    "frames": 33,
+    "last": {
+      "type": "cast",
+      "id": 2,
+      "x": 551,
+      "y": 62
+    },
+    "failed": false,
+    "trace": "review-log.json",
+    "spell": "Lightning Bolt",
+    "manual_page": "63",
+    "manual_cost": 7
+  },
+  {
+    "id": 4,
+    "disabled": 0,
+    "mana": 15,
+    "hp0": 1455,
+    "hp1": 1415,
+    "events": 4,
+    "frames": 60,
+    "last": {
+      "type": "target",
+      "id": 3,
+      "x": 111,
+      "y": 230
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Chain Lightning",
+    "manual_page": "67",
+    "manual_cost": 15
+  },
+  {
+    "id": 5,
+    "disabled": 0,
+    "mana": 9,
+    "hp0": 5000,
+    "hp1": 5000,
+    "events": 2,
+    "frames": 138,
+    "last": {
+      "type": "target",
+      "id": 4,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Teleport",
+    "manual_page": "66",
+    "manual_cost": 9
+  },
+  {
+    "id": 6,
+    "disabled": 0,
+    "mana": 6,
+    "hp0": 4949,
+    "hp1": 4950,
+    "events": 1,
+    "frames": 59,
+    "last": {
+      "type": "cast",
+      "id": 5,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Cure",
+    "manual_page": "60",
+    "manual_cost": 6
+  },
+  {
+    "id": 7,
+    "disabled": 0,
+    "mana": 15,
+    "hp0": 4899,
+    "hp1": 4900,
+    "events": 2,
+    "frames": 60,
+    "last": {
+      "type": "target",
+      "id": 6,
+      "x": 111,
+      "y": 274
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Mass Cure",
+    "manual_page": "67",
+    "manual_cost": 15
+  },
+  {
+    "id": 8,
+    "disabled": 0,
+    "mana": 12,
+    "hp0": 4849,
+    "hp1": 4899,
+    "events": 1,
+    "frames": 83,
+    "last": {
+      "type": "cast",
+      "id": 7,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Resurrect",
+    "manual_page": "68",
+    "manual_cost": 12
+  },
+  {
+    "id": 9,
+    "disabled": 0,
+    "mana": 15,
+    "hp0": 4848,
+    "hp1": 4898,
+    "events": 1,
+    "frames": 66,
+    "last": {
+      "type": "cast",
+      "id": 8,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Resurrect True",
+    "manual_page": "70",
+    "manual_cost": 15
+  },
+  {
+    "id": 10,
+    "disabled": 0,
+    "mana": 3,
+    "hp0": 4898,
+    "hp1": 4898,
+    "events": 1,
+    "frames": 67,
+    "last": {
+      "type": "cast",
+      "id": 9,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Haste",
+    "manual_page": "60",
+    "manual_cost": 3
+  },
+  {
+    "id": 11,
+    "disabled": 0,
+    "mana": 10,
+    "hp0": 4898,
+    "hp1": 4898,
+    "events": 3,
+    "frames": 68,
+    "last": {
+      "type": "target",
+      "id": 10,
+      "x": 111,
+      "y": 274
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Mass Haste",
+    "manual_page": "65",
+    "manual_cost": 10
+  },
+  {
+    "id": 12,
+    "disabled": 0,
+    "mana": 3,
+    "hp0": 1415,
+    "hp1": 1415,
+    "events": 1,
+    "frames": 57,
+    "last": {
+      "type": "cast",
+      "id": 11,
+      "x": 551,
+      "y": 106
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Slow",
+    "manual_page": "61",
+    "manual_cost": 3
+  },
+  {
+    "id": 13,
+    "disabled": 0,
+    "mana": 15,
+    "hp0": 1415,
+    "hp1": 1415,
+    "events": 2,
+    "frames": 65,
+    "last": {
+      "type": "target",
+      "id": 12,
+      "x": 551,
+      "y": 190
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Mass Slow",
+    "manual_page": "68",
+    "manual_cost": 15
+  },
+  {
+    "id": 14,
+    "disabled": 0,
+    "mana": 6,
+    "hp0": 1415,
+    "hp1": 1415,
+    "events": 1,
+    "frames": 76,
+    "last": {
+      "type": "cast",
+      "id": 13,
+      "x": 551,
+      "y": 106
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Blind",
+    "manual_page": "62",
+    "manual_cost": 6
+  },
+  {
+    "id": 15,
+    "disabled": 0,
+    "mana": 3,
+    "hp0": 4898,
+    "hp1": 4898,
+    "events": 1,
+    "frames": 76,
+    "last": {
+      "type": "cast",
+      "id": 14,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Bless",
+    "manual_page": "60",
+    "manual_cost": 3
+  },
+  {
+    "id": 16,
+    "disabled": 0,
+    "mana": 12,
+    "hp0": 4898,
+    "hp1": 4898,
+    "events": 2,
+    "frames": 68,
+    "last": {
+      "type": "target",
+      "id": 15,
+      "x": 133,
+      "y": 106
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Mass Bless",
+    "manual_page": "65",
+    "manual_cost": 12
+  },
+  {
+    "id": 17,
+    "disabled": 0,
+    "mana": 3,
+    "hp0": 4898,
+    "hp1": 4898,
+    "events": 1,
+    "frames": 60,
+    "last": {
+      "type": "cast",
+      "id": 16,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Stoneskin",
+    "manual_page": "61",
+    "manual_cost": 3
+  },
+  {
+    "id": 18,
+    "disabled": 0,
+    "mana": 6,
+    "hp0": 4898,
+    "hp1": 4898,
+    "events": 1,
+    "frames": 75,
+    "last": {
+      "type": "cast",
+      "id": 17,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Steelskin",
+    "manual_page": "63",
+    "manual_cost": 6
+  },
+  {
+    "id": 19,
+    "disabled": 0,
+    "mana": 3,
+    "hp0": 1415,
+    "hp1": 1415,
+    "events": 1,
+    "frames": 66,
+    "last": {
+      "type": "cast",
+      "id": 18,
+      "x": 551,
+      "y": 106
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Curse",
+    "manual_page": "60",
+    "manual_cost": 3
+  },
+  {
+    "id": 20,
+    "disabled": 0,
+    "mana": 12,
+    "hp0": 1415,
+    "hp1": 1415,
+    "events": 1,
+    "frames": 61,
+    "last": {
+      "type": "target",
+      "id": 19,
+      "x": 551,
+      "y": 106
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Mass Curse",
+    "manual_page": "65",
+    "manual_cost": 12
+  },
+  {
+    "id": 21,
+    "disabled": 0,
+    "mana": 9,
+    "hp0": 1415,
+    "hp1": 1415,
+    "events": 3,
+    "frames": 87,
+    "last": {
+      "type": "target",
+      "id": 20,
+      "x": 111,
+      "y": 274
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Holy Word",
+    "manual_page": "65",
+    "manual_cost": 9
+  },
+  {
+    "id": 22,
+    "disabled": 0,
+    "mana": 12,
+    "hp0": 1415,
+    "hp1": 1415,
+    "events": 3,
+    "frames": 60,
+    "last": {
+      "type": "target",
+      "id": 21,
+      "x": 111,
+      "y": 274
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Holy Shout",
+    "manual_page": "67",
+    "manual_cost": 12
+  },
+  {
+    "id": 23,
+    "disabled": 0,
+    "mana": 7,
+    "hp0": 4883,
+    "hp1": 4883,
+    "events": 1,
+    "frames": 57,
+    "last": {
+      "type": "cast",
+      "id": 22,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Anti-Magic",
+    "manual_page": "64",
+    "manual_cost": 7
+  },
+  {
+    "id": 24,
+    "disabled": 0,
+    "mana": 5,
+    "hp0": 1415,
+    "hp1": 1415,
+    "events": 1,
+    "frames": 60,
+    "last": {
+      "type": "cast",
+      "id": 23,
+      "x": 551,
+      "y": 106
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Dispel Magic",
+    "manual_page": "60",
+    "manual_cost": 5
+  },
+  {
+    "id": 25,
+    "disabled": 0,
+    "mana": 12,
+    "hp0": 1415,
+    "hp1": 1415,
+    "events": 4,
+    "frames": 64,
+    "last": {
+      "type": "target",
+      "id": 24,
+      "x": 111,
+      "y": 274
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Mass Dispel",
+    "manual_page": "65",
+    "manual_cost": 12
+  },
+  {
+    "id": 26,
+    "disabled": 0,
+    "mana": 3,
+    "hp0": 1415,
+    "hp1": 1405,
+    "events": 16,
+    "frames": 89,
+    "last": {
+      "type": "missile",
+      "id": -3,
+      "x": 535,
+      "y": 73
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Magic Arrow",
+    "manual_page": "61",
+    "manual_cost": 3
+  },
+  {
+    "id": 27,
+    "disabled": 0,
+    "mana": 12,
+    "hp0": 1405,
+    "hp1": 1405,
+    "events": 1,
+    "frames": 68,
+    "last": {
+      "type": "cast",
+      "id": 26,
+      "x": 551,
+      "y": 106
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Berzerker",
+    "manual_page": "67",
+    "manual_cost": 12
+  },
+  {
+    "id": 28,
+    "disabled": 0,
+    "mana": 20,
+    "hp0": 1475,
+    "hp1": 1425,
+    "events": 1,
+    "frames": 15,
+    "last": {
+      "type": "cast",
+      "id": 27,
+      "x": 320,
+      "y": 222
+    },
+    "failed": false,
+    "trace": "review-log.json",
+    "spell": "Armageddon",
+    "manual_page": "70",
+    "manual_cost": 20
+  },
+  {
+    "id": 29,
+    "disabled": 0,
+    "mana": 15,
+    "hp0": 1425,
+    "hp1": 1400,
+    "events": 1,
+    "frames": 99,
+    "last": {
+      "type": "cast",
+      "id": 28,
+      "x": 320,
+      "y": 222
+    },
+    "failed": false,
+    "trace": "review-log.json",
+    "spell": "Elemental Storm",
+    "manual_page": "69",
+    "manual_cost": 15
+  },
+  {
+    "id": 30,
+    "disabled": 0,
+    "mana": 15,
+    "hp0": 1405,
+    "hp1": 1380,
+    "events": 1,
+    "frames": 96,
+    "last": {
+      "type": "cast",
+      "id": 29,
+      "x": 551,
+      "y": 88
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Meteor Shower",
+    "manual_page": "68",
+    "manual_cost": 15
+  },
+  {
+    "id": 31,
+    "disabled": 0,
+    "mana": 9,
+    "hp0": 1380,
+    "hp1": 1380,
+    "events": 1,
+    "frames": 67,
+    "last": {
+      "type": "cast",
+      "id": 30,
+      "x": 551,
+      "y": 106
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Paralyze",
+    "manual_page": "66",
+    "manual_cost": 9
+  },
+  {
+    "id": 32,
+    "disabled": 0,
+    "mana": 15,
+    "hp0": 1,
+    "hp1": 1,
+    "events": 1,
+    "frames": 56,
+    "last": {
+      "type": "cast",
+      "id": 31,
+      "x": 551,
+      "y": 274
+    },
+    "failed": false,
+    "trace": "review-log.json",
+    "spell": "Hypnotize",
+    "manual_page": "70",
+    "manual_cost": 15
+  },
+  {
+    "id": 33,
+    "disabled": 0,
+    "mana": 6,
+    "hp0": 1380,
+    "hp1": 1360,
+    "events": 1,
+    "frames": 65,
+    "last": {
+      "type": "cast",
+      "id": 32,
+      "x": 551,
+      "y": 71
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Cold Ray",
+    "manual_page": "62",
+    "manual_cost": 6
+  },
+  {
+    "id": 34,
+    "disabled": 0,
+    "mana": 9,
+    "hp0": 1360,
+    "hp1": 1350,
+    "events": 1,
+    "frames": 66,
+    "last": {
+      "type": "cast",
+      "id": 33,
+      "x": 507,
+      "y": 88
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Cold Ring",
+    "manual_page": "64",
+    "manual_cost": 9
+  },
+  {
+    "id": 35,
+    "disabled": 0,
+    "mana": 7,
+    "hp0": 1350,
+    "hp1": 1350,
+    "events": 1,
+    "frames": 73,
+    "last": {
+      "type": "cast",
+      "id": 34,
+      "x": 551,
+      "y": 71
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Disrupting Ray",
+    "manual_page": "62",
+    "manual_cost": 7
+  },
+  {
+    "id": 36,
+    "disabled": 0,
+    "mana": 6,
+    "hp0": 1350,
+    "hp1": 1345,
+    "events": 4,
+    "frames": 95,
+    "last": {
+      "type": "target",
+      "id": 35,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Death Ripple",
+    "manual_page": "62",
+    "manual_cost": 6
+  },
+  {
+    "id": 37,
+    "disabled": 0,
+    "mana": 10,
+    "hp0": 1345,
+    "hp1": 1335,
+    "events": 4,
+    "frames": 85,
+    "last": {
+      "type": "target",
+      "id": 36,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Death Wave",
+    "manual_page": "64",
+    "manual_cost": 10
+  },
+  {
+    "id": 38,
+    "disabled": 0,
+    "mana": 6,
+    "hp0": 4883,
+    "hp1": 4883,
+    "events": 1,
+    "frames": 68,
+    "last": {
+      "type": "cast",
+      "id": 37,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Dragon Slayer",
+    "manual_page": "62",
+    "manual_cost": 6
+  },
+  {
+    "id": 39,
+    "disabled": 0,
+    "mana": 3,
+    "hp0": 4883,
+    "hp1": 4883,
+    "events": 1,
+    "frames": 66,
+    "last": {
+      "type": "cast",
+      "id": 38,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Blood Lust",
+    "manual_page": "60",
+    "manual_cost": 3
+  },
+  {
+    "id": 40,
+    "disabled": 0,
+    "mana": 10,
+    "hp0": 1915,
+    "hp1": 1965,
+    "events": 1,
+    "frames": 68,
+    "last": {
+      "type": "cast",
+      "id": 39,
+      "x": 111,
+      "y": 274
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Animate Dead",
+    "manual_page": "64",
+    "manual_cost": 10
+  },
+  {
+    "id": 41,
+    "disabled": 0,
+    "mana": 25,
+    "hp0": 5000,
+    "hp1": 5000,
+    "events": 1,
+    "frames": 64,
+    "last": {
+      "type": "target",
+      "id": 40,
+      "x": 133,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "review-log.json",
+    "spell": "Mirror Image",
+    "manual_page": "70",
+    "manual_cost": 25
+  },
+  {
+    "id": 42,
+    "disabled": 0,
+    "mana": 3,
+    "hp0": 4883,
+    "hp1": 4883,
+    "events": 1,
+    "frames": 69,
+    "last": {
+      "type": "cast",
+      "id": 41,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Shield",
+    "manual_page": "61",
+    "manual_cost": 3
+  },
+  {
+    "id": 43,
+    "disabled": 0,
+    "mana": 7,
+    "hp0": 4883,
+    "hp1": 4883,
+    "events": 3,
+    "frames": 67,
+    "last": {
+      "type": "target",
+      "id": 42,
+      "x": 111,
+      "y": 274
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Mass Shield",
+    "manual_page": "67",
+    "manual_cost": 7
+  },
+  {
+    "id": 44,
+    "disabled": 0,
+    "mana": 30,
+    "hp0": 1500,
+    "hp1": 1500,
+    "events": 1,
+    "frames": 54,
+    "last": {
+      "type": "target",
+      "id": 43,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "review-log.json",
+    "spell": "Summon Earth Elemental",
+    "manual_page": "71",
+    "manual_cost": 30
+  },
+  {
+    "id": 45,
+    "disabled": 0,
+    "mana": 30,
+    "hp0": 1500,
+    "hp1": 1500,
+    "events": 1,
+    "frames": 58,
+    "last": {
+      "type": "target",
+      "id": 44,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Summon Air Elemental",
+    "manual_page": "70",
+    "manual_cost": 30
+  },
+  {
+    "id": 46,
+    "disabled": 0,
+    "mana": 30,
+    "hp0": 1500,
+    "hp1": 1500,
+    "events": 1,
+    "frames": 53,
+    "last": {
+      "type": "target",
+      "id": 45,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Summon Fire Elemental",
+    "manual_page": "71",
+    "manual_cost": 30
+  },
+  {
+    "id": 47,
+    "disabled": 0,
+    "mana": 30,
+    "hp0": 1500,
+    "hp1": 1500,
+    "events": 1,
+    "frames": 54,
+    "last": {
+      "type": "target",
+      "id": 46,
+      "x": 89,
+      "y": 148
+    },
+    "failed": false,
+    "trace": "check-log.json",
+    "spell": "Summon Water Elemental",
+    "manual_page": "71",
+    "manual_cost": 30
+  },
+  {
+    "id": 48,
+    "disabled": 0,
+    "mana": 15,
+    "hp0": 1500,
+    "hp1": 1500,
+    "events": 4,
+    "frames": 135,
+    "last": {
+      "type": "target",
+      "id": 47,
+      "x": 430,
+      "y": 300
+    },
+    "failed": false,
+    "trace": "review-log.json",
+    "spell": "Earthquake",
+    "manual_page": "64",
+    "manual_cost": 15
+  }
+]
