@@ -38,6 +38,8 @@
 #include <type_traits>
 
 #include "castle.h"
+#include "kingdom.h"
+#include "resource.h"
 #include "color.h"
 #include "cursor.h"
 #include "direction.h"
@@ -462,27 +464,67 @@ void Interface::GameArea::Redraw( fheroes2::Image & dst, int flag, bool isPuzzle
     }
 
 #ifdef __EMSCRIPTEN__
-    const bool heirsVisible = !isPuzzleDraw && &dst == &fxDisplay && renderFog && tileROI.width*tileROI.height<=4096;
-    if(heirsVisible){
-        static int32_t terrain[4096];
-        for(int j=0;j<tileROI.height;j++)for(int i=0;i<tileROI.width;i++){
-            int x=tileROI.x+i, y=tileROI.y+j, value=-2;
-            if(x>=0 && x<worldWidth && y>=0 && y<worldHeight){
-                const auto & tile=world.getTile(x,y);
-                const auto fog=tile.getFogDirection();
-                value=fog==DIRECTION_ALL ? -1 : tile.getTerrainImageIndex();
-                if(value>=0 && fog==0 && tile.getMainObjectType()==MP2::OBJ_MONSTER)
-                    value|=(tile.getMainObjectPart().icnIndex+1)<<10;
-            }
-            terrain[j*tileROI.width+i]=value;
+    const bool heirsVisible = !isPuzzleDraw && &dst == &fxDisplay && renderFog && !_interface.isEditor()
+                              && !Settings::Get().isHideInterfaceEnabled() && tileROI.width*tileROI.height<=4096;
+    if ( heirsVisible ) {
+        const auto & origin = GetRelativeTilePosition( { tileROI.x, tileROI.y } );
+        const auto & kingdom = world.GetKingdom( Settings::Get().CurrentColor() );
+        const auto & funds = kingdom.GetFunds();
+        const auto flags = Players::FriendColors();
+        const int32_t header[]={dst.width(), dst.height(), tileROI.width, tileROI.height, tileROI.x, tileROI.y, origin.x, origin.y,
+            _windowROI.x,_windowROI.y,_windowROI.width,_windowROI.height,worldWidth,worldHeight,int(world.GetDay()),int(world.GetWeek()),
+            int(world.GetMonth()),Color::GetIndex(kingdom.GetColor()),funds.wood,funds.mercury,funds.ore,funds.sulfur,funds.crystal,funds.gems,funds.gold};
+        EM_ASM({ if(window.HeirsMap)window.HeirsMap.begin(HEAP32.slice($0>>2,($0>>2)+18),HEAP32.slice(($0>>2)+18,($0>>2)+25)); },header);
+        const auto addHero = [](const Heroes * hero, const bool inList) {
+            if ( !hero ) return;
+            const auto pos=hero->GetCenter();
+            const auto shift=hero->getCurrentPixelOffset();
+            const int32_t info[] = {pos.x,pos.y,hero->GetRace(),Color::GetIndex(hero->GetColor()),hero->GetID(),hero->isShipMaster(),
+                static_cast<int32_t>(reinterpret_cast<uintptr_t>(hero->GetName().c_str())),hero==GetFocusHeroes(),inList,shift.x,shift.y,hero->GetDirection(),
+                int(hero->GetMovePoints()),int(hero->GetMaxMovePoints()),int(hero->GetSpellPoints()),int(hero->GetMaxSpellPoints()),hero->GetSpriteIndex(),hero->GetLevel()};
+            EM_ASM({if(window.HeirsMap)window.HeirsMap.piece(false,...HEAP32.subarray($0>>2,($0>>2)+18));},info);
+        };
+        const auto addTown = [](const Castle * town, const bool inList) {
+            if ( !town ) return;
+            const auto pos=town->GetCenter();
+            EM_ASM( {
+                if ( window.HeirsMap ) window.HeirsMap.piece(true,$0,$1,$2,$3,0,$4,$5,$6,$7);
+            }, pos.x,pos.y,town->GetRace(),Color::GetIndex(town->GetColor()),town->isCastle(),town->GetName().c_str(),town==GetFocusCastle(),inList );
+        };
+        for ( auto hero : kingdom.GetHeroes() ) addHero(hero,true);
+        for ( auto town : kingdom.GetCastles() ) addTown(town,true);
+        static int32_t terrain[4096][11];
+        for ( int j=0;j<tileROI.height;j++ ) for ( int i=0;i<tileROI.width;i++ ) {
+            const int x=tileROI.x+i, y=tileROI.y+j;
+            auto & row=terrain[j*tileROI.width+i];
+            std::fill_n(row,11,0);
+            row[0]=-2;
+            if(x<0 || y<0 || x>=worldWidth || y>=worldHeight) continue;
+            const auto & tile=world.getTile(x,y);
+            if (tile.isFog(flags)) { row[0]=-1;continue; }
+            const auto & part=tile.getMainObjectPart();
+            row[0]=tile.getTerrainImageIndex();row[1]=tile.getMainObjectType(false);
+            row[2]=part.icnType;row[3]=part.icnIndex;
+            row[5]=-1;row[6]=-1;
+            auto inspect=[&](const auto & p) {
+                if(p.icnType==MP2::OBJ_ICN_TYPE_ROAD) row[5]=p.icnIndex;
+                if(p.icnType==MP2::OBJ_ICN_TYPE_STREAM) row[6]=p.icnIndex;
+                if (p.icnType!=part.icnType && p.icnType!=MP2::OBJ_ICN_TYPE_UNKNOWN) row[4]=p.icnType;
+            };
+            inspect(part);
+            for(const auto & p:tile.getGroundObjectParts())inspect(p);
+            for(const auto & p:tile.getTopObjectParts())inspect(p);
+            row[7]=tile.isRoad();
+            row[8]=tile.getMainObjectType();
+            if (row[1]==MP2::OBJ_CASTLE) addTown(world.getCastleEntrance({x,y}),false);
+            if (row[8]==MP2::OBJ_HERO) addHero(tile.getHero(),false);
+            if(row[1]>=128) row[9]=static_cast<int32_t>(reinterpret_cast<uintptr_t>(MP2::StringObject(static_cast<MP2::MapObjectType>(row[1]))));
+            row[10]=tile.isPassableFrom(Direction::CENTER,false,true,kingdom.GetColor());
         }
-        const auto origin=GetRelativeTilePosition( { tileROI.x,tileROI.y } );
-        EM_ASM({
-            if(window.HeirsMap)window.HeirsMap.ground(HEAPU8,$0,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13);
-        },dst.image(),dst.width(),dst.height(),terrain,tileROI.width,tileROI.height,tileROI.x,tileROI.y,origin.x,origin.y,
-          _windowROI.x,_windowROI.y,_windowROI.width,_windowROI.height);
+        EM_ASM( { if(window.HeirsMap)window.HeirsMap.ground(HEAPU8,$0); }, terrain );
     }
 #endif
+
 
     const int32_t minX = std::max<int32_t>( tileROI.x, 0 );
     const int32_t minY = std::max<int32_t>( tileROI.y, 0 );
@@ -777,6 +819,9 @@ void Interface::GameArea::Redraw( fheroes2::Image & dst, int flag, bool isPuzzle
             const int32_t tileIndex = currentStep->GetIndex();
             const fheroes2::Point & mp = Maps::GetPoint( tileIndex );
 
+#ifdef __EMSCRIPTEN__
+            if (heirsVisible) EM_ASM({if(window.HeirsMap) window.HeirsMap.route($0,$1,$2);}, mp.x,mp.y,greenColorSteps);
+#endif
             ++nextStep;
             --greenColorSteps;
 

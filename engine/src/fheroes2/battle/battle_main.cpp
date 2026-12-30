@@ -44,12 +44,13 @@
 #include "dialog.h"
 #include "game.h"
 #include "heroes.h"
+#include "maps.h"
 #include "heroes_base.h"
 #include "kingdom.h"
 #include "logging.h"
 #include "monster.h"
 #include "players.h"
-#include "rand.h"
+#include "heirs_roll.h"
 #include "resource.h"
 #include "settings.h"
 #include "skill.h"
@@ -132,35 +133,6 @@ namespace
         }
     }
 
-    uint32_t computeBattleSeed( const int32_t mapIndex, const uint32_t mapSeed, const Army & attackingArmy, const Army & defendingArmy )
-    {
-        uint32_t seed = static_cast<uint32_t>( mapIndex ) + mapSeed;
-
-        for ( size_t i = 0; i < attackingArmy.Size(); ++i ) {
-            const Troop * troop = attackingArmy.GetTroop( i );
-            if ( troop->isValid() ) {
-                Rand::combineSeedWithValueHash( seed, troop->GetID() );
-                Rand::combineSeedWithValueHash( seed, troop->GetCount() );
-            }
-            else {
-                Rand::combineSeedWithValueHash( seed, 0 );
-            }
-        }
-
-        for ( size_t i = 0; i < defendingArmy.Size(); ++i ) {
-            const Troop * troop = defendingArmy.GetTroop( i );
-            if ( troop->isValid() ) {
-                Rand::combineSeedWithValueHash( seed, troop->GetID() );
-                Rand::combineSeedWithValueHash( seed, troop->GetCount() );
-            }
-            else {
-                Rand::combineSeedWithValueHash( seed, 0 );
-            }
-        }
-
-        return seed;
-    }
-
     uint32_t getBattleResult( const uint32_t army )
     {
         if ( army & Battle::RESULT_SURRENDER ) {
@@ -179,7 +151,7 @@ namespace
         return 0;
     }
 
-    void eagleEyeSkillAction( HeroBase & hero, const SpellStorage & spells, bool local, Rand::PCG32 & randomGenerator )
+    void eagleEyeSkillAction( HeroBase & hero, const SpellStorage & spells, bool local, Rand::CombatRoll & randomGenerator )
     {
         if ( spells.empty() || !hero.HaveSpellBook() )
             return;
@@ -383,7 +355,10 @@ Battle::Result Battle::Loader( Army & attackingArmy, Army & defendingArmy, const
     }
 #endif
 
-    const uint32_t battleSeed = computeBattleSeed( tileIndex, world.GetMapSeed(), attackingArmy, defendingArmy );
+    // The same map location starts at the same point in the combat stream.
+    // A restart rewinds this stream, including rolls made during auto-combat.
+    const auto location = Maps::GetPoint( tileIndex );
+    const uint32_t battleSeed = Rand::CombatRoll::seedForTile( static_cast<uint32_t>( location.x ), static_cast<uint32_t>( location.y ) );
 
     while ( true ) {
         std::optional<BagArtifacts> attackerBagBackup;
@@ -400,7 +375,7 @@ Battle::Result Battle::Loader( Army & attackingArmy, Army & defendingArmy, const
             }
         }
 
-        Rand::PCG32 randomGenerator( battleSeed );
+        Rand::CombatRoll randomGenerator( battleSeed );
         Arena arena( attackingArmy, defendingArmy, tileIndex, showBattle, randomGenerator );
 
         DEBUG_LOG( DBG_BATTLE, DBG_INFO, "attacking army: " << attackingArmy.String() )

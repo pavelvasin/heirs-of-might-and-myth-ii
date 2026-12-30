@@ -33,7 +33,7 @@
 #include "artifact_info.h"
 #include "heroes_base.h"
 #include "logging.h"
-#include "rand.h"
+#include "heirs_roll.h"
 #include "skill.h"
 
 Battle::Catapult::Catapult( const HeroBase & hero )
@@ -66,7 +66,7 @@ Battle::Catapult::Catapult( const HeroBase & hero )
     catShots += hero.GetBagArtifacts().getTotalArtifactEffectValue( fheroes2::ArtifactBonusType::EXTRA_CATAPULT_SHOTS );
 }
 
-int Battle::Catapult::GetDamage( Rand::PCG32 & randomGenerator ) const
+int Battle::Catapult::GetDamage( Rand::CombatRoll & randomGenerator ) const
 {
     if ( doubleDamageChance == 100 || doubleDamageChance >= Rand::GetWithGen( 1, 100, randomGenerator ) ) {
         DEBUG_LOG( DBG_BATTLE, DBG_TRACE, "Catapult dealt double damage! (" << doubleDamageChance << "% chance)" )
@@ -112,7 +112,7 @@ fheroes2::Point Battle::Catapult::GetTargetPosition( const CastleDefenseStructur
     return {};
 }
 
-Battle::CastleDefenseStructure Battle::Catapult::GetTarget( const std::map<CastleDefenseStructure, int> & stateOfCatapultTargets, Rand::PCG32 & randomGenerator )
+Battle::CastleDefenseStructure Battle::Catapult::GetTarget( const std::map<CastleDefenseStructure, int> & stateOfCatapultTargets, Rand::CombatRoll & randomGenerator )
 {
     const auto checkTargetState = [&stateOfCatapultTargets]( const CastleDefenseStructure target ) {
         const auto iter = stateOfCatapultTargets.find( target );
@@ -171,7 +171,7 @@ Battle::CastleDefenseStructure Battle::Catapult::GetTarget( const std::map<Castl
     return CastleDefenseStructure::NONE;
 }
 
-bool Battle::Catapult::IsNextShotHit( Rand::PCG32 & randomGenerator ) const
+bool Battle::Catapult::IsNextShotHit( Rand::CombatRoll & randomGenerator ) const
 {
     // Miss chance is 25%
     return !canMiss || Rand::GetWithGen( 1, 20, randomGenerator ) >= 6;

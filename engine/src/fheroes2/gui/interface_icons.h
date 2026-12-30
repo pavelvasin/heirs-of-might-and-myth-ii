@@ -176,6 +176,8 @@ namespace Interface
     class IconsPanel final : public BorderWindow
     {
     public:
+        int heirsTop(bool towns) const { return towns ? _castleIcons.getTopId() : _heroesIcons.getTopId(); }
+
         explicit IconsPanel( AdventureMap & interface );
         IconsPanel( const IconsPanel & ) = delete;
 

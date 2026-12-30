@@ -34,3 +34,33 @@
 #chancery button.return{justify-self:start;margin-top:3vh;min-width:14vw}
 
 #table #muster[hidden]{display:none!important}
+
+/* The same heraldry is used for map orders and for the two entry menus. */
+#book nav{margin:2.6vh auto 1.4vh;gap:.55vh}
+#book nav button,#book nav #play,#chancery .columns button{
+ position:relative;isolation:isolate;display:flex;align-items:center;text-align:left;
+ color:#ffebbf;text-shadow:0 1px 3px #000;box-sizing:border-box;
+ background:linear-gradient(95deg,#0d1b2999 0%,#152a40a1 48%,#02081955 100%),url(art/tracery.png) center/100% 100%;
+ box-shadow:0 .23vh .63vh #03040aaa;
+ margin:0;padding:.15vh 2.2vh .15vh 1.9vh;gap:1.8vh;
+ border:none;border-radius:0;min-height:5.64vh;width:82%;line-height:1.08;
+ font:normal min(1.6vw,2.6vh) Georgia,'Times New Roman',serif;letter-spacing:.025em;transition:filter .18s
+}
+#chancery .columns{gap:.86vh;width:min(55vh,67vw)}
+#chancery .columns button{width:100%;min-height:7.5vh;font-size:min(2.1vw,2.8vh)}
+#book nav #play,#chancery .columns .standard{background:linear-gradient(80deg,#500a0544,#a1311abb 42%,#761e1394),url(art/tracery.png) center/100% 100%;color:#fff7d7}
+#book nav #play{font-size:min(2.05vw,2.94vh);margin:0 0 .52vh;min-height:6.84vh}
+#book nav button:before,#chancery .columns button:before{
+ content:"";position:static;display:block;flex:none;height:4.65vh;aspect-ratio:1;transform:none;
+ background:url(art/regalia.png) var(--icon,100% 100%)/400% 400% no-repeat;
+ mask-image:radial-gradient(ellipse,#000 56%,transparent 72%);-webkit-mask-image:radial-gradient(ellipse,#000 56%,transparent 72%)
+}
+#book nav #play:before,#chancery .columns button:before{height:6.15vh}
+#book nav #play:after{content:none}
+#book nav button:is(:hover,:focus-visible),#chancery .columns button:is(:hover,:focus-visible){filter:brightness(1.42);color:#fff6d9}
+#book #play{--icon:0% 0%}#book #maps{--icon:66.6667% 66.6667%}#book #gallery{--icon:66.6667% 0%}#book #beasts{--icon:100% 66.6667%}#book #incantations{--icon:33.3333% 66.6667%}#book #settings{--icon:100% 33.3333%}
+@media(max-aspect-ratio:1/1){#book nav button,#book nav #play,#chancery .columns button{font-size:3.8vw;gap:1vh;width:100%}}
+#stage{background:radial-gradient(ellipse,#122635,#030810 84%)}
+#stage #table{box-shadow:none}
+
+#table canvas[hidden]{display:none!important}

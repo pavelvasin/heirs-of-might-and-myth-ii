@@ -23,6 +23,10 @@
 
 #include "spell_book.h"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
@@ -116,6 +120,9 @@ namespace
             const int32_t rowCount = fheroes2::Text{ spellName, fheroes2::FontType::smallWhite() }.rows( maxTextWidth );
 
             std::string description;
+#ifdef __EMSCRIPTEN__
+            int artifactUses = 0;
+#endif
 
             if ( spellCost == 0 ) {
                 // If casting cost is 0, it means that this spell is given by a limited-use artifact.
@@ -138,6 +145,9 @@ namespace
 
                 // If this assertion blows up then the logic either for artifacts or for spells is invalid.
                 assert( totalCount > 0 );
+#ifdef __EMSCRIPTEN__
+                artifactUses = totalCount;
+#endif
 
                 std::string spellCastCount = _( "spellCast|%{count} use(s)" );
                 StringReplace( spellCastCount, "%{count}", totalCount );
@@ -155,6 +165,11 @@ namespace
             rect.x += outputOffset.x;
             rect.y += outputOffset.y;
             coords.push_back( rect );
+#ifdef __EMSCRIPTEN__
+            EM_ASM( {
+                if ( window.HeirsFolio ) window.HeirsFolio.spell( $0, $1, $2, $3, $4, $5, $6, $7, $8 );
+            }, spell.GetID(), spell.Level(), spellCost, artifactUses, isAvailable, rect.x, rect.y, rect.width, rect.height );
+#endif
         }
     }
 
@@ -287,7 +302,37 @@ Spell SpellBook::Open( const HeroBase & hero, const Filter displayableSpells, co
     std::vector<fheroes2::Rect> coords;
     coords.reserve( spellsPerPage * 2 );
 
-    spellBookRedrawLists( displayedSpells, coords, _startSpellIndex, pos.getPosition(), hero.GetSpellPoints(), displayableSpells, hero, canCastSpell );
+    const auto redrawBook = [&]() {
+#ifdef __EMSCRIPTEN__
+        const auto sendControl = []( const int id, const fheroes2::Rect & rect ) {
+            EM_ASM( {
+                if ( window.HeirsFolio ) window.HeirsFolio.control( $0, $1, $2, $3, $4 );
+            }, id, rect.x, rect.y, rect.width, rect.height );
+        };
+        EM_ASM( {
+            if ( window.HeirsFolio ) window.HeirsFolio.begin( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9 );
+        }, pos.x, pos.y, pos.width, pos.height, hero.GetSpellPoints(), hero.GetMaxSpellPoints(), static_cast<int>( _spellFilter ), canCastSpell,
+            static_cast<int>( _startSpellIndex ), static_cast<int>( displayedSpells.size() ) );
+        if ( !_isFirstPage() ) sendControl( 0, previousPageRoi );
+        if ( !_isLastPage( displayedSpells.size(), spellsPerPage * 2 ) ) sendControl( 1, nextPageRoi );
+        sendControl( 2, spellPointsRoi );
+        if ( displayableSpells != Filter::CMBT ) sendControl( 3, adventureSpellsRoi );
+        if ( displayableSpells != Filter::ADVN ) sendControl( 4, combatSpellsRoi );
+        sendControl( 5, closeRoi );
+#endif
+        spellBookRedrawLists( displayedSpells, coords, _startSpellIndex, pos.getPosition(), hero.GetSpellPoints(), displayableSpells, hero, canCastSpell );
+    };
+    // Keep native popups and their input loop above the optional book surface.
+    const auto nativeDialog = []( const auto & show ) {
+#ifdef __EMSCRIPTEN__
+        EM_ASM( { if ( window.HeirsFolio ) window.HeirsFolio.suspend( true ); } );
+#endif
+        show();
+#ifdef __EMSCRIPTEN__
+        EM_ASM( { if ( window.HeirsFolio ) window.HeirsFolio.suspend( false ); } );
+#endif
+    };
+    redrawBook();
     bool redraw = false;
 
     display.render( restorer.rect() );
@@ -314,7 +359,7 @@ Spell SpellBook::Open( const HeroBase & hero, const Filter displayableSpells, co
             redraw = true;
         }
         else if ( le.MouseClickLeft( spellPointsRoi ) ) {
-            fheroes2::showStandardTextMessage( "", getHeroSpellPointsInfo(), Dialog::OK );
+            nativeDialog( [&]() { fheroes2::showStandardTextMessage( "", getHeroSpellPointsInfo(), Dialog::OK ); } );
         }
         else if ( le.MouseClickLeft( adventureSpellsRoi ) && _spellFilter != Filter::ADVN && displayableSpells != Filter::CMBT ) {
             _spellFilter = Filter::ADVN;
@@ -329,19 +374,19 @@ Spell SpellBook::Open( const HeroBase & hero, const Filter displayableSpells, co
             redraw = true;
         }
         else if ( le.isMouseRightButtonPressedInArea( spellPointsRoi ) ) {
-            fheroes2::showStandardTextMessage( "", getHeroSpellPointsInfo(), Dialog::ZERO );
+            nativeDialog( [&]() { fheroes2::showStandardTextMessage( "", getHeroSpellPointsInfo(), Dialog::ZERO ); } );
         }
         else if ( le.isMouseRightButtonPressedInArea( adventureSpellsRoi ) && displayableSpells != Filter::CMBT ) {
-            fheroes2::showStandardTextMessage( "", _( "View Adventure Spells" ), Dialog::ZERO );
+            nativeDialog( [&]() { fheroes2::showStandardTextMessage( "", _( "View Adventure Spells" ), Dialog::ZERO ); } );
         }
         else if ( le.isMouseRightButtonPressedInArea( combatSpellsRoi ) && displayableSpells != Filter::ADVN ) {
-            fheroes2::showStandardTextMessage( "", _( "View Combat Spells" ), Dialog::ZERO );
+            nativeDialog( [&]() { fheroes2::showStandardTextMessage( "", _( "View Combat Spells" ), Dialog::ZERO ); } );
         }
         else if ( !_isFirstPage() && le.isMouseRightButtonPressedInArea( previousPageRoi ) ) {
-            fheroes2::showStandardTextMessage( "", _( "View previous page" ), Dialog::ZERO );
+            nativeDialog( [&]() { fheroes2::showStandardTextMessage( "", _( "View previous page" ), Dialog::ZERO ); } );
         }
         else if ( !_isLastPage( displayedSpells.size(), spellsPerPage * 2 ) && le.isMouseRightButtonPressedInArea( nextPageRoi ) ) {
-            fheroes2::showStandardTextMessage( "", _( "View next page" ), Dialog::ZERO );
+            nativeDialog( [&]() { fheroes2::showStandardTextMessage( "", _( "View next page" ), Dialog::ZERO ); } );
         }
         else if ( le.MouseClickLeft( closeRoi ) || Game::HotKeyCloseWindow() ) {
             break;
@@ -360,11 +405,11 @@ Spell SpellBook::Open( const HeroBase & hero, const Filter displayableSpells, co
                             curspell = *spell;
                             break;
                         }
-                        fheroes2::showStandardTextMessage( spell->GetName(), str, Dialog::OK );
+                        nativeDialog( [&]() { fheroes2::showStandardTextMessage( spell->GetName(), str, Dialog::OK ); } );
                         display.render();
                     }
                     else {
-                        fheroes2::SpellDialogElement( *spell, &hero ).showPopup( Dialog::OK );
+                        nativeDialog( [&]() { fheroes2::SpellDialogElement( *spell, &hero ).showPopup( Dialog::OK ); } );
                         display.render();
                     }
                 }
@@ -419,7 +464,7 @@ Spell SpellBook::Open( const HeroBase & hero, const Filter displayableSpells, co
             if ( 0 <= index ) {
                 const SpellStorage::const_iterator spell = displayedSpells.begin() + ( index + _startSpellIndex );
                 if ( spell < displayedSpells.end() ) {
-                    fheroes2::SpellDialogElement( *spell, &hero ).showPopup( Dialog::ZERO );
+                    nativeDialog( [&]() { fheroes2::SpellDialogElement( *spell, &hero ).showPopup( Dialog::ZERO ); } );
                     display.render();
                 }
             }
@@ -427,12 +472,15 @@ Spell SpellBook::Open( const HeroBase & hero, const Filter displayableSpells, co
 
         if ( redraw ) {
             restorer.restore();
-            spellBookRedrawLists( displayedSpells, coords, _startSpellIndex, pos.getPosition(), hero.GetSpellPoints(), displayableSpells, hero, canCastSpell );
+            redrawBook();
             display.render( restorer.rect() );
             redraw = false;
         }
     }
 
+#ifdef __EMSCRIPTEN__
+    EM_ASM( { if ( window.HeirsFolio ) window.HeirsFolio.close(); } );
+#endif
     restorer.restore();
     display.render( restorer.rect() );
 

@@ -53,7 +53,7 @@
 #include "monster.h"
 #include "monster_info.h"
 #include "players.h"
-#include "rand.h"
+#include "heirs_roll.h"
 #include "resource.h"
 #include "spell.h"
 #include "spell_storage.h"
@@ -210,44 +210,28 @@ void Battle::Arena::BattleProcess( Unit & attacker, Unit & defender, int32_t tgt
     }
 
     // Then apply the attacker's built-in spell
-    const Spell spell = attacker.GetSpellMagic( _randomGenerator );
-
-    if ( spell.isValid() ) {
-        // Only single target spells and special built-in only spells are allowed
-        assert( spell.isSingleTarget() || spell.isBuiltinOnly() );
-
-        TargetsInfo spellTargets;
-        spellTargets.reserve( attackTargets.size() );
-
-        // Filter out invalid targets and targets to which the spell cannot be applied
-        for ( const TargetInfo & attackTarget : attackTargets ) {
-            assert( attackTarget.defender != nullptr );
-
-            if ( !attackTarget.defender->isValid() ) {
-                continue;
+    Unit * spellTargetUnit = &defender;
+    Spell spell;
+    if ( defender.isValid() ) {
+        const bool twoCellCaster = attacker.GetID() == Monster::CYCLOPS;
+        const bool hasSecondTarget = twoCellCaster && attackTargets.size() > 1;
+        if ( !hasSecondTarget || attackTargets[1].defender->isValid() ) {
+            spell = attacker.GetSpellMagic( _randomGenerator );
+            // A missed first attempt creates a second roll before checking
+            // whether the Cyclops reached another defender in the next cell.
+            if ( twoCellCaster && !spell.isValid() ) {
+                spell = attacker.GetSpellMagic( _randomGenerator );
+                spellTargetUnit = hasSecondTarget ? attackTargets[1].defender : nullptr;
             }
-            if ( !attackTarget.defender->AllowApplySpell( spell, nullptr ) ) {
-                continue;
-            }
-
-            spellTargets.emplace_back( attackTarget.defender );
         }
+    }
 
-        if ( !spellTargets.empty() ) {
-            // The built-in spell can only be applied to one target. If there are multiple
-            // targets eligible for this spell, then we should randomly select only one.
-            if ( spellTargets.size() > 1 ) {
-                const Unit * selectedUnit = Rand::GetWithGen( spellTargets, _randomGenerator ).defender;
-
-                spellTargets.erase( std::remove_if( spellTargets.begin(), spellTargets.end(),
-                                                    [selectedUnit]( const TargetInfo & v ) { return v.defender != selectedUnit; } ),
-                                    spellTargets.end() );
-            }
-
-            assert( spellTargets.size() == 1 );
-
-            Unit * spellTargetUnit = spellTargets.front().defender;
-            assert( spellTargetUnit != nullptr );
+    if ( spell.isValid() && spellTargetUnit ) {
+        assert( spell.isSingleTarget() || spell.isBuiltinOnly() );
+        const bool resisted = _randomGenerator.resisted( spellTargetUnit->GetMagicResist( spell, nullptr ) );
+        if ( !resisted && spellTargetUnit->AllowApplySpell( spell, nullptr ) ) {
+            TargetsInfo spellTargets;
+            spellTargets.emplace_back( spellTargetUnit );
 
             // The built-in dispel should only remove beneficial spells from the target unit
             if ( spell.GetID() != Spell::DISPEL || spellTargetUnit->Modes( IS_GOOD_MAGIC ) ) {
@@ -887,7 +871,7 @@ Battle::TargetsInfo Battle::Arena::GetTargetsForDamage( const Unit & attacker, U
         if ( const auto abilityIter = std::find( attackerAbilities.begin(), attackerAbilities.end(), fheroes2::MonsterAbilityType::ENEMY_HALVING );
              abilityIter != attackerAbilities.end() ) {
             const uint32_t halvingDamage = ( defender.GetCount() / 2 + defender.GetCount() % 2 ) * defender.Monster::GetHitPoints();
-            if ( halvingDamage > res.damage && Rand::GetWithGen( 1, 100, _randomGenerator ) <= abilityIter->percentage ) {
+            if ( _randomGenerator.halvesStack() && halvingDamage > res.damage ) {
                 // Replaces damage, not adds extra damage
                 res.damage = std::min( defender.GetHitPoints(), halvingDamage );
 
@@ -987,7 +971,7 @@ std::vector<Battle::Unit *> Battle::Arena::FindChainLightningTargetIndexes( cons
             const uint32_t resist = foundTroops[i]->GetMagicResist( Spell::CHAINLIGHTNING, hero );
             assert( resist < 100 );
 
-            if ( !applyRandomMagicResistance || resist < Rand::GetWithGen( 1, 100, _randomGenerator ) ) {
+            if ( !applyRandomMagicResistance || !_randomGenerator.resisted( resist ) ) {
                 ignoredTroops.push_back( foundTroops[i] );
                 result.push_back( foundTroops[i] );
                 foundTroops.erase( foundTroops.begin() + i );
@@ -1023,7 +1007,7 @@ Battle::TargetsInfo Battle::Arena::TargetsForChainLightning( const HeroBase * he
 
     const uint32_t firstUnitResist = unit->GetMagicResist( Spell::CHAINLIGHTNING, hero );
 
-    if ( firstUnitResist >= 100 || ( applyRandomMagicResistance && firstUnitResist >= Rand::GetWithGen( 1, 100, _randomGenerator ) ) ) {
+    if ( firstUnitResist >= 100 || ( applyRandomMagicResistance && _randomGenerator.resisted( firstUnitResist ) ) ) {
         targets.emplace_back();
         TargetInfo & res = targets.back();
         res.defender = unit;
@@ -1169,7 +1153,7 @@ Battle::TargetsInfo Battle::Arena::GetTargetsForSpell( const HeroBase * hero, co
         const uint32_t resist = tgt.defender->GetMagicResist( spell, hero );
         assert( resist < 100 );
 
-        if ( applyRandomMagicResistance && resist >= Rand::GetWithGen( 1, 100, _randomGenerator ) ) {
+        if ( applyRandomMagicResistance && _randomGenerator.resisted( resist ) ) {
             tgt.resist = true;
         }
     }

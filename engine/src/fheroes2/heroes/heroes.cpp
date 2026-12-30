@@ -23,6 +23,8 @@
 
 #include "heroes.h"
 
+#include "heirs_movement.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -1748,16 +1750,7 @@ uint32_t Heroes::_updateMovementPoints( const uint32_t movePoints, const int ski
         return movePoints;
     }
 
-    const uint32_t skillValue = GetSecondarySkillValue( skill );
-
-    if ( skillValue == 33 ) {
-        return movePoints * 4 / 3;
-    }
-    if ( skillValue == 66 ) {
-        return movePoints * 5 / 3;
-    }
-
-    return movePoints + skillValue * movePoints / 100;
+    return HeirsMovement::withSkill( movePoints, GetSecondarySkillValue( skill ) );
 }
 
 uint32_t Heroes::GetVisionsDistance()

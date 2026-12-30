@@ -52,6 +52,8 @@
 #include "game_static.h"
 #include "ground.h"
 #include "heroes.h"
+#include "heirs_army.h"
+#include "ai_personality.h"
 #include "heroes_base.h"
 #include "interface_status.h"
 #include "kingdom.h"
@@ -230,7 +232,41 @@ namespace
         return { regularMovementDist, false };
     }
 
-    bool AIShouldVisitCastle( const Heroes & hero, int castleIndex, const double heroArmyStrength )
+    // Cache both field and siege forecasts per hero while validating destinations.
+    // Recruitment and pathfinding still use their own, independent strength units.
+    struct Expedition
+    {
+        explicit Expedition( const Heroes & hero )
+        {
+            const HeirsAI::Commander leader = HeirsAI::describe( hero );
+            const auto normal = HeirsAI::troops( hero.GetArmy(), leader );
+            raw = normal.raw;
+            field = normal.value( leader );
+            siege = HeirsAI::troops( hero.GetArmy(), leader, HeirsAI::Situation::Siege ).value( leader );
+            const Player * player = Players::Get( hero.GetColor() );
+            warrior = player && player->getAIPersonality() == AI::Personality::WARRIOR;
+        }
+
+        bool accepts( const HeirsAI::Value defense, const double margin, const HeirsAI::Opponent opponent, const bool town = false ) const
+        {
+            if ( defense == 0 )
+                return true;
+            const auto attack = town ? siege : field;
+            const float expected = HeirsAI::chance( attack, defense, opponent, Game::getDifficulty(), warrior, town );
+            // Preserve the planner's object-specific risk margins, transformed
+            // to the same probability scale as the forecast.
+            const auto scale = std::max( attack, defense ) > 1000000 ? 2000000 : 1000;
+            const float minimum = HeirsAI::chance( static_cast<HeirsAI::Value>( scale * margin ), scale, HeirsAI::Opponent::Computer, 0, false, false );
+            return expected > minimum;
+        }
+
+        HeirsAI::Value raw = 0;
+        HeirsAI::Value field = 0;
+        HeirsAI::Value siege = 0;
+        bool warrior = false;
+    };
+
+    bool AIShouldVisitCastle( const Heroes & hero, int castleIndex, const Expedition & expedition )
     {
         const Castle * castle = world.getCastleEntrance( Maps::GetPoint( castleIndex ) );
         if ( castle == nullptr ) {
@@ -254,14 +290,18 @@ namespace
         }
 
         const double advantage = hero.isLosingGame() ? AI::ARMY_ADVANTAGE_DESPERATE : AI::ARMY_ADVANTAGE_MEDIUM;
-        const double castleStrength = castle->GetGarrisonStrength( hero ) * advantage;
-
-        return heroArmyStrength > castleStrength;
+        const Heroes * defender = castle->GetHero();
+        const HeirsAI::Value defense = defender
+            ? HeirsAI::garrison( defender->GetArmy(), HeirsAI::describe( *defender ), *castle ) + HeirsAI::troops( castle->GetArmy() ).weighted
+            : HeirsAI::garrison( castle->GetArmy(), {}, *castle );
+        const HeirsAI::Opponent opponent = castle->GetColor() == PlayerColor::NONE ? HeirsAI::Opponent::Neutral
+                                          : castle->isControlHuman() ? HeirsAI::Opponent::Human : HeirsAI::Opponent::Computer;
+        return expedition.accepts( defense, advantage, opponent, true );
     }
 
-    bool isHeroStrongerThan( const Maps::Tile & tile, AI::Planner & ai, const double heroArmyStrength, const double targetStrengthMultiplier )
+    bool isHeroStrongerThan( const Maps::Tile & tile, AI::Planner & ai, const Expedition & expedition, const double targetStrengthMultiplier )
     {
-        return heroArmyStrength > ai.getTileArmyStrength( tile ) * targetStrengthMultiplier;
+        return expedition.accepts( ai.getTileArmyStrength( tile ), targetStrengthMultiplier, HeirsAI::Opponent::Neutral );
     }
 
     bool isArmyValuableToObtain( const Troop & monster, double armyStrengthThreshold, const bool armyHasMonster )
@@ -325,7 +365,7 @@ namespace
         return true;
     }
 
-    bool isValidObjectForHero( const Heroes & hero, const double heroArmyStrength, const int32_t index, AIWorldPathfinder & pathfinder, AI::Planner & ai,
+    bool isValidObjectForHero( const Heroes & hero, const Expedition & expedition, const int32_t index, AIWorldPathfinder & pathfinder, AI::Planner & ai,
                                const double armyStrengthThreshold, const bool underHero )
     {
         const Maps::Tile & tile = world.getTile( index );
@@ -359,7 +399,7 @@ namespace
         case MP2::OBJ_SAWMILL:
             if ( !hero.isFriends( getColorFromTile( tile ) ) ) {
                 if ( isCaptureObjectProtected( tile ) ) {
-                    return isHeroStrongerThan( tile, ai, heroArmyStrength, AI::ARMY_ADVANTAGE_SMALL );
+                    return isHeroStrongerThan( tile, ai, expedition, AI::ARMY_ADVANTAGE_SMALL );
                 }
 
                 return true;
@@ -367,7 +407,7 @@ namespace
             break;
 
         case MP2::OBJ_ABANDONED_MINE:
-            return isHeroStrongerThan( tile, ai, heroArmyStrength, AI::ARMY_ADVANTAGE_LARGE );
+            return isHeroStrongerThan( tile, ai, expedition, AI::ARMY_ADVANTAGE_LARGE );
 
         case MP2::OBJ_LEAN_TO:
         case MP2::OBJ_MAGIC_GARDEN:
@@ -401,7 +441,7 @@ namespace
             }
 
             if ( condition >= Maps::ArtifactCaptureCondition::FIGHT_50_ROGUES && condition <= Maps::ArtifactCaptureCondition::FIGHT_1_BONE_DRAGON ) {
-                return isHeroStrongerThan( tile, ai, heroArmyStrength, AI::ARMY_ADVANTAGE_LARGE );
+                return isHeroStrongerThan( tile, ai, expedition, AI::ARMY_ADVANTAGE_LARGE );
             }
 
             // No conditions to capture an artifact exist.
@@ -645,7 +685,7 @@ namespace
         case MP2::OBJ_DRAGON_CITY:
         case MP2::OBJ_TROLL_BRIDGE: {
             if ( getColorFromTile( tile ) == PlayerColor::NONE ) {
-                return isHeroStrongerThan( tile, ai, heroArmyStrength, AI::ARMY_ADVANTAGE_MEDIUM );
+                return isHeroStrongerThan( tile, ai, expedition, AI::ARMY_ADVANTAGE_MEDIUM );
             }
 
             return isArmyValuableToHire( army, kingdom, tile, armyStrengthThreshold );
@@ -684,7 +724,7 @@ namespace
         case MP2::OBJ_SHIPWRECK:
             if ( !kingdom.isVisited( index, objectType ) && doesTileContainValuableItems( tile ) ) {
                 Army enemy( tile );
-                return enemy.isValid() && isHeroStrongerThan( tile, ai, heroArmyStrength, 2 );
+                return enemy.isValid() && isHeroStrongerThan( tile, ai, expedition, 2 );
             }
             break;
 
@@ -692,19 +732,25 @@ namespace
             if ( !kingdom.isVisited( index, objectType ) && doesTileContainValuableItems( tile ) ) {
                 Army enemy( tile );
                 return enemy.isValid() && Skill::Level::EXPERT == hero.GetLevelSkill( Skill::Secondary::WISDOM )
-                       && isHeroStrongerThan( tile, ai, heroArmyStrength, AI::ARMY_ADVANTAGE_LARGE );
+                       && isHeroStrongerThan( tile, ai, expedition, AI::ARMY_ADVANTAGE_LARGE );
             }
             break;
 
         case MP2::OBJ_DAEMON_CAVE:
             if ( doesTileContainValuableItems( tile ) ) {
                 // AI always chooses to fight the demon's servants and doesn't roll the dice
-                return isHeroStrongerThan( tile, ai, heroArmyStrength, AI::ARMY_ADVANTAGE_MEDIUM );
+                return isHeroStrongerThan( tile, ai, expedition, AI::ARMY_ADVANTAGE_MEDIUM );
             }
             break;
 
-        case MP2::OBJ_MONSTER:
-            return isHeroStrongerThan( tile, ai, heroArmyStrength, ( hero.isLosingGame() ? 1.0 : AI::ARMY_ADVANTAGE_MEDIUM ) );
+        case MP2::OBJ_MONSTER: {
+            const Troop troop = getTroopFromTile( tile );
+            if ( !troop.isValid() )
+                return false;
+            if ( expedition.raw > 5 * HeirsAI::troopInfo( troop ).raw() )
+                return true;
+            return isHeroStrongerThan( tile, ai, expedition, hero.isLosingGame() ? 1.0 : AI::ARMY_ADVANTAGE_MEDIUM );
+        }
 
         case MP2::OBJ_HERO: {
             const Heroes * otherHero = tile.getHero();
@@ -730,14 +776,17 @@ namespace
             }
 
             if ( otherHeroInCastle ) {
-                return AIShouldVisitCastle( hero, index, heroArmyStrength );
+                return AIShouldVisitCastle( hero, index, expedition );
             }
 
-            return army.isStrongerThan( otherHero->GetArmy(), hero.isLosingGame() ? AI::ARMY_ADVANTAGE_DESPERATE : AI::ARMY_ADVANTAGE_SMALL );
+            const auto leader = HeirsAI::describe( *otherHero );
+            const auto defense = HeirsAI::troops( otherHero->GetArmy(), leader ).value( leader );
+            return expedition.accepts( defense, hero.isLosingGame() ? AI::ARMY_ADVANTAGE_DESPERATE : AI::ARMY_ADVANTAGE_SMALL,
+                                       otherHero->isControlHuman() ? HeirsAI::Opponent::Human : HeirsAI::Opponent::Computer );
         }
 
         case MP2::OBJ_CASTLE:
-            return AIShouldVisitCastle( hero, index, heroArmyStrength );
+            return AIShouldVisitCastle( hero, index, expedition );
 
         case MP2::OBJ_JAIL:
             return kingdom.GetHeroes().size() < Kingdom::GetMaxHeroes();
@@ -852,7 +901,7 @@ namespace
             : _hero( hero )
             , _pathfinder( pathfinder )
             , _ai( ai )
-            , _heroArmyStrength( hero.GetArmy().GetStrength() )
+            , _expedition( hero )
             , _armyStrengthThreshold( hero.getAIMinimumJoiningArmyStrength() )
         {
             // Do nothing.
@@ -865,7 +914,7 @@ namespace
                 return iter->second;
             }
 
-            const bool valid = isValidObjectForHero( _hero, _heroArmyStrength, index, _pathfinder, _ai, _armyStrengthThreshold, false );
+            const bool valid = isValidObjectForHero( _hero, _expedition, index, _pathfinder, _ai, _armyStrengthThreshold, false );
             _currentValidObjects[index] = valid;
             return valid;
         }
@@ -889,7 +938,7 @@ namespace
 
         // Hero's strength value is valid till any action is done.
         // Since an instance of this class is used only for evaluation of the future movement it is appropriate to cache the strength.
-        const double _heroArmyStrength;
+        const Expedition _expedition;
 
         // Army strength threshold is used to decide whether getting extra monsters is useful.
         const double _armyStrengthThreshold;
@@ -3087,7 +3136,7 @@ void AI::Planner::HeroesActionNewPosition( Heroes & hero )
 
 bool AI::Planner::isValidHeroObject( const Heroes & hero, const int32_t index, const bool underHero )
 {
-    return isValidObjectForHero( hero, hero.GetArmy().GetStrength(), index, _pathfinder, *this, hero.getAIMinimumJoiningArmyStrength(), underHero );
+    return isValidObjectForHero( hero, Expedition( hero ), index, _pathfinder, *this, hero.getAIMinimumJoiningArmyStrength(), underHero );
 }
 
 void AI::Planner::HeroesPreBattle( HeroBase & hero, bool isAttacking )

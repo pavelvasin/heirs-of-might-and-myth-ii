@@ -30,6 +30,8 @@
 #include "ai_common.h"
 #include "army.h"
 #include "heroes.h"
+#include "heirs_army.h"
+#include "maps_tiles_helper.h"
 #include "kingdom.h"
 #include "maps_tiles.h"
 #include "mp2.h"
@@ -71,15 +73,22 @@ void AI::Planner::revealFog( const Maps::Tile & tile, const Kingdom & kingdom )
     }
 }
 
-double AI::Planner::getTileArmyStrength( const Maps::Tile & tile )
+int64_t AI::Planner::getTileArmyStrength( const Maps::Tile & tile )
 {
-    const auto [iter, inserted] = _tileArmyStrengthValues.try_emplace( tile.GetIndex(), 0.0 );
+    const auto [iter, inserted] = _tileArmyStrengthValues.try_emplace( tile.GetIndex(), 0 );
     if ( inserted ) {
-        // Creating an Army instance is a relatively heavy operation, so cache it to speed up calculations
-        static Army tileArmy;
-        tileArmy.setFromTile( tile );
-
-        iter->second = tileArmy.GetStrength();
+        if ( tile.getMainObjectType( false ) == MP2::OBJ_MONSTER ) {
+            // Neutral encounters are estimated as five balanced groups, before
+            // any upgrades or formation choices actually rolled for the battle.
+            const Troop troop = getTroopFromTile( tile );
+            if ( troop.isValid() )
+                iter->second = HeirsAI::neutralPower( HeirsAI::troopInfo( troop ) );
+        }
+        else {
+            static Army guards;
+            guards.setFromTile( tile );
+            iter->second = HeirsAI::troops( guards ).weighted;
+        }
     }
 
     return iter->second;

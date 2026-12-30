@@ -13,7 +13,7 @@ const tr=(en,ru)=>window.English?en:ru;
  for(const [id,text] of Object.entries({play:'Enter the game',maps:'Map atlas',gallery:'Six castles',beasts:'Bestiary',settings:'Settings',status:'Opening the chronicles…'}))set('#'+id,text);
  set('#legend small','Enroth');set('#legend span','The Succession Wars   ✦   The Price of Loyalty');
  document.querySelector('#canvas').setAttribute('aria-label','Heirs II');
- for(const [k,text] of Object.entries({home:'Return to title',guide:'Keyboard controls',display:'Toggle HD graphics',town:'Castle panoramas',beast:'Bestiary',expand:'Full screen'})){
+ for(const [k,text] of Object.entries({home:'Return to title',guide:'Keyboard controls',display:'Map zoom',town:'Castle panoramas',beast:'Bestiary',expand:'Full screen'})){
   const b=document.querySelector('[data-act='+k+']');b.setAttribute('aria-label',text);b.title=text
  }
  for(const [sel,text] of [['#sound','Title music'],['#full','Full screen'],['.cross','Close']]){

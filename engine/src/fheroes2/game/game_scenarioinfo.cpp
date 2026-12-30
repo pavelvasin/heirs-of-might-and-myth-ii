@@ -339,8 +339,55 @@ namespace
 
         LocalEvent & le = LocalEvent::Get();
 
+#ifdef __EMSCRIPTEN__
+        struct SetupView
+        {
+            static void hide()
+            {
+                EM_ASM( { if ( window.HeirsSetup ) window.HeirsSetup.hide(); } );
+            }
+
+            ~SetupView() { hide(); }
+        } setupView;
+        const auto presentSetup = [&]() {
+            const auto & info = conf.getCurrentMapInfo();
+            EM_ASM( {
+                if ( window.HeirsSetup ) window.HeirsSetup.begin( $0, $1, $2, $3, $4, $5, UTF8ToString( $6 ), $7, $8 );
+            }, display.width(), display.height(), roi.x, roi.y, roi.width, roi.height, info.name.c_str(), Game::getDifficulty(), Game::GetRating() );
+            const auto addRect = []( const int id, const fheroes2::Rect & box ) {
+                EM_ASM( { if ( window.HeirsSetup ) window.HeirsSetup.rect( $0, $1, $2, $3, $4 ); }, id, box.x, box.y, box.width, box.height );
+            };
+            addRect( 0, buttonSelectMaps.area() );
+            addRect( 1, buttonOk.area() );
+            addRect( 2, buttonCancel.area() );
+            for ( size_t i = 0; i < coordDifficulty.size(); ++i ) addRect( 3 + static_cast<int>( i ), coordDifficulty[i] );
+            const auto human = players.GetColors( CONTROL_HUMAN, true );
+            int idx = 8;
+            for ( const auto & slot : playersInfo ) {
+                const Player & person = *slot.player;
+                const auto color = person.GetColor();
+                EM_ASM( {
+                    if ( window.HeirsSetup ) window.HeirsSetup.player( $0, $1, $2, $3, $4, $5, $6, $7 ? "" : UTF8ToString( $8 ) );
+                }, static_cast<int>( color ), person.GetRace(), static_cast<int>( person.getHandicapStatus() ), static_cast<bool>( human & color ),
+                    static_cast<bool>( info.ComputerOnlyColors() & color ), info.AllowChangeRace( color ), slot.player == playersInfo.currentSelectedPlayer,
+                    person.isDefaultName(), person.GetName().c_str() );
+                addRect( idx++, slot.playerTypeRoi );
+                addRect( idx++, slot.nameRoi );
+                addRect( idx++, slot.classRoi );
+                addRect( idx++, slot.handicapRoi );
+            }
+            EM_ASM( { if ( window.HeirsSetup ) window.HeirsSetup.present(); } );
+        };
+#endif
+
         while ( true ) {
+#ifdef __EMSCRIPTEN__
+            presentSetup();
+#endif
             if ( !le.HandleEvents( true, true ) ) {
+#ifdef __EMSCRIPTEN__
+                setupView.hide();
+#endif
                 if ( Game::processExitEvent() == fheroes2::GameMode::QUIT_GAME ) {
                     fheroes2::fadeOutDisplay();
 
@@ -357,6 +404,9 @@ namespace
 
             // click select
             if ( HotKeyPressEvent( Game::HotKeyEvent::MAIN_MENU_SELECT_MAP ) || le.MouseClickLeft( buttonSelectMaps.area() ) ) {
+#ifdef __EMSCRIPTEN__
+                setupView.hide();
+#endif
                 const Maps::FileInfo * fi = Dialog::SelectScenario( lists, false );
                 if ( lists.empty() ) {
                     // This can happen if all maps have been deleted.
@@ -409,7 +459,17 @@ namespace
                 break;
             }
 
+#ifdef __EMSCRIPTEN__
+            if ( le.isMouseRightButtonPressedInArea( roi ) ) {
+                setupView.hide();
+            }
+#endif
             if ( le.MouseClickLeft( roi ) ) {
+#ifdef __EMSCRIPTEN__
+                if ( playersInfo.GetFromOpponentNameClick( le.getMouseCursorPos() ) ) {
+                    setupView.hide();
+                }
+#endif
                 const int32_t index = GetRectIndex( coordDifficulty, le.getMouseCursorPos() );
 
                 // select difficulty

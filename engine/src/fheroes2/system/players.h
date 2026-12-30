@@ -189,6 +189,11 @@ public:
 
     std::string GetPersonalityString() const;
 
+    AI::Personality getAIPersonality() const
+    {
+        return _aiPersonality;
+    }
+
     Focus & GetFocus()
     {
         return _focus;

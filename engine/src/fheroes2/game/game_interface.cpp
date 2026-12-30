@@ -27,6 +27,9 @@
 #include <vector>
 
 #include "cursor.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include "dialog.h"
 #include "game.h"
 #include "game_assets.h"
@@ -169,6 +172,14 @@ void Interface::AdventureMap::redraw( const uint32_t force )
         GameBorderRedraw( false );
     }
 
+#ifdef __EMSCRIPTEN__
+    if (!hideInterface) {
+        auto & d=fheroes2::Display::instance();
+        const auto & a=_radar.GetArea(), & b=_iconsPanel.GetArea(), & c=_buttonsPanel.GetArea(), & bar=_statusPanel.GetArea();
+        EM_ASM({if(window.HeirsMap)window.HeirsMap.view(HEAPU8,$0,$1,$2,[$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14]);},
+              d.image(),d.width(),d.height(),a.x,a.y,a.width,a.height,b.y,b.height,c.y,c.height,bar.y,bar.height,_iconsPanel.heirsTop(false),_iconsPanel.heirsTop(true));
+    }
+#endif
     _redraw = 0;
 }
 

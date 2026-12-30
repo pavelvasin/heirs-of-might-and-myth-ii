@@ -21,6 +21,10 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <algorithm>
 #include <cstdint>
 #include <memory>
@@ -171,6 +175,12 @@ void Dialog::ResizableFrameBox::redraw()
 
     fheroes2::Blit( leftBottom, display, _position.x + overallLeftWidth - leftBottom.width(), _position.y );
     fheroes2::Blit( rightBottom, display, _position.x + overallLeftWidth, _position.y );
+#ifdef __EMSCRIPTEN__
+    if ( display.width() == 960 && display.height() == 600 ) {
+        const auto & rect = _restorer->rect();
+        EM_ASM({if(window.HeirsInk)window.HeirsInk.panel(HEAPU8,$0,$1,$2,$3,$4,2);},display.image(),rect.x,rect.y,rect.width,rect.height);
+    }
+#endif
 }
 
 Dialog::ResizableFrameBox::~ResizableFrameBox()

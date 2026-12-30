@@ -53,6 +53,7 @@
 #include "game_over.h"
 #include "game_static.h"
 #include "heroes.h"
+#include "heirs_strategy.h"
 #include "interface_base.h"
 #include "interface_gamearea.h"
 #include "kingdom.h"
@@ -750,43 +751,7 @@ namespace
                 }
 
                 const uint32_t exp = gold > 500 ? gold - 500 : 500;
-                const uint32_t chanceToChooseExp = [&hero, exp]() -> uint32_t {
-                    const Heroes::Role role = hero.getAIRole();
-                    const int32_t kingdomGold = hero.GetKingdom().GetFunds().gold;
-
-                    if ( role == Heroes::Role::SCOUT || role == Heroes::Role::COURIER ) {
-                        // These roles usually don't choose experience. Make AI rich!
-                        if ( kingdomGold > 10000 && exp >= 1500 ) {
-                            return 10;
-                        }
-
-                        return 0;
-                    }
-
-                    if ( role == Heroes::Role::CHAMPION ) {
-                        // If AI is extremely low on gold consider taking it
-                        if ( kingdomGold < 3000 ) {
-                            // Safeguard the calculation since we're working with unsigned values
-                            return ( std::max<uint32_t>( exp, 500U ) - 500 ) / 15;
-                        }
-
-                        // Otherwise Champion always picks experience
-                        return 100;
-                    }
-
-                    if ( kingdomGold < 3000 ) {
-                        return ( role == Heroes::Role::FIGHTER && exp >= 1500 ) ? 10 : 0;
-                    }
-
-                    uint32_t value = std::max<uint32_t>( exp, 500U ) - 500;
-                    if ( role == Heroes::Role::FIGHTER ) {
-                        value += 500;
-                    }
-
-                    return value / 15; // 33% for every 500 experience
-                }();
-
-                if ( Rand::Get( 1, 100 ) > chanceToChooseExp ) {
+                if ( HeirsAI::takeGold( hero.GetKingdom().GetFunds().gold ) ) {
                     return { gold, {}, {} };
                 }
 

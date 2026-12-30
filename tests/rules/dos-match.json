@@ -1,0 +1,193 @@
+{
+  "release_sha256": "255a6aca4c40f32dece105a65bea9ae5b3d83fbcf41a25dd139d2f1ef19e943f",
+  "full": true,
+  "comparison": "DOS x86 emulation vs native independent C++ header functions",
+  "checks": {
+    "battle tile": 20736,
+    "bounded RNG": 61440,
+    "luck": 28672,
+    "morale negative": 24576,
+    "morale positive": 12288,
+    "cyclops": 4096,
+    "unicorn": 4096,
+    "medusa": 4096,
+    "mummy": 4096,
+    "royal mummy": 4096,
+    "archmage": 4096,
+    "genie": 4096,
+    "spell resistance": 12288,
+    "Logistics": 264,
+    "Navigation": 264,
+    "stack totals": 792,
+    "neutral melee hit": 2376,
+    "field layout": 880
+  },
+  "total": 193248,
+  "failed": 0,
+  "mismatch_totals": {},
+  "first_mismatch": {},
+  "examples_input_result_finalstate": {
+    "battle tile": [
+      "seed 0 0 0 0 0",
+      0,
+      0
+    ],
+    "bounded RNG": [
+      "draw 0 1 24 0 0",
+      3,
+      22155
+    ],
+    "luck": [
+      "luck 0 -3 0 0 0",
+      0,
+      22155
+    ],
+    "morale negative": [
+      "morale 0 -3 0 0 0",
+      0,
+      23754
+    ],
+    "morale positive": [
+      "morale 0 1 1 0 0",
+      0,
+      22155
+    ],
+    "cyclops": [
+      "proc 0 20 0 0 0",
+      0,
+      7335
+    ],
+    "unicorn": [
+      "proc 0 20 0 0 0",
+      0,
+      7335
+    ],
+    "medusa": [
+      "proc 0 20 0 0 0",
+      0,
+      7335
+    ],
+    "mummy": [
+      "proc 0 20 0 0 0",
+      0,
+      7335
+    ],
+    "royal mummy": [
+      "proc 0 30 0 0 0",
+      0,
+      7335
+    ],
+    "archmage": [
+      "proc 0 20 0 0 0",
+      0,
+      7335
+    ],
+    "genie": [
+      "genie 0 0 0 0 0",
+      1,
+      11652
+    ],
+    "spell resistance": [
+      "resist 0 0 0 0 0",
+      0,
+      9592
+    ],
+    "Logistics": [
+      "move 0 1000 0 0 0",
+      1000,
+      0
+    ],
+    "Navigation": [
+      "move 0 1500 0 0 0",
+      1500,
+      0
+    ],
+    "stack totals": [
+      "stack 1 1 1 1 0",
+      1,
+      1
+    ],
+    "neutral melee hit": [
+      "hit 1 1 -25 -1 0",
+      1,
+      1
+    ],
+    "field layout": [
+      "field 0 0 0 0 0",
+      1273030494,
+      2725
+    ]
+  },
+  "triggered_over_seed_set": {
+    "luck (-3,)": 340,
+    "morale negative (-3, 0)": 768,
+    "morale negative (-3, 1)": 1025,
+    "luck (-2,)": 170,
+    "morale negative (-2, 0)": 513,
+    "morale negative (-2, 1)": 682,
+    "luck (-1,)": 0,
+    "morale negative (-1, 0)": 256,
+    "morale negative (-1, 1)": 341,
+    "luck (0,)": 0,
+    "luck (1,)": 170,
+    "morale positive (1, 1)": 170,
+    "luck (2,)": 340,
+    "morale positive (2, 1)": 340,
+    "luck (3,)": 510,
+    "morale positive (3, 1)": 510,
+    "cyclops (20,)": 786,
+    "unicorn (20,)": 786,
+    "medusa (20,)": 786,
+    "mummy (20,)": 786,
+    "royal mummy (30,)": 1199,
+    "archmage (20,)": 786,
+    "genie ()": 840,
+    "spell resistance (0,)": 0,
+    "spell resistance (25,)": 993,
+    "spell resistance (100,)": 4096
+  },
+  "movement_by_base_and_bonus": {
+    "1000": {
+      "0": 1000,
+      "10": 1100,
+      "20": 1200,
+      "30": 1299
+    },
+    "sea": {
+      "0": 1500,
+      "33": 1995,
+      "66": 2489,
+      "100": 3000
+    },
+    "1200": {
+      "0": 1200,
+      "10": 1320,
+      "20": 1440,
+      "30": 1559
+    },
+    "1300": {
+      "0": 1300,
+      "10": 1430,
+      "20": 1560,
+      "30": 1689
+    },
+    "1400": {
+      "0": 1400,
+      "10": 1540,
+      "20": 1680,
+      "30": 1819
+    },
+    "1500": {
+      "0": 1500,
+      "10": 1650,
+      "20": 1800,
+      "30": 1949
+    },
+    "1100": {
+      "0": 1100,
+      "10": 1210,
+      "20": 1320,
+      "30": 1429
+    }
+  }
+}

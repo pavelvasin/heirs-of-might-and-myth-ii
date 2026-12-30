@@ -49,7 +49,7 @@ class HeroBase;
 
 namespace Rand
 {
-    class PCG32;
+    class CombatRoll;
 }
 
 namespace Battle
@@ -94,7 +94,7 @@ namespace Battle
     class Arena
     {
     public:
-        Arena( Army & attackingArmy, Army & defendingArmy, const int32_t tileIndex, const bool isShowInterface, Rand::PCG32 & randomGenerator );
+        Arena( Army & attackingArmy, Army & defendingArmy, const int32_t tileIndex, const bool isShowInterface, Rand::CombatRoll & randomGenerator );
         Arena( const Arena & ) = delete;
         Arena( Arena && ) = delete;
 
@@ -368,7 +368,7 @@ namespace Battle
         // places (for example, in code that performs situation assessment or AI decision-making) because in this
         // case the battles performed by AI will not be reproducible by a human player when performing exactly the
         // same actions.
-        Rand::PCG32 & _randomGenerator;
+        Rand::CombatRoll & _randomGenerator;
 
         TroopsUidGenerator _uidGenerator;
 

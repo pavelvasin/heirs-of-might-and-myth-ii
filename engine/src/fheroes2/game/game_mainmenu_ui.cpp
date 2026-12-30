@@ -18,6 +18,9 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include "game_mainmenu_ui.h"
 
 #include <algorithm>
@@ -93,6 +96,16 @@ namespace fheroes2
     {
         Display & display = Display::instance();
 
+#ifdef __EMSCRIPTEN__
+        if ( EM_ASM_INT({ return window.HeirsInk ? 1 : 0; }) ) {
+            // The HTML presenter supplies the full-resolution panorama. Leave
+            // a dark matte in the display under it for native window restorers.
+            for ( int32_t y = 0; y < display.height(); ++y )
+                Fill( display, 0, y, display.width(), 1, 30 + y % 5 );
+            EM_ASM({ window.HeirsInk.backdrop(HEAPU8,$0,$1,$2); },display.image(),display.width(),display.height());
+            return;
+        }
+#endif
         const Sprite & mainMenuBackground = Assets::getImage( ICN::HEROES, 0 );
         Copy( mainMenuBackground, 0, 0, display, mainMenuBackground.x(), mainMenuBackground.y(), mainMenuBackground.width(), mainMenuBackground.height() );
 

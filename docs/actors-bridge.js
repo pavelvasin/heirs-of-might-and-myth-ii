@@ -209,6 +209,8 @@ window.HeirsBattle = (() => {
                 return;
             }
             stats.displays++;
+            try { window.Muster?.show(scene, width, height, mem, ptr); }
+            catch (error) { window.Muster?.hide(); warn(error); }
             // SDL_RenderSetLogicalSize fits the display, with letterboxing
             // when SDL's backing size differs from the logical resolution.
             const scale = Math.min(canvas.width / width, canvas.height / height);
@@ -241,6 +243,7 @@ window.HeirsBattle = (() => {
                 ctx.rect(0, 0, sw, sh);
                 ctx.clip();
                 if (scene.flash) ctx.translate(scene.flash.x, scene.flash.y);
+                window.HeirsLand?.draw(ctx,scene,mem,ptr,width);
                 for (const a of scene.actors) paint(mem, ptr, width, a);
             } finally {
                 ctx.restore();
@@ -259,8 +262,6 @@ window.HeirsBattle = (() => {
         if (draft) {
             scene = draft;
             draft = null;
-            try { window.Muster?.show(scene, width, height); }
-            catch (error) { window.Muster?.hide(); warn(error); }
         }
         display(mem, ptr, width, height);
     }

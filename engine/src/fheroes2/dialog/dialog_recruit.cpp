@@ -21,6 +21,9 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
@@ -404,6 +407,18 @@ Troop Dialog::RecruitMonster( const Monster & monster0, const uint32_t available
         buttonMin.draw();
     }
 
+#ifdef __EMSCRIPTEN__
+    const auto presentOffer = [&]() {
+        const int32_t amounts[] = {
+            paymentMonster.wood, paymentMonster.mercury, paymentMonster.ore, paymentMonster.sulfur, paymentMonster.crystal, paymentMonster.gems, paymentMonster.gold,
+            paymentCosts.wood, paymentCosts.mercury, paymentCosts.ore, paymentCosts.sulfur, paymentCosts.crystal, paymentCosts.gems, paymentCosts.gold,
+            funds.wood, funds.mercury, funds.ore, funds.sulfur, funds.crystal, funds.gems, funds.gold
+        };
+        EM_ASM({ if(window.HeirsInk)window.HeirsInk.recruits(HEAPU8,$0,$1,$2,$3,$4,$5,$6,$7,$8); },
+               display.image(),dialogOffset.x,dialogOffset.y,monster.GetID()-1,available,result,amounts,showDowngradedMonsterSwitchButtons,buttonMin.isEnabled());
+    };
+    presentOffer();
+#endif
     display.render( roi );
 
     const fheroes2::Rect monsterArea( dialogOffset.x + 24, dialogOffset.y + 19, 75, 95 );
@@ -658,6 +673,9 @@ Troop Dialog::RecruitMonster( const Monster & monster0, const uint32_t available
             monsterSwitchLeft.draw();
             monsterSwitchRight.draw();
 
+#ifdef __EMSCRIPTEN__
+            presentOffer();
+#endif
             display.render( windowActiveArea );
         }
     }

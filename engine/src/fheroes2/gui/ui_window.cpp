@@ -18,6 +18,9 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include "ui_window.h"
 
 #include <algorithm>
@@ -113,6 +116,7 @@ namespace fheroes2
         , _hasBackground{ renderBackground }
     {
         render();
+
     }
 
     StandardWindow::StandardWindow( const int32_t x, const int32_t y, const int32_t width, const int32_t height, const bool renderBackground, Image & output )
@@ -325,6 +329,10 @@ namespace fheroes2
                                    transitionSize, cornerSize, true, false );
 
         fheroes2::addGradientShadowForArea( _output, { _windowArea.x, _windowArea.y }, _windowArea.width, _windowArea.height, borderSize );
+#ifdef __EMSCRIPTEN__
+        if(_output.width()==960 && _output.height()==600)
+            EM_ASM({if(window.HeirsInk)window.HeirsInk.panel(HEAPU8,$0,$1,$2,$3,$4,$5);},_output.image(),_windowArea.x,_windowArea.y,_windowArea.width,_windowArea.height,_hasBackground);
+#endif
     }
 
     void StandardWindow::applyTextBackgroundShading( const Rect & roi )
@@ -332,6 +340,12 @@ namespace fheroes2
         const Rect shadingRoi = roi ^ _activeArea;
 
         applyTextBackgroundShading( _output, shadingRoi );
+#ifdef __EMSCRIPTEN__
+        if ( _output.width() == 960 && _output.height() == 600 ) {
+            EM_ASM({if(window.HeirsInk)window.HeirsInk.shade(HEAPU8,$0,$1,$2,$3,$4);},
+                   _output.image(),shadingRoi.x,shadingRoi.y,shadingRoi.width,shadingRoi.height);
+        }
+#endif
     }
 
     void StandardWindow::applyTextBackgroundShading( Image & output, const Rect & roi )

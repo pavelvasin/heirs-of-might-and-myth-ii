@@ -18,6 +18,9 @@
  *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
  ***************************************************************************/
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include "ui_text.h"
 
 #include <algorithm>
@@ -243,6 +246,14 @@ namespace
         assert( data != nullptr && size > 0 && !output.empty() );
 
         int32_t offsetX = x;
+#ifdef __EMSCRIPTEN__
+        const bool heirsText=output.width()==960 && output.height()==600 && size>0 && size<2048;
+        if(heirsText){
+            EM_ASM({if(window.HeirsInk)window.HeirsInk.start(HEAPU8,$0,$1,$2,$3,$4,$5,$6,$7);},
+                     output.image(),output.width(),output.height(),x,y,data,size,charHandler.getSprite('A').height());
+        }
+#endif
+
 
         const int32_t spaceCharWidth = charHandler.getSpaceCharWidth();
         const uint8_t * dataEnd = data + size;
@@ -273,6 +284,9 @@ namespace
             offsetX += charSprite.width() + charSprite.x();
         }
 
+#ifdef __EMSCRIPTEN__
+        if(heirsText) EM_ASM({if(window.HeirsInk)window.HeirsInk.finish(HEAPU8,$0,$1);},output.image(),offsetX);
+#endif
         return offsetX;
     }
 

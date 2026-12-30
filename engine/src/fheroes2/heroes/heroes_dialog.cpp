@@ -22,6 +22,11 @@
  ***************************************************************************/
 
 #include <algorithm>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include "army_troop.h"
+#endif
+
 #include <cassert>
 #include <cstdint>
 #include <functional>
@@ -29,6 +34,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "army.h"
 #include "army_bar.h"
@@ -436,8 +442,89 @@ int Heroes::OpenDialog( const bool readonly, const bool fade, const bool disable
     bool needRedraw{ false };
     std::string message;
 
-    // dialog menu loop
+#ifdef __EMSCRIPTEN__
+    // Only present the character sheet while this particular dialog is polling.
+    // Child dialogs receive their own native events, and all early returns clean up.
+    struct PortraitScope
+    {
+        bool enabled;
+        ~PortraitScope()
+        {
+            if ( enabled ) {
+                EM_ASM( { if ( window.HeirsHero ) window.HeirsHero.close(); } );
+            }
+        }
+    } portraitScope{ !isEditor };
+
+    std::string caption;
+    const auto pollHero = [&]() {
+        if ( isEditor )
+            return le.HandleEvents();
+
+        const auto address = []( const char * value ) { return static_cast<int32_t>( reinterpret_cast<uintptr_t>( value ) ); };
+        const int level = GetLevel();
+        // All pointers here are copied by JS synchronously, before HandleEvents can yield.
+        std::vector<int32_t> state{ display.width(), display.height(), dialogRoi.x, dialogRoi.y, getPortraitId(), GetRace(), GetID(),
+                                    address( GetName().c_str() ), static_cast<int32_t>( GetColor() ), level, static_cast<int32_t>( GetExperience() ),
+                                    static_cast<int32_t>( GetExperienceFromLevel( level - 1 ) ), static_cast<int32_t>( GetExperienceFromLevel( level ) ),
+                                    GetAttack(), GetDefense(), GetPower(), GetKnowledge(), _army.GetMorale(), _army.GetLuck(),
+                                    static_cast<int32_t>( GetSpellPoints() ), static_cast<int32_t>( GetMaxSpellPoints() ), _army.isSpreadFormation(), readonly,
+                                    buttonDismiss && buttonDismiss->isEnabled(), buttonPrevHero.isEnabled(), Modes( SLEEPER ),
+                                    selectArmy.isSelected() ? selectArmy.GetSelectedIndex() : -1, selectArtifacts.isSelected() ? selectArtifacts.GetSelectedIndex() : -1,
+                                    address( caption.c_str() ), static_cast<int32_t>( GetMovePoints() ), static_cast<int32_t>( GetMaxMovePoints() ) };
+        state.reserve( 180 );
+        const auto bounds = [&state]( const fheroes2::Rect & area ) {
+            state.insert( state.end(), { area.x, area.y, area.width, area.height } );
+        };
+        bounds( portPos );
+        bounds( primarySkillsBar.GetArea() );
+        bounds( selectArmy.GetArea() );
+        bounds( secskill_bar.GetArea() );
+        bounds( selectArtifacts.GetArea() );
+        bounds( moraleIndicator.GetArea() );
+        bounds( luckIndicator.GetArea() );
+        bounds( rectSpreadArmyFormat );
+        bounds( rectGroupedArmyFormat );
+        bounds( experienceInfo.GetArea() );
+        bounds( spellPointsInfo.GetArea() );
+        bounds( buttonPrevHero.area() );
+        bounds( buttonNextHero.area() );
+        bounds( buttonExit.area() );
+        bounds( buttonDismiss ? buttonDismiss->area() : fheroes2::Rect{} );
+
+        for ( size_t i = 0; i < 5; ++i ) {
+            const Troop * troop = _army.GetTroop( i );
+            if ( troop && troop->isValid() ) {
+                state.insert( state.end(), { troop->GetID() - 1, static_cast<int32_t>( troop->GetCount() ), address( troop->GetName() ) } );
+            }
+            else {
+                state.insert( state.end(), { -1, 0, 0 } );
+            }
+        }
+
+        const auto & skills = _secondarySkills.ToVector();
+        for ( size_t i = 0; i < 8; ++i ) {
+            if ( i < skills.size() && skills[i].isValid() )
+                state.insert( state.end(), { skills[i].Skill(), skills[i].Level() } );
+            else
+                state.insert( state.end(), { 0, 0 } );
+        }
+        const auto & bag = GetBagArtifacts();
+        for ( size_t i = 0; i < BagArtifacts::maxCapacity; ++i ) {
+            if ( i < bag.size() && bag[i].isValid() )
+                state.insert( state.end(), { bag[i].GetID() - 1, address( bag[i].GetName() ) } );
+            else
+                state.insert( state.end(), { -1, 0 } );
+        }
+        EM_ASM( { if ( window.HeirsHero ) window.HeirsHero.snapshot( HEAPU8, $0, $1 ); }, state.data(), state.size() );
+        const bool running = le.HandleEvents();
+        EM_ASM( { if ( window.HeirsHero ) window.HeirsHero.pause(); } );
+        return running;
+    };
+    while ( pollHero() ) {
+#else
     while ( le.HandleEvents() ) {
+#endif
         if ( le.MouseClickLeft( buttonExit.area() ) || Game::HotKeyCloseWindow() ) {
             // Exit the dialog handling loop to close it.
             break;
@@ -786,6 +873,9 @@ int Heroes::OpenDialog( const bool readonly, const bool fade, const bool disable
             }
         }
 
+#ifdef __EMSCRIPTEN__
+        caption = message;
+#endif
         if ( message.empty() ) {
             statusBar.ShowMessage( _( "Hero Screen" ) );
         }

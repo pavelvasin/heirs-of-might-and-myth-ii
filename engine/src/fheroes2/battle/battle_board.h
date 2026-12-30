@@ -32,16 +32,6 @@
 #include "battle_cell.h"
 #include "math_base.h"
 
-namespace Maps
-{
-    class Tile;
-}
-
-namespace Rand
-{
-    class PCG32;
-}
-
 namespace Battle
 {
     class Unit;
@@ -87,9 +77,6 @@ namespace Battle
 
         int32_t GetIndexAbsPosition( const fheroes2::Point & ) const;
         std::vector<Unit *> GetNearestTroops( const Unit * startUnit, const std::vector<Unit *> & blackList );
-
-        void SetCobjObjects( const Maps::Tile & tile, Rand::PCG32 & gen );
-        void SetCovrObjects( int icn );
 
         static std::string GetMoatInfo();
         static fheroes2::Rect GetMoatCellMask( const Cell & cell );
@@ -162,8 +149,5 @@ namespace Battle
         // Checks whether the attacker is able to attack the target in melee during the current turn from a position corresponding
         // to the given index
         static bool CanAttackTargetFromPosition( const Unit & attacker, const Unit & target, const int32_t dst );
-
-    private:
-        void SetCobjObject( const int icn, const uint32_t dst );
     };
 }

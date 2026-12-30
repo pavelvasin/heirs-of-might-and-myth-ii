@@ -34,7 +34,7 @@ class HeroBase;
 
 namespace Rand
 {
-    class PCG32;
+    class CombatRoll;
 }
 
 namespace Battle
@@ -48,7 +48,7 @@ namespace Battle
         Catapult & operator=( const Catapult & ) = delete;
 
         static std::vector<CastleDefenseStructure> getAllowedTargets();
-        static CastleDefenseStructure GetTarget( const std::map<CastleDefenseStructure, int> & stateOfCatapultTargets, Rand::PCG32 & randomGenerator );
+        static CastleDefenseStructure GetTarget( const std::map<CastleDefenseStructure, int> & stateOfCatapultTargets, Rand::CombatRoll & randomGenerator );
         static fheroes2::Point GetTargetPosition( const CastleDefenseStructure target, const bool hit );
 
         uint32_t GetShots() const
@@ -56,8 +56,8 @@ namespace Battle
             return catShots;
         }
 
-        int GetDamage( Rand::PCG32 & randomGenerator ) const;
-        bool IsNextShotHit( Rand::PCG32 & randomGenerator ) const;
+        int GetDamage( Rand::CombatRoll & randomGenerator ) const;
+        bool IsNextShotHit( Rand::CombatRoll & randomGenerator ) const;
 
     private:
         uint32_t catShots{ 0 };

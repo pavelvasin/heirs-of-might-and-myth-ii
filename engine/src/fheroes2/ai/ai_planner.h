@@ -188,9 +188,9 @@ namespace AI
         double getFutureObjectValue( const Heroes & hero, const int32_t index, const MP2::MapObjectType objectType, const double valueToIgnore,
                                      const uint32_t distanceToObject ) const;
 
-        // Returns the strength of the army guarding the given tile. Note that the army is obtained by calling
-        // Army::setFromTile(), so this method is not suitable for hero armies or castle garrisons.
-        double getTileArmyStrength( const Maps::Tile & tile );
+        // Strategic value of neutral guards (no commander or garrison bonuses).
+        // Use with the HeirsAI model only, never with Army::GetStrength().
+        int64_t getTileArmyStrength( const Maps::Tile & tile );
 
         static void HeroesPreBattle( HeroBase & hero, bool isAttacking );
         static void CastlePreBattle( Castle & castle );
@@ -271,7 +271,7 @@ namespace AI
         // Strength of the armies guarding the tiles (neutral monsters, guardians of dwellings, and so on) is constant for AI
         // during the same turn, but its calculation is a heavy operation, so it needs to be cached to speed up estimations.
         // It is important to update this cache after performing an action on the corresponding tile.
-        std::unordered_map<int32_t, double> _tileArmyStrengthValues;
+        std::unordered_map<int32_t, int64_t> _tileArmyStrengthValues;
 
         std::vector<RegionStats> _regions;
 

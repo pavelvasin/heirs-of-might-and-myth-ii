@@ -20,6 +20,9 @@
 
 #include "ui_button.h"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <algorithm>
 #include <cassert>
 
@@ -389,6 +392,93 @@ namespace fheroes2
             Blit( sprite, output, _areaReleased );
         }
 
+#ifdef __EMSCRIPTEN__
+        if ( output.width() == 960 && output.height() == 600 ) {
+            const auto * button = dynamic_cast<const Button *>( this );
+            if ( button ) {
+                int kind = -1;
+                switch ( button->displayAsset() ) {
+                case ICN::UNIFORM_GOOD_CANCEL_BUTTON:
+                case ICN::UNIFORM_EVIL_CANCEL_BUTTON:
+                case ICN::BUTTON_SMALL_CANCEL_EVIL:
+                case ICN::BUTTON_SMALL_CANCEL_GOOD:
+                    kind = 0;
+                    break;
+                case ICN::UNIFORM_GOOD_OKAY_BUTTON:
+                case ICN::UNIFORM_EVIL_OKAY_BUTTON:
+                case ICN::BUTTON_SMALL_OKAY_EVIL:
+                case ICN::BUTTON_SMALL_OKAY_GOOD:
+                    kind = 1;
+                    break;
+                case ICN::BUTTON_SMALL_ACCEPT_EVIL:
+                case ICN::BUTTON_SMALL_ACCEPT_GOOD:
+                    kind = 2;
+                    break;
+                case ICN::BUTTON_SMALL_DECLINE_EVIL:
+                case ICN::BUTTON_SMALL_DECLINE_GOOD:
+                    kind = 3;
+                    break;
+                case ICN::BUTTON_SMALL_LEARN_EVIL:
+                case ICN::BUTTON_SMALL_LEARN_GOOD:
+                    kind = 4;
+                    break;
+                case ICN::BUTTON_SMALL_TRADE_EVIL:
+                case ICN::BUTTON_SMALL_TRADE_GOOD:
+                    kind = 5;
+                    break;
+                case ICN::BUTTON_SMALL_YES_EVIL:
+                case ICN::BUTTON_SMALL_YES_GOOD:
+                    kind = 6;
+                    break;
+                case ICN::BUTTON_SMALL_NO_EVIL:
+                case ICN::BUTTON_SMALL_NO_GOOD:
+                    kind = 7;
+                    break;
+                case ICN::UNIFORM_GOOD_EXIT_BUTTON:
+                case ICN::UNIFORM_EVIL_EXIT_BUTTON:
+                case ICN::BUTTON_SMALL_EXIT_EVIL:
+                case ICN::BUTTON_SMALL_EXIT_GOOD:
+                    kind = 8;
+                    break;
+                case ICN::BUTTON_SMALL_DISMISS_EVIL:
+                case ICN::BUTTON_SMALL_DISMISS_GOOD:
+                    kind = 9;
+                    break;
+                case ICN::BUTTON_SMALL_UPGRADE_EVIL:
+                case ICN::BUTTON_SMALL_UPGRADE_GOOD:
+                    kind = 10;
+                    break;
+                case ICN::BUTTON_SMALL_RESTART_EVIL:
+                case ICN::BUTTON_SMALL_RESTART_GOOD:
+                    kind = 11;
+                    break;
+                case ICN::UNIFORM_GOOD_MIN_BUTTON:
+                case ICN::UNIFORM_EVIL_MIN_BUTTON:
+                case ICN::BUTTON_SMALL_MIN_EVIL:
+                case ICN::BUTTON_SMALL_MIN_GOOD:
+                    kind = 12;
+                    break;
+                case ICN::UNIFORM_GOOD_MAX_BUTTON:
+                case ICN::UNIFORM_EVIL_MAX_BUTTON:
+                case ICN::BUTTON_SMALL_MAX_EVIL:
+                case ICN::BUTTON_SMALL_MAX_GOOD:
+                    kind = 13;
+                    break;
+                case ICN::BUTTON_VIRTUAL_KEYBOARD_EVIL:
+                case ICN::BUTTON_VIRTUAL_KEYBOARD_GOOD:
+                    kind = 14;
+                    break;
+                default:
+                    break;
+                }
+                if ( kind >= 0 ) {
+                    const Rect & r = area();
+                    EM_ASM({if(window.HeirsInk)window.HeirsInk.control(HEAPU8,$0,$1,$2,$3,$4,$5,$6,$7);},
+                           output.image(),r.x,r.y,r.width,r.height,kind,isEnabled(),isPressed());
+                }
+            }
+        }
+#endif
         return true;
     }
 

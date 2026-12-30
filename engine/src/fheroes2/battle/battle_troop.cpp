@@ -52,7 +52,7 @@
 #include "monster_anim.h"
 #include "monster_info.h"
 #include "morale.h"
-#include "rand.h"
+#include "heirs_roll.h"
 #include "resource.h"
 #include "skill.h"
 #include "speed.h"
@@ -299,34 +299,20 @@ int32_t Battle::Unit::GetTailIndex() const
     return _position.GetTail() ? _position.GetTail()->GetIndex() : -1;
 }
 
-void Battle::Unit::SetRandomMorale( Rand::PCG32 & randomGenerator )
+void Battle::Unit::SetRandomMorale( Rand::CombatRoll & randomGenerator )
 {
-    const int morale = GetMorale();
-
-    if ( morale > 0 && static_cast<int>( Rand::GetWithGen( 1, 24, randomGenerator ) ) <= morale ) {
-        SetModes( MORALE_GOOD );
-    }
-    else if ( morale < 0 && static_cast<int>( Rand::GetWithGen( 1, 12, randomGenerator ) ) <= -morale ) {
-        // AI is given a cheeky 25% chance to avoid it - because they build armies from random troops
-        if ( isControlHuman() || ( Rand::GetWithGen( 1, 4, randomGenerator ) != 1 ) ) {
-            SetModes( MORALE_BAD );
-        }
+    const int outcome = randomGenerator.morale( GetMorale(), isControlHuman() );
+    if ( outcome != 0 ) {
+        SetModes( outcome > 0 ? MORALE_GOOD : MORALE_BAD );
     }
 }
 
-void Battle::Unit::SetRandomLuck( Rand::PCG32 & randomGenerator )
+void Battle::Unit::SetRandomLuck( Rand::CombatRoll & randomGenerator )
 {
-    const int32_t luck = GetLuck();
-    const int32_t chance = static_cast<int32_t>( Rand::GetWithGen( 1, 24, randomGenerator ) );
-
-    if ( luck > 0 && chance <= luck ) {
-        SetModes( LUCK_GOOD );
+    const int outcome = randomGenerator.luck( GetLuck() );
+    if ( outcome != 0 ) {
+        SetModes( outcome > 0 ? LUCK_GOOD : LUCK_BAD );
     }
-    else if ( luck < 0 && chance <= -luck ) {
-        SetModes( LUCK_BAD );
-    }
-
-    // Bless, Curse and Luck do stack
 }
 
 bool Battle::Unit::isFlying() const
@@ -530,7 +516,8 @@ uint32_t Battle::Unit::CalculateDamageUnit( const Unit & enemy, double dmg ) con
         if ( !isHandFighting() && !isHandFighting( *this, enemy ) ) {
             // Hero's Archery skill may increase damage
             if ( GetCommander() ) {
-                dmg += ( dmg * GetCommander()->GetSecondarySkillValue( Skill::Secondary::ARCHERY ) / 100 );
+                const uint32_t bonus = GetCommander()->GetSecondarySkillValue( Skill::Secondary::ARCHERY );
+                dmg = static_cast<float>( dmg ) * ( static_cast<float>( 100 + bonus ) / 100.0f );
             }
 
             const Arena * arena = GetArena();
@@ -586,7 +573,7 @@ uint32_t Battle::Unit::CalculateDamageUnit( const Unit & enemy, double dmg ) con
     return HeirsDamage::roundHit( dmg );
 }
 
-uint32_t Battle::Unit::GetDamage( const Unit & enemy, Rand::PCG32 & randomGenerator ) const
+uint32_t Battle::Unit::GetDamage( const Unit & enemy, Rand::CombatRoll & randomGenerator ) const
 {
     double res = HeirsDamage::rollStack( GetCount(), Monster::GetDamageMin(), Monster::GetDamageMax(), Modes( SP_BLESS ), Modes( SP_CURSE ),
                                          [&randomGenerator]( uint32_t low, uint32_t high ) { return Rand::GetWithGen( low, high, randomGenerator ); } );
@@ -1506,7 +1493,8 @@ uint32_t Battle::Unit::GetMagicResist( const Spell & spell, const HeroBase * app
     case Spell::HYPNOTIZE:
         assert( applyingHero != nullptr );
 
-        if ( fheroes2::getHypnotizeMonsterHPPoints( spell, applyingHero->GetPower(), applyingHero ) < _hitPoints ) {
+        // A wound on the top creature does not reduce the power required.
+        if ( fheroes2::getHypnotizeMonsterHPPoints( spell, applyingHero->GetPower(), applyingHero ) < static_cast<uint64_t>( GetCount() ) * Monster::GetHitPoints() ) {
             return 100;
         }
         break;
@@ -1523,7 +1511,7 @@ uint32_t Battle::Unit::GetMagicResist( const Spell & spell, const HeroBase * app
     return fheroes2::getSpellResistance( id, spell.GetID() );
 }
 
-Spell Battle::Unit::GetSpellMagic( Rand::PCG32 & randomGenerator ) const
+Spell Battle::Unit::GetSpellMagic( Rand::CombatRoll & randomGenerator ) const
 {
     const std::vector<fheroes2::MonsterAbility> & abilities = fheroes2::getMonsterData( GetID() ).battleStats.abilities;
 
@@ -1533,7 +1521,7 @@ Spell Battle::Unit::GetSpellMagic( Rand::PCG32 & randomGenerator ) const
         return Spell::NONE;
     }
 
-    if ( Rand::GetWithGen( 1, 100, randomGenerator ) > abilityIter->percentage ) {
+    if ( !randomGenerator.triggers( abilityIter->percentage ) ) {
         // No luck to cast the spell.
         return Spell::NONE;
     }

@@ -61,7 +61,9 @@
 #include "math_tools.h"
 #include "monster.h"
 #include "players.h"
-#include "rand.h"
+#include "heirs_roll.h"
+#include "heirs_field.h"
+#include "mp2.h"
 #include "skill.h"
 #include "speed.h"
 #include "spell_info.h"
@@ -117,53 +119,24 @@ namespace
         return *iter;
     }
 
-    int32_t GetCovr( int ground, Rand::PCG32 & gen )
+    HeirsField::Terrain battlefieldTerrain( const Maps::Tile & tile )
     {
-        std::vector<int32_t> covrs;
-        covrs.reserve( 6 );
-
-        switch ( ground ) {
-        case Maps::Ground::SNOW:
-            covrs.push_back( ICN::COVR0007 );
-            covrs.push_back( ICN::COVR0008 );
-            covrs.push_back( ICN::COVR0009 );
-            covrs.push_back( ICN::COVR0010 );
-            covrs.push_back( ICN::COVR0011 );
-            covrs.push_back( ICN::COVR0012 );
-            break;
-
-        case Maps::Ground::WASTELAND:
-            covrs.push_back( ICN::COVR0019 );
-            covrs.push_back( ICN::COVR0020 );
-            covrs.push_back( ICN::COVR0021 );
-            covrs.push_back( ICN::COVR0022 );
-            covrs.push_back( ICN::COVR0023 );
-            covrs.push_back( ICN::COVR0024 );
-            break;
-
-        case Maps::Ground::DIRT:
-            covrs.push_back( ICN::COVR0013 );
-            covrs.push_back( ICN::COVR0014 );
-            covrs.push_back( ICN::COVR0015 );
-            covrs.push_back( ICN::COVR0016 );
-            covrs.push_back( ICN::COVR0017 );
-            covrs.push_back( ICN::COVR0018 );
-            break;
-
-        case Maps::Ground::GRASS:
-            covrs.push_back( ICN::COVR0001 );
-            covrs.push_back( ICN::COVR0002 );
-            covrs.push_back( ICN::COVR0003 );
-            covrs.push_back( ICN::COVR0004 );
-            covrs.push_back( ICN::COVR0005 );
-            covrs.push_back( ICN::COVR0006 );
-            break;
-
-        default:
-            break;
+        if ( tile.getMainObjectType( false ) == MP2::OBJ_GRAVEYARD ) {
+            return HeirsField::Graveyard;
         }
 
-        return covrs.empty() ? ICN::UNKNOWN : Rand::GetWithGen( covrs, gen );
+        switch ( tile.GetGround() ) {
+        case Maps::Ground::WATER: return HeirsField::Water;
+        case Maps::Ground::GRASS: return HeirsField::Grass;
+        case Maps::Ground::SNOW: return HeirsField::Snow;
+        case Maps::Ground::SWAMP: return HeirsField::Swamp;
+        case Maps::Ground::LAVA: return HeirsField::Lava;
+        case Maps::Ground::DESERT: return HeirsField::Desert;
+        case Maps::Ground::DIRT: return HeirsField::Dirt;
+        case Maps::Ground::WASTELAND: return HeirsField::Wasteland;
+        case Maps::Ground::BEACH: return HeirsField::Beach;
+        default: return HeirsField::Grass;
+        }
     }
 
     Battle::Unit * GetCurrentUnit( Battle::Units & attackingUnits, Battle::Units & defendingUnits, const bool attackingUnitsGoFirst, const bool ordersMode )
@@ -343,7 +316,7 @@ bool Battle::Arena::isAnyTowerPresent()
     return std::any_of( arena->_towers.begin(), arena->_towers.end(), []( const auto & twr ) { return twr && twr->isValid(); } );
 }
 
-Battle::Arena::Arena( Army & attackingArmy, Army & defendingArmy, const int32_t tileIndex, const bool isShowInterface, Rand::PCG32 & randomGenerator )
+Battle::Arena::Arena( Army & attackingArmy, Army & defendingArmy, const int32_t tileIndex, const bool isShowInterface, Rand::CombatRoll & randomGenerator )
     : castle( world.getCastleEntrance( Maps::GetPoint( tileIndex ) ) )
     , _isTown( castle != nullptr )
     , _randomGenerator( randomGenerator )
@@ -421,18 +394,17 @@ Battle::Arena::Arena( Army & attackingArmy, Army & defendingArmy, const int32_t 
         // bridge
         board[CASTLE_GATE_POS].SetObject( 1 );
     }
-    else
-    // set obstacles
-    {
-        Rand::PCG32 seededGen( world.GetMapSeed() + static_cast<uint32_t>( tileIndex ) );
-
-        _covrIcnId = Rand::GetWithGen( 0, 99, seededGen ) < 40 ? GetCovr( world.getTile( tileIndex ).GetGround(), seededGen ) : ICN::UNKNOWN;
-
-        if ( _covrIcnId != ICN::UNKNOWN ) {
-            board.SetCovrObjects( _covrIcnId );
+    else {
+        // The cover and smaller obstacles affect both reachability and
+        // subsequent combat draws, including in a headless battle.
+        const auto field = HeirsField::create( battlefieldTerrain( world.getTile( tileIndex ) ), _randomGenerator );
+        _covrIcnId = field.cover ? ICN::COVR0001 + field.cover - 1 : ICN::UNKNOWN;
+        assert( board.size() == field.cells.size() );
+        for ( size_t pos = 0; pos < field.cells.size(); ++pos ) {
+            if ( field.cells[pos] ) {
+                board[pos].SetObject( field.cells[pos] );
+            }
         }
-
-        board.SetCobjObjects( world.getTile( tileIndex ), seededGen );
     }
 
     AI::BattlePlanner::Get().battleBegins();
@@ -513,10 +485,6 @@ void Battle::Arena::UnitTurn( const Units & orderHistory )
                 _interface->HumanTurn( *_currentUnit, actions );
             }
         }
-
-        const uint64_t newStream = std::accumulate( actions.cbegin(), actions.cend(), _randomGenerator.getStream(),
-                                                    []( const uint64_t stream, const Command & cmd ) { return cmd.updatePCG32Stream( stream ); } );
-        _randomGenerator.setStream( newStream );
 
         while ( !actions.empty() ) {
             ApplyAction( actions.front() );

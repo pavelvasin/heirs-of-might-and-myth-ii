@@ -223,6 +223,9 @@ namespace fheroes2
     class Button final : public ButtonBase
     {
     public:
+#ifdef __EMSCRIPTEN__
+        int displayAsset() const { return _icnId; }
+#endif
         explicit Button( const int32_t offsetX = 0, const int32_t offsetY = 0 )
             : ButtonBase( offsetX, offsetY )
         {

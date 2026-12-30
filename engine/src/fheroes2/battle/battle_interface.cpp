@@ -1641,6 +1641,9 @@ void Battle::Interface::Redraw()
 void Battle::Interface::RedrawPartialStart()
 {
     RedrawCover();
+#ifdef __EMSCRIPTEN__
+    EM_ASM({if(window.HeirsLand)window.HeirsLand.take(HEAPU8,$0,3);},_mainSurface.image());
+#endif
     RedrawArmies();
 }
 
@@ -2608,6 +2611,13 @@ void Battle::Interface::_redrawBattleGround()
         fheroes2::Blit( frng, _battleGround, frng.x(), frng.y() );
     }
 
+#ifdef __EMSCRIPTEN__
+    const int terrain = _battleGroundIcn==ICN::CBKGWATR ? 0 : _battleGroundIcn==ICN::CBKGDSRT ? 5 :
+        _battleGroundIcn==ICN::CBKGSNTR ? 9 : _battleGroundIcn==ICN::CBKGSNMT ? 2 : _battleGroundIcn==ICN::CBKGSWMP ? 3 :
+        _battleGroundIcn==ICN::CBKGCRCK ? 7 : _battleGroundIcn==ICN::CBKGBEAC ? 8 : _battleGroundIcn==ICN::CBKGLAVA ? 4 :
+        _battleGroundIcn==ICN::CBKGDITR ? 10 : _battleGroundIcn==ICN::CBKGDIMT ? 6 : _battleGroundIcn==ICN::CBKGGRTR ? 11 : 1;
+    EM_ASM({if(window.HeirsLand)window.HeirsLand.base(HEAPU8,$0,$1,$2,$3);}, _battleGround.image(),_battleGround.width(),_battleGround.height(),terrain);
+#endif
     // Big obstacles in the center of the Battlefield.
     if ( arena.GetICNCovr() != ICN::UNKNOWN ) {
         const fheroes2::Sprite & cover = Assets::getImage( arena.GetICNCovr(), 0 );
@@ -2654,6 +2664,9 @@ void Battle::Interface::_redrawBattleGround()
         }
     }
 
+#ifdef __EMSCRIPTEN__
+    EM_ASM({if(window.HeirsLand)window.HeirsLand.take(HEAPU8,$0,1);},_battleGround.image());
+#endif
     // Battlefield grid.
     if ( Settings::Get().BattleShowGrid() ) {
         const Board & board = *Arena::GetBoard();
@@ -2662,6 +2675,10 @@ void Battle::Interface::_redrawBattleGround()
             fheroes2::Blit( _hexagonGrid, _battleGround, cell.GetPos().x, cell.GetPos().y );
         }
     }
+#ifdef __EMSCRIPTEN__
+    EM_ASM({if(window.HeirsLand)window.HeirsLand.take(HEAPU8,$0,2);},_battleGround.image());
+#endif
+
 
     // Ground obstacles.
     for ( int32_t cellId = 0; cellId < Board::sizeInCells; ++cellId ) {
@@ -2677,6 +2694,10 @@ void Battle::Interface::_redrawBattleGround()
     if ( _applyUnderwaterEffect ) {
         fheroes2::ApplyPalette( _battleGround, PAL::GetPalette( PAL::PaletteType::BLUISH ) );
     }
+#ifdef __EMSCRIPTEN__
+    EM_ASM({if(window.HeirsLand)window.HeirsLand.take(HEAPU8,$0,4);},_battleGround.image());
+#endif
+
 }
 
 void Battle::Interface::_redrawCoverStatic()

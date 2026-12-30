@@ -1,0 +1,80 @@
+# Numerical rules checks
+
+Run both commands from this directory, `tests/rules`. The default source
+location is `../../engine/src/fheroes2`. Use `--source` to override it.
+
+## Portable test
+
+The portable test requires Python 3 and a C++17 compiler. It uses only
+the checked-in numerical observations and the project's C++ gameplay headers.
+
+```sh
+python3 smoke.py
+```
+
+Each line of `vectors.txt` contains an operation, its initial state, four
+parameters, the observed result and the final state. The inputs do not include
+any executable bytes, artwork, saved games or archive assets.
+
+## Full comparison
+
+This optional comparison requires a local, lawfully obtained DOS Gold release
+and the Unicorn 2.1 x86 emulator package for Python. Set `HEROES2_EXE` to the
+local executable path. Only the release with the digest in `dos-match.json`
+is accepted. Keep the executable outside the repository.
+
+```sh
+python3 compare.py "$HEROES2_EXE" --full --output observed.json
+```
+
+The full sweep takes longer than a typical unit test. Omit `--full` for a
+sample run. To regenerate the portable vectors on a successful full sweep,
+add `--vectors vectors.txt`. The full comparison requires an environment
+where Unicorn supports x86 emulation. The recorded run used Unicorn 2.1.4
+Python bindings and a locally built 2.1.3 x86 backend with the generic cache
+line fallback on Apple Silicon.
+
+## Coverage and limitations
+
+The runner checks the local executable digest before loading its numerical
+regions into private x86 memory. The C++ side builds directly against the
+independent gameplay headers. No DOS code bytes are included. Graphics file
+access after each accepted obstacle is skipped in the emulator. Field results
+compare the selected cover and all 99 occupancy codes using a rolling checksum,
+plus the exact post-generation RNG state. Other comparisons check the result
+and final generator state directly.
+
+193,248 comparisons passed in the full run. Detailed counts and sample vectors
+are recorded in dos-match.json. The full sweep covers all 4,096 input residues
+at 15 intervals and each selected probability gate, including fixed and reversed
+bounds. All 144 x 144 map coordinates were tested. For the 66 creature ranges
+the matrix includes 1, 2, 17 and 101 bodies, neutral, Bless and Curse totals, and
+three luck outcomes on a neutral target. Combat geometry covers 880 layouts
+across 10 terrain families. Movement checks use every single-species army at
+four skill levels on land and sea, with no items, buildings or AI advantages.
+
+Observed edges include strict thresholds for creature effects, asymmetric
+negative luck, an extra negative-morale check for AI, Genie on one of five
+values, and the 99-value resistance check. Over the input residues, outcomes
+do not necessarily have exactly uniform frequencies. A combined encounter
+with the same map and orders is not covered by these formula tests.
+Navigation gives 1500, 1995, 2489, 3000. Expert Logistics gives 1299 through
+1949 in steps of 130 because the DOS coefficient is a binary32 approximation
+to 1.30 and the product is truncated at extended precision.
+
+No serialized record layout or engine save version changed. The combat stream
+is scoped to the encounter. Existing fheroes2 saves should deserialize and
+retain the current day's stored points. Recomputed allowances, obstacle
+positions, effects and later battles can differ from earlier builds. A save
+round trip has not been tested here. There is no DOS-save importer.
+
+Limits of this comparison
+* No full ordering proof for spell targets, retaliation, AI, sieges, terrain
+  routing, dynamic artifacts or user actions. The DOS order can advance the
+  stream differently even when individual draws match.
+* The world and cosmetic generators remain independent. This suite verifies
+  the bounded combat generator. It does not establish correspondence for the
+  DOS runtime random stream or all world event sequences.
+* The independent WASM target linked in an isolated copy. This test compares
+  compiled native C++ rules against DOS emulation and does not run 193,248
+  interactive browser encounters.

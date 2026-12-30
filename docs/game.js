@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 let flashTimer, playing=false, packReady, activeTown='knight', activeUnit=-1;
 const stored=(k,d)=>{try{return localStorage.getItem('enroth.'+k)??d}catch{return d}};
 const remember=(k,v)=>{try{localStorage.setItem('enroth.'+k,v)}catch{}};
-const pref={hd:stored('retina2026','1')==='1', magic:stored('magic','1')==='1', intro:stored('intro','0')==='1', sw:stored('sw','0')==='1',menuMusic:stored('menuMusic','1')==='1'};
+const pref={hd:true, magic:stored('magic','1')==='1', intro:stored('intro','0')==='1', sw:stored('sw','0')==='1',menuMusic:stored('menuMusic','1')==='1'};
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>$('toast').classList.remove('show'),3000)}
 function loading(s,f){$('status').textContent=s;$('rail').firstChild.style.width=100*f+'%'}
 function fail(e){
@@ -34,7 +34,7 @@ function load(index,base64){
 }
 function script(file){
  return new Promise((resolve,reject)=>{
-  const s=document.createElement('script');s.src='Data/'+file;
+  const s=document.createElement('script');s.src='Data/'+file+(/^https?:$/.test(location.protocol)&&/^book-0[45]/.test(file)?'?v=110':'');
   s.onload=()=>{s.remove();resolve()};s.onerror=()=>reject(new Error(tr('Missing file '+file,'Файл '+file+' недоступен')));document.body.appendChild(s)
  })
 }
@@ -91,7 +91,7 @@ function show(html){
 }
 function settings(){
  show('<h2>'+tr("Settings",'Настройки')+'</h2>'+[
-  ['hd',tr("Retina",'Ретина'),tr("Redrawn world, formations and interface. Disable for the reference view.",'Новые рисунки мира, отрядов и интерфейса. Отключите для сравнения с оригиналом.')],
+
   ['magic',tr("Spell light",'Сияние заклинаний'),tr("Particle effects and flashes in battle.",'Частицы и вспышки над полем боя.')],
   ['sw',tr("The Succession Wars town themes",'Темы замков из «Войн за наследство»'),tr("Off selects the opera from The Price of Loyalty.",'При выключении звучит опера из «Цены верности».')],
   ['intro',tr("Play the opening movie",'Показать заставку'),tr("Press Esc to skip the movie.",'Заставку можно прервать клавишей Esc.')],
@@ -104,7 +104,7 @@ function update(){
  Score.setVolume(pref.menuMusic?.7:0);
  $('sound').textContent=pref.menuMusic?'♫':'♩';
  $('sound').style.opacity=pref.menuMusic?'1':'.58';
- document.querySelector('[data-act=display]').innerText=pref.hd?'HD':'1×';
+ document.querySelector('[data-act=display]').innerText='±';
  window.View?.style(pref.hd)
 }
 function toggle(k,v=!pref[k]){pref[k]=v;remember(k==='hd'?'retina2026':k,+v);update()}
@@ -115,7 +115,7 @@ function home(){
 }
 function realms(){window.Realms?.setVolume?.(pref.menuMusic?.75:0);window.Realms?.open(activeTown,playing)}
 function beast(){window.Bestiary?.open(Math.max(0,activeUnit))}
-const actions={expand:full,guide,home,town:realms,beast,display:()=>{toggle('hd');toast(pref.hd?tr("Retina",'Ретина'):tr("Original graphics",'Исходная графика'))}};
+const actions={expand:full,guide,home,town:realms,beast,display:()=>toast(tr('Map zoom   +   −     Reset   0','Масштаб карты   +   −     Сброс   0'))};
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{actions[b.dataset.act]();if(!$('scroll').open&&!overlay())$('canvas').focus()});
 $('scroll').querySelector('button').onclick=()=>$('scroll').close();
 $('scroll').onclose=()=>{if(playing)$('canvas').focus()};

@@ -22,7 +22,8 @@ function top(title){
 function page(title,items){
  top(title);
  const list=dom('div',host,'columns');
- for(const row of items)btn(list,...row);
+ const icons=items.length===8?[5,12,13,8,6,0,10,15]:items.length===3?[5,12,13]:[13,13,13,13,13];
+ items.forEach((row,i)=>{const b=btn(list,...row);const n=icons[i];b.style.setProperty("--icon",(n%4*100/3)+"% "+(Math.floor(n/4)*100/3)+"%")});
  if(title!==L('The realm','Королевство'))btn(list,L('Back','Назад'),main,'back');
 }
 function campaigns(){

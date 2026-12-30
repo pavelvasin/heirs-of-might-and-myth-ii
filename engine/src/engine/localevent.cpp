@@ -1246,7 +1246,7 @@ LocalEvent & LocalEvent::Get()
 bool LocalEvent::HandleEvents( const bool sleepAfterEventProcessing /* = true */, const bool allowExit /* = false */ )
 {
 #ifdef __EMSCRIPTEN__
-    EM_ASM({ if(window.HeirsCastle && window.HeirsCastle.eventLoop) window.HeirsCastle.eventLoop(); });
+    EM_ASM({ if(window.HeirsCastle && window.HeirsCastle.eventLoop) window.HeirsCastle.eventLoop(); if(window.HeirsHero && window.HeirsHero.eventLoop) window.HeirsHero.eventLoop(); if(window.HeirsFolio && window.HeirsFolio.eventLoop) window.HeirsFolio.eventLoop(); });
 #endif
 
     // Event processing might be computationally heavy.

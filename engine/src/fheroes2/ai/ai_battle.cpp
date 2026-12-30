@@ -55,6 +55,7 @@
 #include "game.h"
 #include "game_static.h"
 #include "heroes.h"
+#include "heirs_army.h"
 #include "heroes_base.h"
 #include "kingdom.h"
 #include "logging.h"
@@ -70,6 +71,36 @@
 
 namespace
 {
+    HeirsAI::BattleTarget evaluateStack( const Battle::Unit & unit )
+    {
+        const Monster creature = unit.GetMonster();
+        return { { creature.GetID(), unit.GetCount(), creature.isArchers(), creature.isFlying() },
+                 unit.GetHeadIndex(), creature.GetHitPoints(), unit.GetHitPoints(), unit.isArchers(), unit.Modes( Battle::CAP_MIRRORIMAGE ),
+                 unit.Modes( Battle::SP_BLIND | Battle::IS_PARALYZE_MAGIC ), unit.Modes( Battle::SP_BERSERKER | Battle::SP_HYPNOTIZE ) };
+    }
+
+    // A cloud is centred on the target's head. Each adjacent stack contributes
+    // once even when both halves are in range. Allies count against the shot.
+    float scoreCloud( Battle::Arena & arena, const Battle::Unit & caster, const Battle::Unit & enemy )
+    {
+        float result = evaluateStack( enemy ).cloud( caster.GetCount() );
+        std::array<const Battle::Unit *, 7> hit{ &enemy };
+        auto end = hit.begin() + 1;
+        constexpr Battle::CellDirection clockwise[] = { Battle::CellDirection::TOP_RIGHT, Battle::CellDirection::RIGHT, Battle::CellDirection::BOTTOM_RIGHT,
+                                                       Battle::CellDirection::BOTTOM_LEFT, Battle::CellDirection::LEFT, Battle::CellDirection::TOP_LEFT };
+        for ( const auto dir : clockwise ) {
+            if ( !Battle::Board::isValidDirection( enemy.GetHeadIndex(), dir ) )
+                continue;
+            const Battle::Unit * unit = arena.GetTroopBoard( Battle::Board::GetIndexDirection( enemy.GetHeadIndex(), dir ) );
+            if ( !unit || !unit->isValid() || std::find( hit.begin(), end, unit ) != end )
+                continue;
+            *end++ = unit;
+            const float effect = evaluateStack( *unit ).cloud( caster.GetCount() );
+            result += unit->GetColor() == caster.GetCurrentColor() ? -effect : effect;
+        }
+        return result;
+    }
+
     const std::vector<int32_t> cellsUnderWallsIndexes = { 7, 28, 49, 72, 95 };
 
     struct MeleeAttackOutcome
@@ -953,12 +984,7 @@ Battle::Actions AI::BattlePlanner::planUnitTurn( Battle::Arena & arena, const Ba
         BattleTargetPair target;
 
         // Determine unit target or cell to move to
-        if ( _defensiveTactics ) {
-            target = meleeUnitDefense( arena, currentUnit );
-        }
-        else {
-            target = meleeUnitOffense( arena, currentUnit );
-        }
+        target = meleeUnitOffense( arena, currentUnit );
 
         // Melee unit final stage - add actions to the queue
         if ( target.cell != -1 ) {
@@ -1171,45 +1197,44 @@ void AI::BattlePlanner::analyzeBattleState( const Battle::Arena & arena, const B
 
     assert( _myArmyStrength > 0.0 && _enemyArmyStrength > 0.0 );
 
-    const double myArcherRatio = _myShootersStrength / _myArmyStrength;
+    // Keep troop strength on the original tactical scale for the decision to
+    // guard our shooters. Spells and retreat decisions use the engine model.
+    const auto rangedPower = []( const Battle::Force & force, const HeirsAI::Value towers, const bool siegeAttacker ) {
+        HeirsAI::Value ranged = 0;
+        HeirsAI::Value total = 0;
+        for ( const Battle::Unit * unit : force ) {
+            if ( !unit->isValid() )
+                continue;
+            const auto target = evaluateStack( *unit );
+            total += target.stack.raw();
+            if ( target.armed && !target.disabled && !target.hostileMagic )
+                ranged += target.stack.raw();
+        }
+        const HeroBase * hero = force.GetCommander();
+        const int archery = hero ? hero->GetLevelSkill( Skill::Secondary::ARCHERY ) : 0;
+        if ( siegeAttacker && !archery && hero && !hero->GetBagArtifacts().isArtifactBonusPresent( fheroes2::ArtifactBonusType::NO_SHOOTING_PENALTY ) )
+            ranged /= 2;
+        constexpr float factors[]{ 1, 1.1f, 1.25f, 1.5f };
+        ranged = static_cast<HeirsAI::Value>( static_cast<float>( ranged + towers ) * factors[std::clamp( archery, 0, 3 )] );
+        return std::make_pair( ranged, total );
+    };
+
+    HeirsAI::Value towerPower = 0;
+    if ( castle && ( _defendingCastle || _attackingCastle ) ) {
+        const auto active = []( const Battle::TowerType type ) {
+            const auto * tower = Battle::Arena::GetTower( type );
+            return tower && tower->isValid();
+        };
+        if ( active( Battle::TowerType::TWR_CENTER ) ) {
+            const int sides = active( Battle::TowerType::TWR_LEFT ) + active( Battle::TowerType::TWR_RIGHT );
+            const int base = HeirsAI::towerArchers( *castle );
+            towerPower = static_cast<HeirsAI::Value>( ( base + sides * ( base / 2 ) ) * 300 * ( 1.0 + castle->GetLevelMageGuild() * 0.1 ) );
+        }
+    }
+    const auto [ourBows, ourForce] = rangedPower( friendlyForce, _defendingCastle ? towerPower : 0, _attackingCastle );
+    const auto theirBows = rangedPower( enemyForce, _attackingCastle ? towerPower : 0, _defendingCastle ).first;
+    _defensiveTactics = !currentUnit.isFlying() && ourBows > ( ourForce + 4 ) / 5 && ourBows >= theirBows;
     const double enemyArcherRatio = _enemyShootersStrength / _enemyArmyStrength;
-
-    _defensiveTactics = [this, &currentUnit, myArcherRatio, enemyArcherRatio]() {
-        // Unit is already in the enemy half of the battlefield, just let it keep attacking
-        if ( !isPositionLocatedInDefendedArea( currentUnit, currentUnit.GetPosition() ) ) {
-            return false;
-        }
-
-        const double overPowerRatio = ( currentUnit.isFlying() ? 6 : 10 );
-
-        // When we have a X times stronger army than the enemy, then we are likely to win, there is no need to go on the defensive
-        if ( _myArmyStrength > _enemyArmyStrength * overPowerRatio ) {
-            return false;
-        }
-
-        // When we have fewer shooters than the enemy, it makes no sense to go on the defensive
-        if ( _myShootersStrength < _enemyShootersStrength ) {
-            return false;
-        }
-
-        // We have at least as many shooters as the enemy and we defend the castle under the protection of walls and towers, it makes sense to choose defensive
-        // tactics
-        if ( _defendingCastle ) {
-            return true;
-        }
-
-        // If we have an unfavorable ratio of infantry and shooters for defense, then it is better to choose an offensive
-        if ( myArcherRatio < 0.15 ) {
-            return false;
-        }
-
-        // If the enemy has too many shooters, but not enough infantry to cover them, then it makes sense to choose an offensive
-        if ( enemyArcherRatio > 0.66 ) {
-            return false;
-        }
-
-        return true;
-    }();
 
     // If an offensive tactic is chosen, then this means that, most likely, the enemy has more shooters, which means that we should try to attack the enemy and
     // neutralize his shooters as quickly as possible. A cautious offensive tactics can be chosen only if our army is fighting an enemy army that has limited
@@ -1229,361 +1254,32 @@ Battle::Actions AI::BattlePlanner::archerDecision( Battle::Arena & arena, const 
     // Current unit can be under the influence of the Hypnotize spell
     const Battle::Units enemies( arena.getEnemyForce( _myColor ).getUnits(), Battle::Units::REMOVE_INVALID_UNITS_AND_SPECIFIED_UNIT, &currentUnit );
 
-    // Assess the current threat level and decide whether to retreat to another position
-    const int32_t retreatPositionIndex = [&arena, &currentUnit, &enemies]() -> int32_t {
-        // There is no point in trying to retreat from flying units regardless of their speed
-        if ( std::any_of( enemies.begin(), enemies.end(), []( const Battle::Unit * enemy ) {
-                 assert( enemy != nullptr );
+    const bool blocked = currentUnit.isHandFighting();
+    const bool cloud = !blocked && currentUnit.isAbilityPresent( fheroes2::MonsterAbilityType::AREA_SHOT );
+    const Battle::Unit * target = nullptr;
+    HeirsAI::BattleTarget::Rank highest{};
+    float bestCloud = std::numeric_limits<float>::lowest();
 
-                 return enemy->isFlying();
-             } ) ) {
-            return -1;
-        }
-
-        struct PositionCharacteristics
-        {
-            // Indexes of the head cells of all enemy units that can potentially reach this position
-            std::set<int32_t> threateningEnemiesIndexes;
-            // Distance between this position and the nearest enemy unit
-            uint32_t distanceToNearestEnemy{ UINT32_MAX };
-        };
-
-        const auto evaluatePotentialPositions = [&currentUnit, &enemies]( std::map<Battle::Position, PositionCharacteristics> & potentialPositions ) {
-            class UnitRemover
-            {
-            public:
-                explicit UnitRemover( const Battle::Unit & unitToRemove )
-                {
-                    const int32_t headIdx = unitToRemove.GetHeadIndex();
-                    const int32_t tailIdx = unitToRemove.GetTailIndex();
-
-                    assert( headIdx != -1 && ( unitToRemove.isWide() ? tailIdx != -1 : tailIdx == -1 ) );
-
-                    unitToRestore = getUnitOnCell( headIdx );
-                    assert( unitToRestore == &unitToRemove );
-
-                    setUnitForCell( headIdx, nullptr );
-
-                    if ( tailIdx != -1 ) {
-                        assert( unitToRestore == getUnitOnCell( tailIdx ) );
-
-                        setUnitForCell( tailIdx, nullptr );
-                    }
-                }
-
-                UnitRemover( const UnitRemover & ) = delete;
-
-                ~UnitRemover()
-                {
-                    assert( unitToRestore != nullptr );
-
-                    const int32_t headIdx = unitToRestore->GetHeadIndex();
-                    const int32_t tailIdx = unitToRestore->GetTailIndex();
-
-                    assert( headIdx != -1 && ( unitToRestore->isWide() ? tailIdx != -1 : tailIdx == -1 ) );
-
-                    setUnitForCell( headIdx, unitToRestore );
-
-                    if ( tailIdx != -1 ) {
-                        setUnitForCell( tailIdx, unitToRestore );
-                    }
-                }
-
-                UnitRemover & operator=( const UnitRemover & ) = delete;
-
-            private:
-                static Battle::Unit * getUnitOnCell( const int32_t idx )
-                {
-                    Battle::Cell * cell = Battle::Board::GetCell( idx );
-                    assert( cell != nullptr );
-
-                    return cell->GetUnit();
-                }
-
-                static void setUnitForCell( const int32_t idx, Battle::Unit * unit )
-                {
-                    Battle::Cell * cell = Battle::Board::GetCell( idx );
-                    assert( cell != nullptr );
-
-                    cell->SetUnit( unit );
-                }
-
-                Battle::Unit * unitToRestore = nullptr;
-            };
-
-            // In order to correctly assess the safety of potential positions for the unit to be moved, we need
-            // to temporarily remove this unit from the battlefield, otherwise, it can block the movement of enemy
-            // units towards these new potential positions.
-            const UnitRemover unitRemover( currentUnit );
-
-            for ( const Battle::Unit * enemy : enemies ) {
-                assert( enemy != nullptr );
-
-                for ( auto & [position, characteristics] : potentialPositions ) {
-                    assert( position.GetHead() != nullptr );
-
-                    const bool isPositionUnderEnemyThreat = [enemy]( const Battle::Position & pos ) {
-                        const uint32_t distanceToEnemy = Battle::Board::GetDistance( pos, enemy->GetPosition() );
-                        assert( distanceToEnemy > 0 );
-
-                        // Any position directly adjacent to an enemy (even an immovable one) is considered to be under
-                        // threat, because in such a position, archers will not be able to shoot
-                        if ( distanceToEnemy == 1 ) {
-                            return true;
-                        }
-
-                        // Archers who not blocked by enemy units generally threaten any position, but for the purpose
-                        // of this assessment, it is assumed that they threaten only in melee, that is, in positions
-                        // directly adjacent to them
-                        if ( enemy->isArchers() && !enemy->isHandFighting() ) {
-                            return false;
-                        }
-
-                        // The potential event of enemy's good morale is not taken into account here
-                        return isUnitAbleToApproachPosition( enemy, pos );
-                    }( position );
-
-                    if ( isPositionUnderEnemyThreat ) {
-                        characteristics.threateningEnemiesIndexes.insert( enemy->GetHeadIndex() );
-                    }
-
-                    characteristics.distanceToNearestEnemy
-                        = std::min( characteristics.distanceToNearestEnemy, Battle::Board::GetDistance( position, enemy->GetPosition() ) );
-                    assert( characteristics.distanceToNearestEnemy > 0 );
-                }
+    for ( const Battle::Unit * enemy : enemies ) {
+        if ( blocked && !Battle::Unit::isHandFighting( currentUnit, *enemy ) )
+            continue;
+        if ( cloud ) {
+            const float score = scoreCloud( arena, currentUnit, *enemy );
+            if ( score > bestCloud ) {
+                target = enemy;
+                bestCloud = score;
             }
-        };
-
-        std::map<Battle::Position, PositionCharacteristics> potentialPositions;
-
-        // The current position is also considered as a potential one
-        potentialPositions.try_emplace( currentUnit.GetPosition() );
-
-        for ( const int32_t idx : arena.getAllAvailableMoves( currentUnit ) ) {
-            potentialPositions.try_emplace( Battle::Position::GetReachable( currentUnit, idx ) );
+            continue;
         }
-
-        evaluatePotentialPositions( potentialPositions );
-
-        {
-            const auto currentPositionIter = potentialPositions.find( currentUnit.GetPosition() );
-            assert( currentPositionIter != potentialPositions.end() );
-
-            const auto & [position, characteristics] = *currentPositionIter;
-
-            // If the current position is not in danger, then nothing special should be done
-            if ( characteristics.threateningEnemiesIndexes.empty() ) {
-                return static_cast<int32_t>( -1 );
-            }
-
-            const uint32_t currentUnitSpeed = currentUnit.GetSpeed();
-            assert( currentUnitSpeed > Speed::STANDING );
-
-            // The current position is in danger, let's evaluate the possibility of a retreat
-            const bool isItWorthTryingToRetreat = std::all_of( characteristics.threateningEnemiesIndexes.begin(), characteristics.threateningEnemiesIndexes.end(),
-                                                               [&arena, currentUnitSpeed]( const int32_t enemyIdx ) {
-                                                                   const Battle::Unit * enemy = arena.GetTroopBoard( enemyIdx );
-                                                                   assert( enemy != nullptr && !enemy->isFlying() );
-
-                                                                   // Also consider the next turn, even if this unit has already acted during the current turn
-                                                                   const uint32_t enemySpeed = enemy->GetSpeed( false, true );
-
-                                                                   // We can always retreat from an immovable enemy
-                                                                   if ( enemySpeed == Speed::STANDING ) {
-                                                                       return true;
-                                                                   }
-
-                                                                   // In order for it to make sense to try to retreat from the enemy, the enemy should be somewhat
-                                                                   // slower
-                                                                   return ( enemySpeed + 2 < currentUnitSpeed );
-                                                               } );
-
-            if ( !isItWorthTryingToRetreat ) {
-                return -1;
-            }
-        }
-
-        // The current position is in danger, but there is an opportunity to retreat. Let's try to find a position to retreat.
-        int32_t safestIdx = -1;
-        // Distance to the nearest enemy unit (the more, the better) and inverse of the distance to the central cell of the battlefield (1/x,
-        // i.e. the smaller the x the better). The idea is that corner cells should be avoided whenever possible when retreating because they
-        // can easily be blocked by enemy units.
-        std::pair<uint32_t, double> safestParams{ 0, 0.0 };
-
-        for ( const auto & [position, characteristics] : potentialPositions ) {
-            assert( position.GetHead() != nullptr && characteristics.distanceToNearestEnemy > 0 );
-
-            // Only completely safe positions are considered as candidates
-            if ( !characteristics.threateningEnemiesIndexes.empty() ) {
-                continue;
-            }
-
-            const int32_t idx = position.GetHead()->GetIndex();
-            const uint32_t distanceToBattlefieldCenter = Battle::Board::GetDistance( idx, Battle::Board::sizeInCells / 2 );
-
-            const auto idxParams = std::make_pair( characteristics.distanceToNearestEnemy, distanceToBattlefieldCenter == 0 ? 1.0 : 1.0 / distanceToBattlefieldCenter );
-            if ( safestParams < idxParams ) {
-                safestIdx = idx;
-                safestParams = idxParams;
-            }
-        }
-
-        return safestIdx;
-    }();
-
-    // The current position of the archers is not safe, but there is somewhere to retreat
-    if ( retreatPositionIndex != -1 ) {
-        DEBUG_LOG( DBG_BATTLE, DBG_INFO, currentUnit.GetName() << " retreating from enemy, target cell: " << retreatPositionIndex )
-
-        // The target cell of the movement must be the cell that the unit's head will occupy
-        const int32_t moveTargetIdx = getUnitMovementTarget( arena, currentUnit, retreatPositionIndex );
-
-        if ( currentUnit.GetHeadIndex() != moveTargetIdx ) {
-            actions.emplace_back( Battle::Command::MOVE, currentUnit.GetUID(), moveTargetIdx );
-
-            DEBUG_LOG( DBG_BATTLE, DBG_INFO, currentUnit.GetName() << " moving to cell " << moveTargetIdx )
-        }
-        else {
-            // It is impossible to "retreat" to the same position you are already in
-            assert( 0 );
+        const auto rank = evaluateStack( *enemy ).attack( currentUnit.GetHeadIndex(), true, blocked, false );
+        if ( !target || highest < rank ) {
+            target = enemy;
+            highest = rank;
         }
     }
-    // Archers are blocked and there is nowhere to retreat, they are fighting in melee
-    else if ( currentUnit.isHandFighting() ) {
-        BattleTargetPair target;
-        int32_t bestOutcome = INT32_MIN;
 
-        for ( const Battle::Unit * enemy : enemies ) {
-            assert( enemy != nullptr );
-
-            const uint32_t dist = Battle::Board::GetDistance( currentUnit.GetPosition(), enemy->GetPosition() );
-            assert( dist > 0 );
-
-            if ( dist != 1 ) {
-                continue;
-            }
-
-            const uint32_t archerMeleeDmg = currentUnit.getPotentialDamage( *enemy );
-            const uint32_t retaliatoryDmg = enemy->EstimateRetaliatoryDamage( archerMeleeDmg );
-            const int32_t damageDiff = static_cast<int32_t>( archerMeleeDmg ) - static_cast<int32_t>( retaliatoryDmg );
-            if ( bestOutcome < damageDiff ) {
-                bestOutcome = damageDiff;
-
-                target.unit = enemy;
-
-                DEBUG_LOG( DBG_BATTLE, DBG_TRACE, "- Set melee attack priority on " << enemy->GetName() << ", value: " << damageDiff )
-            }
-        }
-
-        if ( target.unit ) {
-            actions.emplace_back( Battle::Command::ATTACK, currentUnit.GetUID(), target.unit->GetUID(), -1, -1, -1 );
-
-            DEBUG_LOG( DBG_BATTLE, DBG_INFO, currentUnit.GetName() << " attacking enemy " << target.unit->GetName() << " in melee, outcome: " << bestOutcome )
-        }
-    }
-    else {
-        // Archers are able to shoot.
-        BattleTargetPair target;
-        double highestPriority = std::numeric_limits<double>::lowest();
-
-        const bool isAreaShotAbilityPresent = currentUnit.isAbilityPresent( fheroes2::MonsterAbilityType::AREA_SHOT );
-
-        for ( const Battle::Unit * enemy : enemies ) {
-            assert( enemy != nullptr );
-
-            const auto updateBestTarget = [&target, &highestPriority, enemy]( const double priority, const int32_t targetIdx ) {
-                if ( highestPriority < priority ) {
-                    highestPriority = priority;
-
-                    target.cell = targetIdx;
-                    target.unit = enemy;
-
-                    DEBUG_LOG( DBG_BATTLE, DBG_TRACE, "- Set shooting attack priority on " << enemy->GetName() << ", value: " << priority )
-                }
-            };
-
-            if ( isAreaShotAbilityPresent ) {
-                const auto calculateAreaShotAttackPriority = [&arena, &currentUnit, enemy]( const int32_t targetIdx, bool & isDangerousMove ) {
-                    double result = 0.0;
-
-                    // Indexes of the head cells of the units are used instead of pointers because the exact result of adding several
-                    // floating-point numbers may depend on the order of their addition, so the order of the elements must be deterministic.
-                    std::set<int32_t> affectedUnitsIndexes;
-
-                    affectedUnitsIndexes.insert( enemy->GetHeadIndex() );
-
-                    for ( const int32_t cellIdx : Battle::Board::GetAroundIndexes( targetIdx ) ) {
-                        const Battle::Unit * unit = arena.GetTroopBoard( cellIdx );
-                        if ( unit == nullptr ) {
-                            continue;
-                        }
-
-                        affectedUnitsIndexes.insert( unit->GetHeadIndex() );
-                    }
-
-                    double enemyDamageHitPoints{ 0 };
-                    double friendDamageHitPoints{ 0 };
-                    const bool isExtraLogicAllowed = Difficulty::isBasicAIBattleLogicApplicable( Game::getDifficulty(), currentUnit.isControlHuman() );
-
-                    for ( const int32_t unitIdx : affectedUnitsIndexes ) {
-                        const Battle::Unit * unit = arena.GetTroopBoard( unitIdx );
-                        assert( unit != nullptr );
-
-                        if ( isExtraLogicAllowed ) {
-                            const uint32_t damageHitPoints = std::min( unit->GetHitPoints(), currentUnit.getPotentialDamage( *unit ) );
-                            if ( currentUnit.GetColor() == unit->GetCurrentColor() ) {
-                                friendDamageHitPoints += damageHitPoints;
-                            }
-                            else {
-                                enemyDamageHitPoints += damageHitPoints;
-                            }
-                        }
-
-                        result += unit->evaluateThreatForUnit( currentUnit );
-                    }
-
-                    if ( isExtraLogicAllowed ) {
-                        // If we would kill friendly units by 3 or time times than the enemy, then we shouldn't do this.
-                        isDangerousMove = ( friendDamageHitPoints >= 3 * enemyDamageHitPoints );
-                    }
-                    else {
-                        isDangerousMove = false;
-                    }
-
-                    return result;
-                };
-
-                const int32_t enemyHeadIdx = enemy->GetHeadIndex();
-                assert( enemyHeadIdx != -1 );
-
-                bool isDangerousMove{ false };
-                double priority = calculateAreaShotAttackPriority( enemyHeadIdx, isDangerousMove );
-                if ( !isDangerousMove ) {
-                    updateBestTarget( priority, enemyHeadIdx );
-                }
-
-                if ( enemy->isWide() ) {
-                    const int32_t enemyTailIdx = enemy->GetTailIndex();
-                    assert( enemyTailIdx != -1 );
-
-                    priority = calculateAreaShotAttackPriority( enemyTailIdx, isDangerousMove );
-
-                    if ( !isDangerousMove ) {
-                        updateBestTarget( priority, enemyTailIdx );
-                    }
-                }
-
-                continue;
-            }
-
-            updateBestTarget( enemy->evaluateThreatForUnit( currentUnit ), -1 );
-        }
-
-        if ( target.unit ) {
-            actions.emplace_back( Battle::Command::ATTACK, currentUnit.GetUID(), target.unit->GetUID(), -1, target.cell, 0 );
-
-            DEBUG_LOG( DBG_BATTLE, DBG_INFO, currentUnit.GetName() << " shooting at enemy " << target.unit->GetName() << ", value: " << highestPriority )
-        }
+    if ( target ) {
+        actions.emplace_back( Battle::Command::ATTACK, currentUnit.GetUID(), target->GetUID(), -1, cloud ? target->GetHeadIndex() : -1, blocked ? -1 : 0 );
     }
 
     return actions;
@@ -1608,7 +1304,10 @@ double AI::BattlePlanner::getMeleeBestOutcome( Battle::Arena & arena, const Batt
             continue;
         }
 
-        if ( IsOutcomeImproved( outcome, bestOutcome ) ) {
+        const auto rank = [&currentUnit]( const Battle::Unit & unit ) {
+            return evaluateStack( unit ).attack( currentUnit.GetHeadIndex(), false, false, currentUnit.GetID() == Monster::GHOST );
+        };
+        if ( !bestTarget.unit || rank( *enemy ) > rank( *bestTarget.unit ) ) {
             bestOutcome = outcome;
 
             bestTarget.cell = outcome.fromIndex;
@@ -1640,98 +1339,31 @@ AI::BattleTargetPair AI::BattlePlanner::meleeUnitOffense( Battle::Arena & arena,
         }
     }
 
-    // 2. For units that don't have a target within reach, choose a target depending on distance-based priority
-    {
-        const auto chooseDistantTarget = [this, &arena, &currentUnit, &target, &enemies]( const auto enemyPredicate ) {
-            double maxPriority = std::numeric_limits<double>::lowest();
+    if ( _defensiveTactics )
+        return meleeUnitDefense( arena, currentUnit );
 
-            for ( const Battle::Unit * enemy : enemies ) {
-                assert( enemy != nullptr );
-
-                const CellDistanceInfo nearestCellInfo = findNearestCellNextToUnit( arena, currentUnit, *enemy );
-                if ( nearestCellInfo.idx == -1 ) {
-                    continue;
-                }
-
-                if ( !enemyPredicate( enemy ) ) {
-                    continue;
-                }
-
-                // If this distance was zero, it would mean that this enemy unit would have already been attacked by the current unit
-                assert( nearestCellInfo.dist > 0 );
-
-                const double priority = enemy->evaluateThreatForUnit( currentUnit ) / nearestCellInfo.dist;
-                if ( priority < maxPriority ) {
-                    continue;
-                }
-
-                maxPriority = priority;
-
-                const Battle::Position pos = Battle::Position::GetPosition( currentUnit, nearestCellInfo.idx );
-                assert( pos.isValidForUnit( currentUnit ) );
-
-                const Battle::Indexes path = arena.GetPath( currentUnit, pos );
-                assert( !path.empty() );
-
-                const Castle * castle = Battle::Arena::GetCastle();
-                const bool isMoatBuilt = castle && castle->isBuild( BUILD_MOAT );
-
-                // Unit rushes through the moat, step into the moat to get more freedom of action on the next turn
-                if ( isMoatBuilt && Battle::Board::isMoatIndex( path.back(), currentUnit ) ) {
-                    target.cell = path.back();
-
-                    DEBUG_LOG( DBG_BATTLE, DBG_TRACE, "- Going after target " << enemy->GetName() << ", stopping in the moat at cell " << target.cell )
-                }
-                else if ( _cautiousOffensive ) {
-                    target.cell = findOptimalPositionForSubsequentAttack( arena, path, currentUnit, enemies );
-
-                    DEBUG_LOG( DBG_BATTLE, DBG_TRACE, "- Going after target " << enemy->GetName() << " using a cautious offensive, stopping at cell " << target.cell )
-                }
-                else {
-                    target.cell = path.back();
-
-                    DEBUG_LOG( DBG_BATTLE, DBG_TRACE, "- Going after target " << enemy->GetName() << ", stopping at cell " << target.cell )
-                }
-            }
-        };
-
-        // First, try to choose a target among the enemy units that will not be able to evade an engagement
-        chooseDistantTarget( [&currentUnit]( const Battle::Unit * enemy ) {
-            assert( enemy != nullptr );
-
-            // If the current unit was flying, then this enemy unit would have already been attacked by it
-            assert( !currentUnit.isFlying() );
-
-            // Always try to get closer to the archers, even if they are faster, to try to block them more reliably in the future
-            if ( enemy->isArchers() ) {
-                return true;
-            }
-
-            const uint32_t enemySpeed = enemy->GetSpeed( false, true );
-            // If the enemy unit is immovable, then it will not be able to evade an engagement
-            if ( enemySpeed == Speed::STANDING ) {
-                return true;
-            }
-
-            // Flying unit, even inferior in speed, can move around the entire battlefield and easily evade an engagement
-            if ( enemy->isFlying() ) {
-                return false;
-            }
-
-            return enemySpeed < currentUnit.GetSpeed( false, true );
-        } );
-
-        if ( target.cell != -1 ) {
-            return target;
-        }
-
-        // If there are no enemy units that could not evade an engagement, then try to choose a target among the enemy units that are reachable in principle
-        chooseDistantTarget( []( const Battle::Unit * ) { return true; } );
-
-        if ( target.cell != -1 ) {
-            return target;
-        }
+    // Preserve native path legality and moat checks. Among enemies with a route,
+    // prefer active archers, then walkers, then flyers, breaking ties by proximity.
+    HeirsAI::BattleTarget::Rank best{};
+    for ( const Battle::Unit * enemy : enemies ) {
+        const auto rank = evaluateStack( *enemy ).approach( currentUnit.GetHeadIndex() );
+        if ( target.cell != -1 && rank <= best )
+            continue;
+        const CellDistanceInfo next = findNearestCellNextToUnit( arena, currentUnit, *enemy );
+        if ( next.idx < 0 || next.dist == 0 )
+            continue;
+        const Battle::Position pos = Battle::Position::GetPosition( currentUnit, next.idx );
+        const Battle::Indexes path = arena.GetPath( currentUnit, pos );
+        if ( path.empty() )
+            continue;
+        best = rank;
+        const Castle * castle = Battle::Arena::GetCastle();
+        const bool stopAtMoat = castle && castle->isBuild( BUILD_MOAT ) && Battle::Board::isMoatIndex( path.back(), currentUnit );
+        target.cell = _cautiousOffensive && !stopAtMoat ? findOptimalPositionForSubsequentAttack( arena, path, currentUnit, enemies ) : path.back();
     }
+
+    if ( target.cell != -1 )
+        return target;
 
     // 3. Try to get closer to the castle walls during the siege
     if ( _attackingCastle ) {

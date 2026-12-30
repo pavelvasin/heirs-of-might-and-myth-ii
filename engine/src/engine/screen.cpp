@@ -1538,7 +1538,10 @@ namespace fheroes2
             if(window.HeirsBattle)window.HeirsBattle.display(HEAPU8,$0,$1,$2);
             if(window.HeirsCastle)window.HeirsCastle.display(HEAPU8,$0,$1,$2,$3,$4,$5,$6);
             if(window.HeirsMap)window.HeirsMap.display(HEAPU8,$0,$1,$2,$3,$4,$5,$6);
-        }, image(),width(),height(),roi.x,roi.y,roi.width,roi.height);
+            if(window.HeirsInk)window.HeirsInk.display(HEAPU8,$0,$1,$2,$3,$4,$5,$6,$7);
+            if(window.HeirsHero)window.HeirsHero.display(HEAPU8,$0,$1,$2,$3,$4,$5,$6);
+            if(window.HeirsFolio)window.HeirsFolio.display(HEAPU8,$0,$1,$2,$3,$4,$5,$6);
+        }, image(),width(),height(),roi.x,roi.y,roi.width,roi.height,currentRGBPalette);
 #endif
         Rect temp( roi );
         if ( !getActiveArea( temp, width(), height() ) ) {
