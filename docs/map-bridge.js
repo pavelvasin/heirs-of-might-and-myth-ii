@@ -5,7 +5,7 @@ window.HeirsMap=(()=>{
 'use strict';
 const tr=(en,ru)=>window.English===false?ru:en;
 const src=new URL('world/',document.currentScript?.src||document.baseURI);
-const art={},images=['ground','clouds','wild','bounty','sites','keeps','ride'];
+const art={},images=['ground','clouds','wild','bounty','sites','keeps','ride','riders','stride','profile'];
 let revision=0,land=null,mini=null,radarHash=0,point=null,buttons=[],hover=null;
 const ready=Promise.all(images.map(key=>new Promise(done=>{
  const el=art[key]=HeirsMedia.picture();
@@ -93,7 +93,7 @@ function swatch(c,k,T,S,originX,originY){
 // A low-resolution coverage field blends the painted swatches, not the
 // underlying objects. All noise is measured in map space for stable panning.
 function contours(){
- const K=10,N=Ncells*K;
+ const K=8,N=Ncells*K;
  const kind=m.blocks.map(q=>q.obj===104||q.lake?0:q.b);
  const types=[...new Set(kind.filter(b=>b>=0))].sort((a,b)=>a-b);
  const weights=new Float32Array(9),fog=new ImageData(N,N),beach=new ImageData(N,N);
@@ -350,7 +350,7 @@ function rebuild(W,H,T){
  const w=Ncells*u,h=Ncells*v;
  const c=scratch('map',w*ratio,h*ratio,true),el=c.canvas;
  c.imageSmoothingQuality='high';
- const p=57,props=[],effects=[];c.scale(el.width/(Ncells*p),el.height/(Ncells*p));terrain(c,p,effects,u,v);
+ const p=devicePixelRatio>1?52:40,props=[],effects=[];c.scale(el.width/(Ncells*p),el.height/(Ncells*p));terrain(c,p,effects,u,v);
 
  c.setTransform(el.width/(Ncells*u),0,0,el.height/(Ncells*v),0,0);
 
@@ -526,6 +526,12 @@ function piece(town,x,y,race,color,id,kind,ptr,current,own,dx=0,dy=0,dir=0,move=
  if(own){const list=town?draft.towns:draft.heroes;p.slot=list.length;list.push(p)}
  if(current)draft.focus=p
 }
+function army(stacks,build){
+ const who=draft?.actors.at(-1);
+ if(!who||who.slot<0)return;
+ who.army=Array.from({length:5},(_,i)=>stacks[i*2+1]?{unit:stacks[i*2],count:stacks[i*2+1]}:null);
+ if(who.town)who.build=build
+}
 function ground(heap,ptr){
  const d=draft;
  if(!d)return;
@@ -579,6 +585,31 @@ function drawRoute(t){
   from=step
  }
 }
+// Keys are the engine's one-hot Direction constants. Mirror only the west
+// views. An in-place turn (index >= 45) has no stride or tile displacement.
+const angles={1:1,2:0,4:1,8:4,16:2,32:3,64:2,128:4};
+function pose(hero){
+ const dir=hero.dir,angle=angles[dir]??4,flip=dir===1||dir===64||dir===128;
+ const walking=hero.step<45&&(hero.dx!==0||hero.dy!==0||hero.step%9>0);
+ const phase=walking?Math.floor(Math.max(Math.abs(hero.dx),Math.abs(hero.dy))/4):0;
+ if(hero.pic)return {sheet:'ride',col:6,flip,walking};
+ if(angle===4)return {sheet:'profile',col:walking?[1,1,2,2,2,3,3,3][phase%8]:0,flip,walking};
+ return {sheet:walking&&phase>=3&&phase<7?'stride':'riders',col:angle,flip,walking}
+}
+function rider(ctx,hero,x,y,t){
+ const {sheet,col,flip,walking}=pose(hero);
+ flag(ctx,x+(flip?1:-1)*16,y-7,.82,banners[hero.color]||gold,t);
+ const img=art[sheet];
+ if(hero.pic||!img?.naturalWidth){
+  site(ctx,'ride',hero.pic?6:hero.type+(walking&&hero.step%4<2?8:0),x,y,hero.pic?51:55,flip);
+  return
+ }
+ const sw=img.naturalWidth/4,sh=img.naturalHeight/6,size=sheet==='profile'?51:44;
+ shadow(ctx,x,y-2,37);
+ ctx.save();ctx.translate(x,y+1);if(flip)ctx.scale(-1,1);
+ ctx.drawImage(HeirsMedia.mounted(img),sw*col+1,sh*hero.type+1,sw-2,sh-2,-size/2,-size,size,size);
+ ctx.restore()
+}
 function renderField(t){
  const {x,y,width,height,left,top}=m;
  const z=m.zoom||1,ox=left+width/2,oy=top+height/2;
@@ -587,9 +618,15 @@ function renderField(t){
  else c.drawImage(art.clouds,left,top,width,height);
  c.translate(ox,oy);c.scale(z,z);c.translate(-ox,-oy);
  c.save();c.translate(x-96,y-96);
- if(!land||land.key!==m.signature||land.rev!==revision){
+ // A sub-tile pan changes the native ROI before the hero reaches the next
+ // square. Keep the last map texture anchored to the world for those frames.
+ const transit=land&&land.rev===revision&&m.focus&&!m.focus.town&&(m.focus.dx||m.focus.dy)
+   &&abs(m.ox-land.ox)<=1&&abs(m.oy-land.oy)<=1&&land.side===Ncells;
+ if(!transit&&(!land||land.key!==m.signature||land.rev!==revision)){
   land=rebuild(m.w,m.h,devicePixelRatio>1?3.25:2.4);stats.changes++;
+  land.ox=m.ox;land.oy=m.oy;land.side=Ncells;
  }
+ c.translate((land.ox-m.ox)*32,(land.oy-m.oy)*32);
  c.drawImage(land.el,0,0,Ncells*32,Ncells*32);
  for(const e of land.effects){
   c.save();c.translate(e.x,e.y);if(e.kind!=='flow')c.scale(.55,.55);c.translate(-e.x,-e.y);ambient(c,e,t);c.restore()
@@ -606,14 +643,12 @@ function renderField(t){
   if(hero.town)continue;
   let [a,b]=worldCoords(hero.x,hero.y);a+=hero.dx;b+=hero.dy+12;
   if(a<left-40||a>left+width+40||b<top-20||b>top+height+56)continue;
-  const mirror=!!(hero.dir&224),walking=!!(hero.dx||hero.dy);
   if(hero.current){
    light(c,a,b-14,33,'#ffe687',.55);ellipse(c,a,b-2,18,7,'#ffd65a55','#362410',2.7);
    ellipse(c,a,b-2,18,7,null,'#ffeca3',1.25);
    for(let n=0;n<4;n++){const v=t*.00135+TAU*n/4;diamond(c,a+18*cos(v),b-2+7*sin(v),2,'#fff8c1')}
   }
-  flag(c,a+(mirror?1:-1)*16,b-7,.82,banners[hero.color]||gold,t);
-  site(c,'ride',hero.pic?6:hero.type+(walking&&hero.step%4<2?8:0),a,b-(walking?1.5*sin(t*.036):0),hero.pic?51:57,mirror);
+  rider(c,hero,a,b,t);
  }
  if(tip?.q){let q=tip.q;box(c,x+q.x*32+1,y+q.y*32+1,30,30,'#f4e49a1c','#ffe8a2bb',6)}
  c.restore()
@@ -637,6 +672,43 @@ function portrait(c,a,x,y,w,h){
  c.drawImage(img,(n%6)*u+2,(floor(n/6)%3)*v+2,u-4,v-4,x,y,w,h)
 }
 const commands=tr(['Next hero','Move','Kingdom','Cast spell','End turn','Adventure','File','Options'],['Герой','В путь','Королевство','Магия','Конец хода','Мир','Файл','Игра']);
+let disabled=0,pressed=0,movement=0;
+function orders(off,down,mode){
+ if(off!==disabled||down!==pressed||movement!==mode)redraw=true;
+ disabled=off;pressed=down;movement=mode
+}
+function orderTitle(i){
+ if(i===1&&movement)return movement===1?tr('Visit again','Посетить снова'):tr('Clear path','Отменить путь');
+ if(disabled&(1<<i))return [tr('No moves left','Нет ходов'),tr('Select a destination','Укажи цель'),'',tr('No spells available','Нет доступных заклинаний')][i]||commands[i];
+ return commands[i]
+}
+function restriction(a){
+ if(!a?.town||a.build===1||a.build==null)return '';
+ return a.build===2?tr('Already built today','Сегодня уже строили'):
+ a.build===9?tr('Insufficient resources','Мало ресурсов'):
+ a.build===8?tr('Missing prerequisite','Нужна другая постройка'):
+ a.build===0?tr('Fully built','Всё построено'):tr('Construction unavailable','Строительство недоступно')
+}
+function mark(x,y,status){
+ const ink=status===9?'#eebe67':'#ffc7af';
+ ellipse(c,x,y,6.4,6.4,'#360e1b','#deb171',.8);
+ c.save();c.lineCap='round';
+ for(const s of [-1,1])line(c,x-2.7,y-2.7*s,x+2.7,y+2.7*s,ink,1.8);
+ c.restore()
+}
+function forces(x,y,w,h,actor){
+ const unitWidth=w/5;
+ for(let i=0;i<5;i++){
+  const stack=actor.army[i],cx=x+(i+.5)*unitWidth;
+  const bg=surface(c,cx,y,cx,y+h,['#243c4e','#112332','#061322']);
+  box(c,cx-unitWidth/2+.8,y,unitWidth-1.6,h,bg,stack?'#a28555':'#34424d',2);
+  if(!stack){diamond(c,cx,y+h/2,2.5,'#d4ac5c55');continue}
+  const standing=window.Sprites.units[stack.unit]?.seq?.[7]?.[0]??1;
+  Actors.fit(c,stack.unit,standing,cx,y+(h-11)*.5+1,unitWidth-1,h-11);
+  line(c,cx-unitWidth*.38,y+h-12,cx+unitWidth*.38,y+h-12,'#b8945080',.6);
+  label(c,String(stack.count),cx,y+h-5.8,10.5,paper,'center',unitWidth-2,true)
+ }
+}
 function hud(t){
  const {w,h,left,top,width,height}=m;
  const [x,y,r,rh,iy,ih,by,bh,sy,sh,fh,ft]=ui;
@@ -670,7 +742,10 @@ function hud(t){
     continue
    }
    box(c,px,py,55,30,a.current?'#654625':'#183246',a.current?'#ffdda1':'#9f8149',2);
-   if(col)sprite(c,'keeps',a.type+(a.pic?0:8),px+12,py-.5,32,31);
+   if(col){
+    sprite(c,'keeps',a.type+(a.pic?0:8),px+12,py-.5,32,31);
+    if(restriction(a))mark(px+49,py+5.5,a.build)
+   }
    else{
     portrait(c,a,px+13,py+1,29,28);
     for(const [dx,n,mx,color]of[[5,a.move,a.maxMove,'#91d95c'],[46,a.mana,a.maxMana,'#6be9ff']]){
@@ -694,14 +769,29 @@ function hud(t){
  for(let i=0;i<8;i++){
   const sx=x+(i%4)*r/4,py=by+floor(i/4)*bh/2,s=r/4;
   box(c,sx+1,py+1,s-2,bh/2-2,'#071624',tip?.cmd===i?'#fff5b0':'#ad874f',2);
-  icon(c,i,sx+2,py+2,s-4);
+  const shift=pressed&(1<<i)?1.7:0;
+  c.save();if(disabled&(1<<i))c.globalAlpha=.42;
+  icon(c,i===1&&movement===1?2:i,sx+2+shift,py+2+shift,s-4);
+  if(i===1&&movement===2)mark(sx+s-7,py+7,2);
+  c.restore();
   if(tip?.cmd===i)box(c,sx+1,py+1,s-2,bh/2-2,'#fff1ac21','#ffe7b2',2)
  }
- const center=x+r/2;
- line(c,x+8,sy+6,x+r-8,sy+6,'#c79b50');
- label(c,tr('Month ','Месяц ')+m.month+'   ·   '+tr('Week ','Неделя ')+m.week,center,sy+22,10,gold);
- label(c,tr('Day ','День ')+m.day,center,sy+43,19,paper);
- if(tip?.title)label(c,tip.title,center,sy+66,11,gold,'center',r-13);
+ const center=x+r/2,focus=m.focus,calendar=tr('Month ','Мес. ')+m.month+'  ·  '+tr('Week ','Нед. ')+m.week+'  ·  '+tr('Day ','День ')+m.day;
+ line(c,x+5,sy+5,x+r-5,sy+5,'#c79b50');
+ label(c,calendar,center,sy+16,10.3,gold,'center',r-6);
+ if(ui[12]===2){
+  label(c,tr('Towns ','Города ')+m.towns.length+'  ·  '+tr('Gold ','Золото ')+m.funds[6],center,sy+34,11,paper,'center',r-5);
+  for(let i=0;i<6;i++){
+   const dx=x+(i+.5)*r/6;
+   sprite(c,'bounty',i,dx-10,sy+43,20,20);
+   label(c,String(m.funds[i]),dx,sy+73,10,paper,'center',r/6-1,true)
+  }
+ }else if(focus?.army&&ui[12]!==5){
+  forces(x,sy+26,r,Math.min(46,sh-46),focus);
+  const gained=ui[12]===4&&ui[13]?stock[Math.log2(ui[13])]:null;
+  const subtitle=gained?'+'+ui[14]+' '+gained:tip?.title||restriction(focus)||focus.name;
+  label(c,subtitle,center,sy+sh-11,11,gained?'#bce699':paper,'center',r-6)
+ }else label(c,ui[12]===5?tr('Rival turn','Ход противника'):tip?.title||tr('Day ','День ')+m.day,center,sy+47,15,paper,'center',r-6);
  const gap=(width-10)/7;
  for(let i=0;i<7;i++){
   const dx=left+5+i*gap;sprite(c,'bounty',i,dx+14,-.5,17,17);
@@ -753,8 +843,12 @@ input.addEventListener('mousemove',e=>{
  if(!shown||!m||!ui||modal)return;
  const r=input.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*m.w,y=(e.clientY-r.top)/r.height*m.h;
  const [ux,uy,uw,uh,iy,ih,by,bh]=ui;
- if(x>=ux&&x<ux+uw&&y>=by&&y<by+bh){const cmd=floor(4*(x-ux)/uw)+4*floor(2*(y-by)/bh);tip={cmd,title:commands[cmd]}}
- else if(x>=ux&&x<ux+uw&&y>=iy&&y<iy+ih){const col=x>=ux+uw/2;const a=(col?m.towns:m.heroes)[floor((y-iy)/32)+(col?ui[11]:ui[10])];tip={title:a?.name}}
+ if(x>=ux&&x<ux+uw&&y>=by&&y<by+bh){const cmd=floor(4*(x-ux)/uw)+4*floor(2*(y-by)/bh);tip={cmd,title:orderTitle(cmd)}}
+ else if(x>=ux&&x<ux+uw&&y>=iy&&y<iy+ih){const col=x>=ux+uw/2;const a=(col?m.towns:m.heroes)[floor((y-iy)/32)+(col?ui[11]:ui[10])];tip={title:restriction(a)||a?.name}}
+ else if(x>=ux&&x<ux+uw&&y>=ui[8]+26&&y<ui[8]+72){
+  if(ui[12]===2)tip={title:stock[floor(6*(x-ux)/uw)]};
+  else{const stack=m.focus?.army?.[floor(5*(x-ux)/uw)];tip=stack?{title:UnitNames[stack.unit]+' · '+stack.count}:null}
+ }
  else{
   const i=floor((x-m.x)/32),j=floor((y-m.y)/32),q=cell(i,j);
   const a=m.actors.find(a=>a.x===m.ox+i&&a.y===m.oy+j);
@@ -762,5 +856,5 @@ input.addEventListener('mousemove',e=>{
  }
 },{capture:true});
 input.addEventListener('mouseleave',()=>{tip=null});
-return{begin,ground,piece,route,seal,view,display,stats,royal,icon,portrait,get active(){return shown},get scene(){return m},get ui(){return ui},get dialog(){return modal}};
+return{begin,ground,piece,army,orders,pose,route,seal,view,display,stats,royal,icon,portrait,flag,get controls(){return {disabled,pressed,movement}},get active(){return shown},get scene(){return m},get ui(){return ui},get dialog(){return modal}};
 })();

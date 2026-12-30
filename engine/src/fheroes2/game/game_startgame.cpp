@@ -1420,7 +1420,14 @@ fheroes2::GameMode Interface::AdventureMap::HumanTurn( const bool isLoadedFromSa
             if ( hero ) {
                 bool resetHeroSprite = false;
                 if ( heroAnimationFrameCount > 0 ) {
-                    const int32_t heroMovementSkipValue = Game::HumanHeroAnimSpeedMultiplier();
+                    int32_t heroMovementSkipValue = Game::HumanHeroAnimSpeedMultiplier();
+#ifdef __EMSCRIPTEN__
+                    // Couple the camera and sprite steps. Always visit the final pose.
+                    if ( conf.HeroesMoveSpeed() == 9 && heroMovementSkipValue == 4 && heroAnimationFrameCount >= 8 ) {
+                        heroMovementSkipValue = 8;
+                        ++heroAnimationSpriteId;
+                    }
+#endif
 
                     _gameArea.ShiftCenter( { heroAnimationOffset.x * heroMovementSkipValue, heroAnimationOffset.y * heroMovementSkipValue } );
                     _gameArea.SetRedraw();

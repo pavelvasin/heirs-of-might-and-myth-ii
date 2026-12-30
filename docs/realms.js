@@ -1,4 +1,5 @@
-// Панорамы Энрота. Painting-space coordinates are normalized to a 640 × 400 artboard.
+// Painting-space coordinates are normalized to a 640 × 400 artboard.
+// The wide ossuary has its own aspect ratio, also used in the town screen.
 (() => {
   'use strict';
   const English = window.English === true;
@@ -41,15 +42,18 @@
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width; canvas.height = height;
     }
-    const fit = Math.min(W/640,H/400), cover = Math.max(W/640,H/400);
-    scale = Math.min(cover, fit * (W < H ? 1.24 : 1.17)) * zoom;
-    const dx = (W-640*scale)/2, dy = (H-400*scale)/2;
+    const artH = loaded === 'necro' ? 256 : 400;
+    const fit = Math.min(W/640,H/artH), cover = Math.max(W/640,H/artH);
+    const cropLimit = W < H ? 1.24 : loaded === 'necro' ? 1.57 : 1.32;
+    scale = Math.min(cover, fit * cropLimit) * zoom;
+    const dx = (W-640*scale)/2, dy = (H-artH*scale)/2;
     panX = clamp(panX, Math.min(0,dx), Math.max(0,-dx));
     panY = clamp(panY, Math.min(0,dy), Math.max(0,-dy));
     left = dx+panX; top = dy+panY;
-    if (W < H && zoom === 1) top = Math.min(top, Math.max(76,H*.43-200*scale));
+    if (W < H && zoom === 1) top = Math.min(top, Math.max(76,H*.43-artH*.5*scale));
     for (const img of dialog.querySelectorAll('.rg-layer img')) {
-      img.style.width = 640*scale+'px'; img.style.height = 400*scale+'px';
+      if (!painting?.contains(img)) continue;
+      img.style.width = 640*scale+'px'; img.style.height = artH*scale+'px';
       img.style.transform = 'translate('+left+'px,'+top+'px)';
     }
     q('stage').classList.toggle('rg-zoomed',zoom > 1);
@@ -227,15 +231,17 @@
     }
     ctx.restore();
   }
-  function draw(t) {
-    const faction = towns.find(town=>town.id===loaded);
-    if (!faction || !ctx) return;
-    const id = faction.id, light = faction.glow;
-    ctx.resetTransform(); ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
-    if (reduced.matches) return;
+  function landmarks(surface, name, t) {
+    const faction = towns.find(town=>town.id===name);
+    if (!surface || !faction || reduced.matches) return;
+    const previous=ctx;
+    ctx=surface;
     ctx.save();
-    ctx.setTransform(scale*dpr,0,0,scale*dpr,left*dpr,top*dpr);
-    ctx.beginPath();ctx.rect(0,0,640,400);ctx.clip();
+    try { illuminate(faction,t); }
+    finally { ctx.restore(); ctx=previous; }
+  }
+  function illuminate(faction,t) {
+    const id = faction.id, light = faction.glow;
     ctx.globalCompositeOperation='screen';
     if (id==='knight') {
       birds(386,14,160,17,t,'#372630');
@@ -257,11 +263,12 @@
       fire(134,251,6,t); fire(79,251,5,t); pool(428,338,17,8,t);
       for(let i=0;i<84;i++) dot((i*101.9+t*7+5*sin(i+t))%640,(i*89.21+t*(12+i%11))%400,.36+(i%4)*.16,'#ffffff',.75);
     } else if (id==='necro') {
-      birds(497,75,-129,-44,t,'#12101d');
-      glow(418,37,57,'#a6b2ff',.18+.08*sin(t)); pool(428,357,77,18,t);
-      for(const [x,y,r] of [[84,92,13],[171,242,4],[233,244,5],[320,235,5],[588,251,14]]) fire(x,y,r,t,true);
-      sigil(189,248,13,t,light,.47); glow(189,248,22,light,.28+.15*sin(t*1.3));
-      for(let i=0;i<8;i++)glow(277+sin(t*.25+i)*216,208+16*cos(i*5+t*.5),40,'#72deb9',.052);
+      birds(542,54,-89,-29,t,'#16131c');
+      glow(522,20,42,'#c6d8ec',.18+.08*sin(t));
+      for(const [x,y,r] of [[326,111,5],[425,111,5],[616,111,4]]) fire(x,y,r,t,true);
+      for(const x of [362,387]) glow(x,62,11,'#65e2ac',.46+.17*sin(t*1.9));
+      glow(376,116,16,light,.30+.11*sin(t));glow(134,91,12,light,.27+.11*sin(t+.4));
+      for(let i=0;i<8;i++)glow(461+sin(t*.24+i)*59,189+13*cos(i*5+t*.5),40,'#72deb9',.065);
     } else if (id==='warlock') {
       fire(81,77,8,t);fire(120,241,5,t);fire(574,264,12,t);fire(607,83,10,t);
       for (const [x,y] of [[448,243],[506,254],[357,192]]) fire(x,y,4,t);
@@ -280,6 +287,16 @@
     if(id==='necro'||id==='warlock'||id==='wizard'){
       for(let i=0;i<27;i++)gleam((i*79)%636,((i*17)%73),t*.94+i,1.92);
     }
+  }
+  function draw(t) {
+    if (!loaded || !ctx) return;
+    ctx.resetTransform(); ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+    if (reduced.matches) return;
+    ctx.save();
+    ctx.setTransform(scale*dpr,0,0,scale*dpr,left*dpr,top*dpr);
+    ctx.beginPath();ctx.rect(0,0,640,loaded==='necro'?256:400);ctx.clip();
+    landmarks(ctx,loaded,t);
+    ctx.globalCompositeOperation='screen';
     for(let i=sparks.length-1;i>=0;i--){
       const p=sparks[i],a=t-p.start;
       if(a>1.14){sparks.splice(i,1);continue;}
@@ -471,5 +488,5 @@
     const restore = fromGame ? document.getElementById('canvas') : before;
     restore?.focus?.({preventScroll:true});
   }
-  window.Realms = Object.freeze({open,close,setVolume,get isOpen(){return !!dialog?.open;}});
+  window.Realms = Object.freeze({open,close,setVolume,landmarks,get isOpen(){return !!dialog?.open;}});
 })();

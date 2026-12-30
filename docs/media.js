@@ -49,5 +49,19 @@ window.HeirsMedia=(()=>{
    }finally{el.remove()}
   }
  }
- return{online,counters,picture,each,volume}
+ // Improve coverage on the translucent edges of mounted sprites and suppress
+ // the nearly transparent matte. Compositing also works on local file URLs,
+ // where browsers do not generally allow a pixel readback.
+ const silhouettes=new WeakMap();
+ function mounted(im){
+  if(silhouettes.has(im))return silhouettes.get(im);
+  const layer=document.createElement('canvas');layer.width=im.naturalWidth;layer.height=im.naturalHeight;
+  const c=layer.getContext('2d');c.drawImage(im,0,0);
+  c.globalCompositeOperation='destination-in';
+  for(let i=0;i<4;i++)c.drawImage(im,0,0);
+  c.globalCompositeOperation='source-over';
+  for(let i=0;i<2;i++)c.drawImage(layer,0,0);
+  silhouettes.set(im,layer);return layer
+ }
+ return{online,counters,picture,each,volume,mounted}
 })();

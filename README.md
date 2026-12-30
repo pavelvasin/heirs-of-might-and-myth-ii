@@ -20,11 +20,15 @@ The Mac app bundles the same game in WebKit. It targets macOS 13 or later on App
 
 The package contains six campaigns with 47 mission files, 184 videos and 48 music files, including alternate town themes in Settings. The game runs without a separate installation or a file import.
 
-## Version 1.1.0
+## Version 1.2.0
+
+The rider now faces eight directions. Travel defaults to speed 9 without changing the movement cost. Select a hero to see the [five army slots](preview/army.jpg). A red cross marks towns where construction is blocked. Each of the six town scenes has its own building locations, palette and animated details. Visit a guild to [buy a spellbook](preview/spellbook-purchase.jpg).
+
+Combat has new mounted commanders, obstacle art and morale effects. The log now follows the engine state on every terrain. The damage rules for empty quivers and moats have changed, as has the targeting of two-cell defenders.
 
 The [menus](preview/menu.jpg) use illuminated orders. On the adventure map, **+** and **−** magnify the terrain and **0** resets the view. The map starts at 124%. Double-click the rider to inspect the [hero](preview/hero.jpg). In town, use the name or the glowing diamond on a building to enter. The necromancer has a new panorama extending to the edges of widescreen windows. Select the skull gate to [build](preview/construction.jpg) and the excavation to recruit. The town name depends on the scenario.
 
-The adventure painter, hero sheet, spellbook, encounter landscapes and town controls read the live engine state. [Illustration prompts](tests/illustrations.json) document the new panels, map mist, order icons, two wooded fields and necropolis. The [media audit](tests/media) checks 4,032 records replaced inside 229 native image sets, including technical entries. This remains a mixed-media edition. The two data archives contain legacy art, including battle obstacles and mounted commanders. Parts of the dialogs, editor, cutscenes and campaign screens still use that material.
+The [illustration notes](tests/illustrations.json) document the new art. The [media audit](tests/media) checks 4,032 replaced records in 229 native image sets, including technical entries. This remains a mixed-media edition. Of 997 graphics files checked in the two archives, 768 match Gold byte for byte. The new renderers cover many of these on screen. Some dialogs, the editor, campaign screens and movies retain classic artwork.
 
 ## Build and verify
 
@@ -46,10 +50,11 @@ bash mac/build.sh docs 'Heirs of Might & Myth II.app'
 
 ### What the tests cover
 
-* The [animation audit](tests/creatures/round2) drove 594 scripted arena encounters on the 1.0.1 baseline. All 66 creatures contributed visible pixels in their animation tracks. All 2,829 reachable poses appeared, including 1,960 beyond the first pass. Of 2,940 records, 111 have no associated action. The audit measures changed pixels on the creature layer. Manual review of every final composited frame is incomplete.
+* The [animation audit](tests/creatures/1.2) recorded 2,829 reachable poses in each of two series of 594 scripted fights. The review covered contact sheets for all 66 creatures and sampled full scenes. Another 111 records have no associated action. This does not establish the quality of every transition in real time.
+* The [adventure test](tests/adventure/map.cjs) checks loaded artwork, rider orientation, army state and movement in Chromium. Run `node tests/adventure/map.cjs /tmp/heirs-map` with Playwright Core and its Chromium installed.
 * The [magic suite](tests/magic/validation.json) exercises 48 battle spells, 17 adventure spells and two creature abilities with prepared armies, positions and mana. The [book test](tests/magic/folio-check.json) visits all 65 spell icons.
-* [Static comparisons](tools/compare_gold.txt) check parameters and level thresholds against a local DOS Gold build 33438. Seven mass spells have different icon numbers. [Numerical tests](tests/rules) matched 193,248 cases against isolated x86 execution, including rolls, morale, luck, movement modifiers and obstacle layouts. The damage suite covers 67,144 cases. The game runs without DOS emulation.
-* The [AI tests](tests/ai) compare army evaluation and 1,500 tactical targets against a compatibility port. Complete matches can diverge through world event order, strategy, pathfinding, spell choice and sieges. Full DOS equivalence has not been established.
+* [Static comparisons](tools/compare_gold.txt) check parameters and level thresholds against a local DOS Gold build 33438. Seven mass spells have different icon numbers. [Numerical tests](tests/rules) matched 193,248 cases against isolated x86 execution, including rolls, morale, luck, movement modifiers and obstacle layouts. A further 25,146 damage modifier results matched DOS observations. The damage suite covers 67,144 cases. The game runs without DOS emulation.
+* The [AI tests](tests/ai) compare army evaluation and 14,964 tactical choices against a compatibility port. Complete matches can diverge through world event order, strategy, pathfinding, spell choice and sieges. Full DOS equivalence has not been established.
 
 ## Credits and licensing
 

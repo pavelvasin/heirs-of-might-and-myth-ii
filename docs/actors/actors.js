@@ -10,10 +10,25 @@
  const drawn=Array(units.length).fill(false);
  const tag=i=>String(i).padStart(2,'0');
  const enabled=data.flatMap((a,i)=>a?(a.bonus?[i,i+100]:[i]):[]);
+ // Softly matted sheets have 3–10% alpha even in empty areas. Applying
+ // the sheet's own opacity mask once, before sampling any cell, keeps
+ // those rectangles from casting a shadow at every other footfall.
+ const mattePages=new Set([110,112,119,123,138,142,150,162]);
+ function texture(i,img){
+  if(!mattePages.has(i))return img;
+  const page=document.createElement('canvas');
+  page.width=img.naturalWidth;page.height=img.naturalHeight;
+  const c=page.getContext('2d');
+  if(!c)return img;
+  c.drawImage(img,0,0);
+  c.globalCompositeOperation='destination-in';
+  c.drawImage(img,0,0);
+  return page;
+ }
  const loadPage=i=>{
   const img=HeirsMedia.picture();img.decoding='async';
   return new Promise((resolve,reject)=>{
-   img.onload=()=>{pages[i]=img;if(i<100)drawn[i]=true;resolve(i)};
+   img.onload=()=>{pages[i]=texture(i,img);if(i<100)drawn[i]=true;resolve(i)};
    img.onerror=()=>reject(Error('Missing combat page '+tag(i)));
    img.src=new URL(tag(i)+'.webp',source).href;
   })
@@ -133,6 +148,49 @@
   }
   for(let j=1;j<=pool.length;j++)if(back[j])events[back[j]-1].pose=pool[j-1].p;
  }
+ // Corrections from the combat contact sheets. Each row maps consecutive
+ // engine pose IDs (starting at the first number) to drawn cells: 0–15
+ // on the first sheet, 16+ on the second. Shared poses may reuse a cell.
+ // Neither frame timing nor the order of engine actions changes.
+ const directionNotes={
+  // A bow raised as a club is a melee anticipation. Keep it away from
+  // the draw and the three launches. Arrows 9 and 10 point level and up.
+  ARCHER:[[13,44,46,47],[16,22,23,24,25,26,30,31,35,27,28,29,34,32,33,11,35],
+          [32,6],[34,35,36,37,40,41,36,37,38,39,40,42,43]],
+  ARCHER2:[[13,6,46,47],[16,28,29,7,30,36,37,10,35,31,32,9,28,42,43,11,41],
+           [32,20],[34,21,7,36,37,38,6,11,44,41,44,11]],
+  // The auxiliary sheet of the veteran has gaps in the pole and feet.
+  // Run two successive strides with the intact weapon-bearing cells.
+  PIKEMAN2:[[2,1,6,1],[5,2,3,4,5,2,3,4,5],[13,11,12,11,1],
+            [17,6,7,9,6,7,8,8,1,6,7,6,10,10,12,13,13,14,50]],
+  // One wind-up, one release. All three shot lanes share the same FRM.
+  ORC:[[16,28,29,6,35,30,36,7,30,31,32,8,33]],
+  ORC2:[[16,28,29,6,35,30,36,7,30,31,32,8,33]],
+  TROLL:[[23,32,33,34,35,36,8],[34,37,38,39,47,55,62,61,60,59,58,57,56,1,0]],
+  TROLL2:[[2,2,3,4,5,2,3,4,5,2,3,4,5,2,5],[16,32,33,41,42,1,40,48],
+          [23,32,33,34,35,36,8],[34,37,38,39,55,62,61,60,59,58,57,56,16,1,0]],
+  ELF:[[13,28,6,7,29,30,31,32,8,33],[28,28,29,30,11],[32,40,41,44,11]],
+  ELF2:[[13,28,6,29,7,30,31,32,8,33],[28,28,29,30,11],[32,40,41,44,11]],
+  DRUID:[[3,22],[9,25]],
+  DRUID2:[[3,22],[9,25]],
+  // Avoid a fire breath midway through collapse.
+  PHOENIX:[[38,30,46,13,47,48]],
+  CENTAUR:[[34,34,58,11],[55,58,59,11]],
+  MINOTAU2:[[33,49]],
+  DRAGGREE:[[26,47,48,10]],
+  DRAGRED:[[26,47,48,10]],
+  DRAGBLAK:[[26,47,48,10]],
+  HALFLING:[[17,6,28,34,29,7,35,9,38,39,8,42,10]],
+  TITANBLU:[[16,31,8,33],[26,43,10,45]],
+  // The first sheet has narrow missing strips through the wrappings.
+  MUMMYW:[[1,16,17,18,19,22,23,24,25,26,27,22,23,24,25,26,27],
+          [17,46,47,45,40,34,36,38,29,30,32,42,43,44,46,47,48,48,49,49,50,50,51,51]],
+  ROGUE:[[25,8,33]],
+  // Preserve horse and rider in the last graveyard drawing.
+  NOMAD:[[40,49,50]],
+  // A hit should never fire the petrifying gaze.
+  MEDUSA:[[36,57,56,58,59]]
+ };
  function plan(id) {
   const unit=units[id],atlas=data[id];if(!unit||!atlas)return null;
   const events=unit.frames.map((_,n)=>({frame:n,phase:0,track:-1,pose:0,state:0,tip:0,rate:0}));
@@ -174,6 +232,9 @@
    Object.assign(event,{pose:previous.pose,state:previous.state,tip:previous.tip,phase:Math.min(1,previous.phase+.08)});
   }
   assign(events,id,atlas);
+  for(const [start,...cells] of directionNotes[unit.key]||[]){
+   cells.forEach((cell,k)=>{events[start+k].pose=cell});
+  }
   const basis=atlas.bounds[0][3];
   let width=0, height=0;
   const poses=atlas.bounds.concat(atlas.bonus?.bounds||[]).map(([a,b,w,h],p)=>{

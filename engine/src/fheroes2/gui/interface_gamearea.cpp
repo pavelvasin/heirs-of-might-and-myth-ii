@@ -38,6 +38,9 @@
 #include <type_traits>
 
 #include "castle.h"
+#ifdef __EMSCRIPTEN__
+#include "army_troop.h"
+#endif
 #include "kingdom.h"
 #include "resource.h"
 #include "color.h"
@@ -475,7 +478,23 @@ void Interface::GameArea::Redraw( fheroes2::Image & dst, int flag, bool isPuzzle
             _windowROI.x,_windowROI.y,_windowROI.width,_windowROI.height,worldWidth,worldHeight,int(world.GetDay()),int(world.GetWeek()),
             int(world.GetMonth()),Color::GetIndex(kingdom.GetColor()),funds.wood,funds.mercury,funds.ore,funds.sulfur,funds.crystal,funds.gems,funds.gold};
         EM_ASM({ if(window.HeirsMap)window.HeirsMap.begin(HEAP32.slice($0>>2,($0>>2)+18),HEAP32.slice(($0>>2)+18,($0>>2)+25)); },header);
-        const auto addHero = [](const Heroes * hero, const bool inList) {
+        // Publish only the viewer's own stacks. Preserve empty slots and copy
+        // values immediately: the browser cannot retain an address in WASM.
+        const auto sendArmy = []( const Army & army, const BuildingStatus status ) {
+            int32_t stacks[10]{};
+            for ( int i = 0; i < 5; ++i ) {
+                const auto * troop = army.GetTroop( i );
+                if ( troop && troop->isValid() ) {
+                    stacks[2*i] = troop->GetID() - 1;
+                    stacks[2*i+1] = static_cast<int32_t>( troop->GetCount() );
+                }
+            }
+            EM_ASM({
+                if (window.HeirsMap && window.HeirsMap.army)
+                    window.HeirsMap.army(HEAPU32.slice($0>>2,($0>>2)+10),$1);
+            }, stacks, static_cast<int32_t>(status) );
+        };
+        const auto addHero = [&sendArmy](const Heroes * hero, const bool inList) {
             if ( !hero ) return;
             const auto pos=hero->GetCenter();
             const auto shift=hero->getCurrentPixelOffset();
@@ -483,13 +502,17 @@ void Interface::GameArea::Redraw( fheroes2::Image & dst, int flag, bool isPuzzle
                 static_cast<int32_t>(reinterpret_cast<uintptr_t>(hero->GetName().c_str())),hero==GetFocusHeroes(),inList,shift.x,shift.y,hero->GetDirection(),
                 int(hero->GetMovePoints()),int(hero->GetMaxMovePoints()),int(hero->GetSpellPoints()),int(hero->GetMaxSpellPoints()),hero->GetSpriteIndex(),hero->GetLevel()};
             EM_ASM({if(window.HeirsMap)window.HeirsMap.piece(false,...HEAP32.subarray($0>>2,($0>>2)+18));},info);
+            if ( inList )
+                sendArmy( hero->GetArmy(), BuildingStatus::UNKNOWN_COND );
         };
-        const auto addTown = [](const Castle * town, const bool inList) {
+        const auto addTown = [&sendArmy](const Castle * town, const bool inList) {
             if ( !town ) return;
             const auto pos=town->GetCenter();
             EM_ASM( {
                 if ( window.HeirsMap ) window.HeirsMap.piece(true,$0,$1,$2,$3,0,$4,$5,$6,$7);
             }, pos.x,pos.y,town->GetRace(),Color::GetIndex(town->GetColor()),town->isCastle(),town->GetName().c_str(),town==GetFocusCastle(),inList );
+            if ( inList )
+                sendArmy( town->GetArmy(), town->isCastle() ? Castle::GetAllBuildingStatus( *town ) : town->CheckBuyBuilding( BUILD_CASTLE ) );
         };
         for ( auto hero : kingdom.GetHeroes() ) addHero(hero,true);
         for ( auto town : kingdom.GetCastles() ) addTown(town,true);

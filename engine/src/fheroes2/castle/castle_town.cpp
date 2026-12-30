@@ -622,6 +622,7 @@ Castle::ConstructionDialogResult Castle::_openConstructionDialog( uint32_t & dwe
     const auto pollEvents = [&]() {
 #ifdef __EMSCRIPTEN__
         HeirsCastle::begin( *this, display, true, GetKingdom().GetFunds(), defaultTitle );
+        HeirsCastle::record( 12, GetAllBuildingStatus( *this ), HeirsCastle::address( not_allow1_msg.c_str() ), HeirsCastle::address( not_allow2_msg.c_str() ) );
         HeirsCastle::control( 0, buttonExit.area() );
         HeirsCastle::control( 1, buttonPrevCastle.area(), buttonPrevCastle.isEnabled() );
         HeirsCastle::control( 2, buttonNextCastle.area(), buttonNextCastle.isEnabled() );
@@ -636,7 +637,9 @@ Castle::ConstructionDialogResult Castle::_openConstructionDialog( uint32_t & dwe
             const uint32_t id = card->getBuilding();
             if ( id != BUILD_NOTHING && !( slot == 7 && isSkipTavernInteraction ) ) {
                 HeirsCastle::control( 20 + slot, card->GetArea() );
-                HeirsCastle::record( 6, slot, id, HeirsCastle::address( card->GetName() ), CheckBuyBuilding( id ) );
+                const Funds price = PaymentConditions::BuyBuilding( _race, id );
+                HeirsCastle::record( 6, slot, id, HeirsCastle::address( card->GetName() ), CheckBuyBuilding( id ), price.wood, price.mercury,
+                                     price.ore, price.sulfur, price.crystal, price.gems, price.gold );
             }
             ++slot;
         }

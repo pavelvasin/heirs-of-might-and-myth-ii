@@ -63,6 +63,30 @@
 
 namespace
 {
+    // The moat gives the attacker the entire three-point modifier, even
+    // against a creature with less than four defense. Keep the signed value
+    // for damage. Only the unsigned creature card has to clamp the result.
+    int combatDefense( const Battle::Unit & unit, const uint32_t rays )
+    {
+        int defense = static_cast<int>( unit.ArmyTroop::GetDefense() );
+        if ( unit.Modes( Battle::SP_STONESKIN ) )
+            defense += static_cast<int>( Spell( Spell::STONESKIN ).ExtraValue() );
+        else if ( unit.Modes( Battle::SP_STEELSKIN ) )
+            defense += static_cast<int>( Spell( Spell::STEELSKIN ).ExtraValue() );
+        if ( rays )
+            defense = std::max( 1, defense - static_cast<int>( rays * Spell( Spell::DISRUPTINGRAY ).ExtraValue() ) );
+
+        const Castle * castle = Battle::Arena::GetCastle();
+        if ( castle && castle->isBuild( BUILD_MOAT ) ) {
+            // Hex 49 is always in the damage mask. A lowered bridge changes
+            // passability, which is a separate question from this calculation.
+            const auto inMoat = [&unit]( int cell ) { return cell == 49 || Battle::Board::isMoatIndex( cell, unit ); };
+            if ( inMoat( unit.GetHeadIndex() ) || inMoat( unit.GetTailIndex() ) )
+                defense -= GameStatic::GetBattleMoatReduceDefense();
+        }
+        return defense;
+    }
+
     Artifact getImmunityArtifactForSpell( const HeroBase * hero, const Spell & spell )
     {
         if ( hero == nullptr ) {
@@ -503,17 +527,19 @@ uint32_t Battle::Unit::getPotentialDamage( const Unit & enemy ) const
 
 uint32_t Battle::Unit::CalculateDamageUnit( const Unit & enemy, double dmg ) const
 {
-    int difference = static_cast<int>( GetAttack() ) - static_cast<int>( enemy.GetDefense() );
+    int difference = static_cast<int>( GetAttack() ) - combatDefense( enemy, enemy._disruptingRaysNum );
     if ( enemy.isDragons() && Modes( SP_DRAGONSLAYER ) ) {
         difference += Spell( Spell::DRAGONSLAYER ).ExtraValue();
     }
     dmg = static_cast<float>( dmg ) * HeirsDamage::attackFactor( difference );
 
-    if ( isArchers() ) {
+    // A spent quiver disables shooting but the creature is still a shooter
+    // for the close-combat penalty. Mages and titans retain their exemption.
+    if ( GetMonster().isArchers() ) {
         // Melee penalty can be applied either if the archer is blocked by enemy units and cannot shoot,
         // or if he is not blocked, but was attacked by a friendly unit (for example, in the case of using
         // Berserk or Hypnotize spells) and deals retaliatory damage
-        if ( !isHandFighting() && !isHandFighting( *this, enemy ) ) {
+        if ( isArchers() && !isHandFighting() && !isHandFighting( *this, enemy ) ) {
             // Hero's Archery skill may increase damage
             if ( GetCommander() ) {
                 const uint32_t bonus = GetCommander()->GetSecondarySkillValue( Skill::Secondary::ARCHERY );
@@ -945,40 +971,7 @@ uint32_t Battle::Unit::GetAttack() const
 
 uint32_t Battle::Unit::GetDefense() const
 {
-    uint32_t res = ArmyTroop::GetDefense();
-
-    if ( Modes( SP_STONESKIN ) ) {
-        res += Spell( Spell::STONESKIN ).ExtraValue();
-    }
-    else if ( Modes( SP_STEELSKIN ) ) {
-        res += Spell( Spell::STEELSKIN ).ExtraValue();
-    }
-
-    if ( _disruptingRaysNum ) {
-        const uint32_t step = _disruptingRaysNum * Spell( Spell::DISRUPTINGRAY ).ExtraValue();
-
-        if ( step >= res ) {
-            res = 1;
-        }
-        else {
-            res -= step;
-        }
-    }
-
-    const Castle * castle = Arena::GetCastle();
-
-    if ( castle && castle->isBuild( BUILD_MOAT ) && ( Board::isMoatIndex( GetHeadIndex(), *this ) || Board::isMoatIndex( GetTailIndex(), *this ) ) ) {
-        const uint32_t step = GameStatic::GetBattleMoatReduceDefense();
-
-        if ( step >= res ) {
-            res = 1;
-        }
-        else {
-            res -= step;
-        }
-    }
-
-    return res;
+    return static_cast<uint32_t>( std::max( 1, combatDefense( *this, _disruptingRaysNum ) ) );
 }
 
 double Battle::Unit::evaluateThreatForUnit( const Unit & defender ) const

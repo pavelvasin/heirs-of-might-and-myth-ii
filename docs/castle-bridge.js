@@ -35,24 +35,60 @@ function packet(bytes,loc,len){
   case 1:draft.controls[a]={pos:[b,d],active:!!e};break;
   case 2:draft.heroes[a]={name:read(b),pic:d,race:index(e),allowed:!!f};break;
   case 3:draft.rows[a][b]={id:d,count:e,selected:!!f,pos:[g,h],name:read(i)};break;
-  case 4:draft.spots.push({id:index(a),actual:index(b),name:read(d),count:e,areas:[]});break;
+  case 4:draft.spots.push({id:index(a),actual:index(b),name:read(d),count:e,hint:read(f),areas:[]});break;
   case 5:if(d>0&&e>0)draft.spots.at(-1).areas.push([a,b,d,e]);break;
-  case 6:draft.cards[a]={id:index(b),name:read(d),status:e};break;
+  case 6:draft.cards[a]={id:index(b),name:read(d),status:e,cost:Array.from(raw.subarray(5,12))};break;
   case 7:draft.guard={spread:!!a,stats:[b,d,e,f]};break;
   case 8:draft.alpha=a;draft.raising=index(b);draft.fade=d;draft.level=e;break;
   case 9:draft.books[a][b]={id:d,name:read(e),cost:f,pos:[g,h]};draft.level=i;break;
   case 10:draft.stock[a]={id:b,name:read(d),house:read(e),built:!!f,count:g,growth:h,attack:i,defense:j,
    low:raw[10],high:raw[11],hp:raw[12],speed:read(raw[13])};break;
-  case 11:draft.offer={tile:tileFor[index(a)],name:read(b),requirement:read(d)};break
+  case 11:draft.offer={tile:tileFor[index(a)],name:read(b),requirement:read(d)};break;
+  case 12:draft.status=a;draft.hireReasons=['',read(b),read(d)];break
  }
 }
 // Correspondence between the faction sheets and bit positions of the engine.
 // Several ranks of one dwelling share a footprint. Search painted buildings
 // in the engine's front-to-back order to avoid activating an adjacent roof.
 const tileFor=[8,7,9,12,10,15,16,11,13,17,14,19,18,7,6,6,6,6,6,19,0,1,2,3,4,5,1,2,3,4,5,5];
-const position=[18,13,16,12,22,5,2,19,21,23,4,6,9,8,1,0,10,20,14,3];
+// Coordinates on each painting, in the order of its 18 construction tiles,
+// followed by the captain and the keep. The sepulchre is a wider illustration.
+const halls={
+ knight:{tone:'#f4d48e',wash:'#153360',focus:.38,points:[
+  [323,196],[113,329],[226,281],[267,218],[661,327],[629,135],
+  [174,124],[356,154],[504,186],[72,218],[384,242],[511,271],
+  [391,324],[237,355],[472,117],[371,92],[544,111],[410,198],[178,251],[417,129]]},
+ barbarian:{tone:'#ffbc78',wash:'#873812',focus:.31,points:[
+  [148,241],[234,140],[71,353],[641,208],[551,260],[697,92],
+  [275,87],[81,177],[176,178],[590,309],[502,249],[391,325],
+  [161,351],[91,279],[390,89],[261,273],[454,92],[415,245],[369,170],[333,221]]},
+ sorceress:{tone:'#bcf8ce',wash:'#175d48',focus:.4,points:[
+  [118,148],[56,257],[376,139],[592,276],[693,311],[696,107],
+  [241,136],[144,277],[651,167],[303,348],[483,316],[84,328],
+  [213,220],[414,273],[291,175],[60,109],[328,213],[335,294],[538,141],[495,202]]},
+ warlock:{tone:'#edc1fa',wash:'#652960',focus:.22,points:[
+  [347,242],[630,219],[705,218],[140,189],[458,344],[246,86],
+  [411,96],[532,175],[284,158],[337,339],[540,222],[442,179],
+  [145,284],[228,243],[691,105],[343,145],[581,121],[447,251],[406,217],[491,131]]},
+ wizard:{tone:'#afe6ff',wash:'#215a9c',focus:.32,points:[
+  [218,329],[310,339],[114,258],[654,277],[335,100],[553,113],
+  [498,185],[247,262],[312,222],[459,350],[63,181],[357,272],
+  [448,241],[272,347],[166,199],[258,149],[559,242],[488,293],[417,167],[363,198]]},
+ necro:{tone:'#98edcd',wash:'#124036',focus:.12,points:[
+  [138,241],[155,101],[621,167],[378,226],[580,55],[676,213],
+  [682,113],[78,111],[64,264],[268,161],[509,167],[566,265],
+  [276,92],[211,245],[445,89],[47,186],[321,52],[503,237],[623,237],[442,154]]}
+};
+const hall=()=>halls[skins[view.race]]||halls.knight;
+const blocks=status=>status!==undefined&&status!==1;
+function reason(status){
+ return L(['No more buildings available','Available','Already built today','Built','Castle required','Construction disabled','Too far from the sea','Upgrade unavailable','Requires other buildings','Insufficient resources'],
+          ['Больше нечего строить','Доступно','Сегодня уже строили','Построено','Требуется замок','Строительство запрещено','Слишком далеко от моря','Улучшение недоступно','Нужны другие постройки','Недостаточно ресурсов'])[status]||''
+}
+const resourceNames=()=>L(['Wood','Mercury','Ore','Sulfur','Crystal','Gems','Gold'],['Дерево','Ртуть','Руда','Сера','Кристаллы','Самоцветы','Золото']);
+const resources=[6,0,1,2,3,4,5];
 function spotsFor(d){
- const used=new Set(),seen=new Set(),out=[];
+ const seen=new Set(),out=[];
  const areas=[];
  for(const b of d.spots){
   const tile=tileFor[b.actual];
@@ -68,10 +104,7 @@ function spotsFor(d){
   areas.push(...b.areas);
   if(!pos)continue;
   seen.add(tile);
-  let place=position[tile];
-  while(used.has(place))place=(place+1)%24;
-  used.add(place);
-  out.push({...b,tile,place,pos})
+  out.push({...b,tile,pos})
  }
  return out
 }
@@ -116,7 +149,7 @@ function region(x,y,w,h,to,label,notice){
  if(selected&&notice)hint=notice;
  return selected
 }
-const palace=()=>['#edc886','#f1af6e','#9ff5c8','#dfa8ff','#a5dcff','#98edcd'][view.race]||gold;
+const palace=()=>hall().tone;
 const regalia=HeirsMedia.picture(),tracery=HeirsMedia.picture();
 regalia.src=new URL('art/regalia.png',src);tracery.src=new URL('art/tracery.png',src);
 images.necro.src=new URL('art/ossuary.png',src);
@@ -136,7 +169,11 @@ function resizeCity(){
   host.style.background='linear-gradient(#020610ba,#020610ca),url("'+images[skins[view.race]].src+'") center / cover';
  }
  c.setTransform(pw/(W+wing*2),0,0,ph/H,wing*pw/(W+wing*2),0);
- if(view.mode!==0){photo(skins[view.race],-wing,0,W+2*wing,H);gradient(-wing,0,W+2*wing,H,'#070711a8','#070811ca')}
+ c.fillStyle=ink;c.fillRect(-wing,0,W+2*wing,H);
+ if(view.mode!==0){
+  photo(skins[view.race],-wing,0,W+2*wing,H,hall().focus);
+  gradient(-wing,0,W+2*wing,H,hall().wash+'71','#040914f7')
+ }
 }
 function inset(x,y,w,h,glow=false,weight=1){
  c.save();
@@ -147,6 +184,8 @@ function inset(x,y,w,h,glow=false,weight=1){
  const a=[0,iw*.149,iw*.851,iw],b=[0,ih*.316,ih*.684,ih],p=[x,x+r,x+w-r,x+w],q=[y,y+r,y+h-r,y+h];
  c.fillStyle='#060916';c.fillRect(x+.2,y+.2,w-.4,h-.4);c.shadowBlur=0;
  for(let i=0;i<3;i++)for(let j=0;j<3;j++)c.drawImage(tex,a[i],b[j],a[i+1]-a[i],b[j+1]-b[j],p[i],q[j],p[i+1]-p[i]+.25,q[j+1]-q[j]+.25);
+ const wash=hall().wash;
+ gradient(x+2,y+2,w-4,h-4,wash+'56',wash+'10');
  if(glow)gradient(x+1,y+1,w-2,h-2,palace()+'3c',palace()+'0f');
  c.restore()
 }
@@ -173,51 +212,81 @@ function button(label,x,y,w,h,control,primary=false,notice=''){
  }else text(label,x+w/2,y+h*.5+1,min(19,h*.4),primary?palace():white,'center',w-22);
  c.restore()
 }
-function header(){
+// Small enamel inlay, always drawn over the command it qualifies.
+function badge(x,y,status,r=12){
+ const open=status===1,built=status===3;
+ const metal=open?'#b7edb2':built?'#eed299':'#ffb099';
+ c.save();c.translate(x,y);c.scale(r/12,r/12);
+ c.shadowColor='#000';c.shadowBlur=5;
+ c.beginPath();c.arc(0,0,12,0,turn);
+ const enamel=c.createLinearGradient(0,-12,0,12);
+ enamel.addColorStop(0,open?'#24594e':built?'#5c471d':'#902d29');
+ enamel.addColorStop(1,open?'#081c20':built?'#271909':'#35090f');
+ c.fillStyle=enamel;c.fill();c.shadowBlur=0;c.lineWidth=1.1;c.strokeStyle=metal;c.stroke();
+ c.beginPath();c.lineWidth=2.35;c.lineCap='round';c.lineJoin='round';
+ if(open){c.moveTo(-5,0);c.lineTo(5,0);c.moveTo(0,-5);c.lineTo(0,5)}
+ else if(built){c.moveTo(-5,0);c.lineTo(-1.5,3.8);c.lineTo(5,-4)}
+ else{c.moveTo(-4.5,-4.5);c.lineTo(4.5,4.5);c.moveTo(4.5,-4.5);c.lineTo(-4.5,4.5)}
+ c.strokeStyle=open?metal:built?'#fff2cb':'#ffe4c1';c.stroke();c.restore()
+}
+function header(keep){
  inset(-wing,0,W+wing*2,61,false,1.4);
  seal('keeps',view.race+(view.castle?0:8),43,30,26);
+ if(blocks(view.status))badge(62,43,view.status);
  text(view.name,80,20,23,white,'left',198);
  text(races()[view.race],81,43,15,palace(),'left',198);
  const size=(W-334)/7;
- for(const [i,num] of [6,0,1,2,3,4,5].entries()){
+ if(keep)region(6,0,255,61,keep.pos,'townOptions',blocks(view.status)?reason(view.status):L('Construction','Строительство'));
+ const labels=resourceNames();
+ for(const [i,num] of resources.entries()){
   const x=265+size*i;
   const g=c.createLinearGradient(0,8,0,53);g.addColorStop(0,'#dac08700');g.addColorStop(.5,'#dac08799');g.addColorStop(1,'#dac08700');
   c.fillStyle=g;c.fillRect(x,8,.85,45);
   seal('bounty',num,x+31,30.5,18.5);
   text(view.funds[num],x+54,32,18,white,'left',size-57)
+  region(x,0,size,61,3,'resource'+num,labels[num]+'  ·  '+view.funds[num]+'   /   '+L('Daily income','Ежедневный доход'))
  }
- region(265,0,W-334,61,3,'income',L('Daily income','Ежедневный доход'))
 }
 function homes(t,skin){
  const bottom=H-196,span=W+wing*2,hh=bottom-61;
- const img=images[skin],dead=skin==='necro';
- photo(skin,-wing,60,span,hh+2,dead?.12:.45);
+ const img=images[skin],{focus,points}=hall();
+ photo(skin,-wing,61,span,hh,focus);
+ const height=skin==='necro'?304:475;
+ const ratio=max(span/760,hh/height),left=W/2-380*ratio,top=61-(height*ratio-hh)*focus;
+ if(img?.naturalWidth){
+  c.save();c.beginPath();c.rect(-wing,61,span,hh);c.clip();
+  c.translate(left,top);c.scale(760*ratio/640,760*ratio/640);
+  window.Realms?.landmarks?.(c,skin,t/1000);c.restore()
+ }
  gradient(-wing,bottom-68,span,68,'#02061000','#01061266');
  const ss=spotsFor(view);
- const pts=ss.map(b=>{
-   const slot=b.place,keep=b.tile===19;
-   let x=(slot%6+.5)*W/6,y=133+floor(slot/6)*(bottom-200)/3;
-   if(dead&&img.naturalWidth){
-    const coords=[[.181,.794],[.204,.332],[.817,.55],[.497,.742],[.763,.182],[.89,.7],[.898,.371],[.103,.365],[.084,.87],[.353,.528],[.67,.548],[.745,.872],[.363,.304],[.278,.807],[.586,.292],[.062,.613],[.422,.172],[.662,.778],[.82,.779],[.582,.505]];
-    const [u,v]=coords[b.tile],scale=max(span/img.width,hh/img.height);
-    x=min(W-64,max(64,W/2+(u-.5)*img.width*scale));y=min(bottom-42,max(104,61+v*img.height*scale-(img.height*scale-hh)*.12));
+ const pts=[];
+ const nearest=(a,b)=>max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)/.74);
+ // Keep both the sigil and its label on the interactive surface. When the
+ // monitor clips an outer tower, move only that tower's sigil to a free spot.
+ for(const b of ss.slice().sort((a,b)=>Number(b.tile===19)-Number(a.tile===19)||a.tile-b.tile)){
+  const [u,v]=points[b.tile],x=min(W-72,max(72,left+u*ratio)),y=min(bottom-42,max(94,top+v*ratio));
+  let p={x,y};
+  if(pts.some(q=>nearest(p,q)<68)){
+   search:for(let d=12;d<300;d+=12)for(let k=0;k<16;k++){
+    const z={x:x+d*cos(k*turn/16),y:y+d*sin(k*turn/16)};
+    if(z.x<72||z.x>W-72||z.y<94||z.y>bottom-42)continue;
+    if(pts.every(q=>nearest(z,q)>=68)){p=z;break search}
    }
-   return {x,y,b,keep}
- });
- c.save();c.globalCompositeOperation='screen';
- for(let i=0;i<57;i++){
-  const x=((i*.819+sin(i)*t*.000006)%1+1)%1*span-wing,y=61+hh*(1-(i*.357+t*.000024)%1);
-  c.fillStyle=palace();c.globalAlpha=.31+.245*sin(i*11+t*.004);
-  c.beginPath();c.arc(x,y,.38+(i%3)*.56,0,turn);c.fill()
+  }
+  pts.push({...p,b,keep:b.tile===19})
  }
- c.restore();header();
- const nearest=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.26);
+ header(ss.find(b=>b.tile===19));
+ const hover=[];
  for(const p of pts){
   const {x,y,b,keep}=p;
   const sep=min(...pts.filter(q=>p!==q).map(q=>nearest(p,q)));
-  const r=min(keep?116:81,max(27,sep*.43));
+  const r=min(keep?116:81,sep*.485);
   const current=b.name+(b.tile<6?'  ·  '+b.count:'');
-  const over=region(x-r,y-r*.74,2*r,r*1.48,b.pos,'house'+b.id,current);
+  const blocked=keep&&blocks(view.status);
+  const notice=keep?L('Construction','Строительство')+(blocked?'  ·  '+reason(view.status):''):(b.hint||current);
+  const rw=min(r,x-1,W-x-1),rh=min(r*.74,y-62,bottom-y-1);
+  const over=region(x-rw,y-rh,2*rw,2*rh,b.pos,'house'+b.id,notice);
   const tone=over?'#fff9d7':palace();
   c.save();
   if(view.raising===b.id)c.globalAlpha=.36+.64*view.fade/255;
@@ -228,16 +297,21 @@ function homes(t,skin){
   c.shadowColor='#000';c.shadowBlur=5;
   c.strokeStyle='#ffe5ad';c.lineWidth=1;c.fillStyle='#121111e9';
   c.fillRect(-6,-6,12,12);c.strokeRect(-6,-6,12,12);c.fillStyle=tone;c.fillRect(-3.2,-3.2,6.4,6.4);c.restore();
+  if(blocked)badge(x,y,view.status,14);
   if(over||ss.length<8||keep||b.count>0){
+   const label=()=>{
     c.save();c.font=(over?'17':'15')+'px Georgia,serif';
-    const ww=min(179,max(76,c.measureText(current).width+24)),cy=y+23;
+    const ww=min(over?196:max(74,sep*.94),176,max(74,c.measureText(current).width+24)),cy=y+(blocked?28:23);
     const g=c.createLinearGradient(x-ww*.6,0,x+ww*.6,0);
     g.addColorStop(0,'#04051200');g.addColorStop(.22,'#040510d9');g.addColorStop(.78,'#040510d9');g.addColorStop(1,'#04051200');
     c.fillStyle=g;c.fillRect(x-ww*.6,cy-12,ww*1.2,24);
     c.shadowColor='#000';c.shadowBlur=3;
     text(current,x,cy+1,over?17:15,over?tone:white,'center',ww-12);c.restore()
+   };
+   if(over)hover.push(label);else label()
   }
  }
+ hover.forEach(draw=>draw());
  inset(-wing,bottom,span,196,false,1.65);
  const hero=view.heroes[0],width=(W-414)/5;
  for(let j=0;j<2;j++){
@@ -245,12 +319,15 @@ function homes(t,skin){
   c.save();if(j&&hero)c.globalAlpha=max(.15,view.alpha/255);
   const label=j?(hero?.name||L('Visiting','В гостях')):L('Garrison','Гарнизон');
   if(hero&&j)portrait(hero.pic,56,y+34,28);
-  else{c.save();c.globalAlpha=j?.48:.92;mark(j?1:13,56,y+34,48);c.restore()}
+  else{c.save();c.globalAlpha=j?.48:.92;
+   if(j)mark(1,56,y+34,48);
+   else seal('keeps',view.race+(view.castle?0:8),56,y+34,29);
+   c.restore()}
   text(label,91,y+34,17,j&&!hero?'#938f99':palace(),'left',112);
-  region(16,y,195,68,j?10:4,j?'visitor':'garrison',label);
+  region(16,y,195,68,j?10:4,j?'visitor':'garrison',j&&hero?L('View hero','Показать героя')+'  ·  '+label:label);
   for(let i=0;i<5;i++){
    const unit=view.rows[j][i],x=217+i*width;
-   const over=region(x,y,width-8,68,unit?.pos,'army'+j+i,unit?.name);
+   const over=region(x,y,width-8,68,unit?.pos,'army'+j+i,unit?.count?unit.name+'  ·  '+unit.count:'');
    c.save();if(!unit?.count&&!over)c.globalAlpha=.68;
    inset(x,y,width-8,68,over||unit?.selected);c.restore();
    if(unit?.count){
@@ -264,44 +341,53 @@ function homes(t,skin){
  button('‹',W-180,bottom+20,73,49,1,false,L('Previous town','Предыдущий город'));
  button('›',W-95,bottom+20,73,49,2,false,L('Next town','Следующий город'));
  button(L('Leave','Выйти'),W-180,bottom+92,158,57,0,true);
- text(hint||view.date,W/2,H-20,15,palace(),'center',W*.9)
+ const progress=min(view.alpha??255,view.fade??255);
+ if(progress<255){
+  hint=view.fade<255?L('Building…','Идёт строительство…'):L('Welcoming the hero…','Встречаем героя…');
+  c.fillStyle=palace();c.fillRect(W/2-91,H-7,182*progress/255,1.6)
+ }
+ text(hint||view.date,W/2,H-20,15,palace(),'center',W*.9);
+ if(!hint&&blocks(view.status))text(reason(view.status),W-25,H-20,15,'#ffc1a4','right',W*.3)
 }
 function construction(t,skin){
- photo(skin,0,0,W,H);
- gradient(0,0,W,H,'#02152bb0','#040d19fc');header();
+ header();
  const gap=10,w=(W-102)/6,h=(H-303)/3;
- const conditions=L(['','Available','A building was already constructed today','Built','Castle required','Unavailable','Requires access to water','Unavailable','Missing prerequisites','Insufficient resources'],
-  ['','Доступно','Сегодня здание уже построено','Построено','Требуется замок','Недоступно','Нужен выход к воде','Недоступно','Нужны другие постройки','Недостаточно ресурсов']);
+ let hovered;
+ const note=card=>card.name+'  ·  '+reason(card.status);
  for(let i=0;i<18;i++){
   const x=26+i%6*(w+gap),y=85+floor(i/6)*(h+gap),card=view.cards[i];
-  if(!card){panel(x,y,w,h,'#06101dad','#8b744b53');continue}
+  if(!card){
+   inset(x,y,w,h);c.save();c.globalAlpha=.5;seal('keeps',view.race,x+w/2,y+h*.4,h*.31);c.restore();
+   text(L('Unavailable','Недоступно'),x+w/2,y+h-25,16,muted,'center',w-22);
+   continue
+  }
   const built=card.status===3,allow=card.status===1;
-  const over=region(x,y,w,h,20+i,'build'+i,card.name+'  ·  '+conditions[card.status]);
+  const over=region(x,y,w,h,20+i,'build'+i,note(card));
+  if(over)hovered=card;
   c.save();c.beginPath();c.roundRect(x,y,w,h,8);c.clip();
   tile('houses-'+skin,i,x,y,w,h);
   gradient(x,y+h*.46,w,h*.54,'#08132100','#030b16fa');
   if(!allow&&!built&&!over)panel(x,y,w,h,'#0811246f',null,0);
   c.restore();
-  const tint=allow?'#b7ecaa':built?gold:'#eca18b';
-  panel(x,y,w,h,null,over?'#fff2a0':built?gold:allow?'#9fbc8f':'#7d6746',8);
-  panel(x+w-39,y+8,31,31,'#071320ea',tint,15.5);
-  text(built?'✓':allow?'+':'×',x+w-23.5,y+24,23,tint);
+  panel(x,y,w,h,null,over?'#fff2a0':built?gold:allow?palace():'#7d6746',8);
+  badge(x+w-23,y+23,card.status,15);
   text(card.name,x+w*.5,y+h-23,19,white,'center',w-15,true)
  }
  const y=H-181,pw=(W-302)/3;
  for(let i=1;i<=2;i++){
   const hero=view.heroes[i],x=26+(i-1)*pw;
-  if(!hero){panel(x,y,pw-11,108,'#051120ba',edge);continue}
-  const over=region(x,y,pw-11,108,10+i,'recruit'+i,hero.name);
-  panel(x,y,pw-11,108,over?'#203f57':ink,over?gold:edge,9);
+  if(!hero){inset(x,y,pw-11,108);continue}
+  const over=region(x,y,pw-11,108,10+i,'recruit'+i,view.hireReasons?.[i]||hero.name);
+  inset(x,y,pw-11,108,over);
   portrait(hero.pic,x+54,y+54,41);
   text(hero.name,x+110,y+37,21,white,'left',pw-137,true);
-  text(races()[hero.race],x+110,y+70,17,gold,'left',pw-137);
-  if(!hero.allowed)text('×',x+pw-31,y+18,23,'#eca18b')
+  text(races()[hero.race],x+110,y+70,17,palace(),'left',pw-137);
+  if(!hero.allowed)badge(x+pw-34,y+22,5)
  }
  const x=26+2*pw,card=view.cards[18],guard=view.guard;
- const over=region(x,y,pw-11,108,38,'captain',card?.name);
- panel(x,y,pw-11,108,over?'#203f57':ink,over?gold:edge,8);
+ const over=region(x,y,pw-11,108,38,'captain',card&&note(card));
+ if(over)hovered=card;
+ inset(x,y,pw-11,108,over);
  if(guard){
   text(card?.name,x+13,y+23,19,gold,'left',pw*.46,true);
   text(guard.stats.join(' · '),x+pw-25,y+23,17,white,'right',pw*.43);
@@ -310,22 +396,29 @@ function construction(t,skin){
   button(L('Group','Плотно'),x+21+half,y+49,half,46,6,!guard.spread)
  }else{
   seal('keeps',view.race,x+55,y+54,45);
-  text(card?.name||L('Captain','Капитан'),x+108,y+54,20,white,'left',pw-136,true)
+  text(card?.name||L('Captain','Капитан'),x+108,y+54,20,white,'left',pw-136,true);
+  if(card)badge(x+pw-34,y+22,card.status)
  }
  button('‹',W-274,y,115,44,1,false,L('Previous town','Предыдущий город'));
  button('›',W-143,y,117,44,2,false,L('Next town','Следующий город'));
  button(L('Return to town','Вернуться в город'),W-274,y+57,248,52,0,true);
- text(hint||view.date,W*.5,H-34,18,gold,'center',W-60)
+ const price=resources.filter(i=>hovered?.status!==3&&hovered?.cost[i]>0);
+ const priceWidth=price.length*82;
+ text(hint||(blocks(view.status)?reason(view.status):view.date),price.length?29:W*.5,H-34,18,palace(),price.length?'left':'center',W-60-priceWidth);
+ for(const [i,num] of price.entries()){
+  const start=W-priceWidth-26+82*i;
+  seal('bounty',num,start+15,H-34,14);
+  text(hovered.cost[num],start+34,H-33,16,hovered.cost[num]>view.funds[num]?'#ff9982':white,'left',45,true)
+ }
 }
 function idle(id,t){
  const seq=window.Sprites?.units?.[id]?.seq,phase=t*.007+id*7.644;
  return seq?.[8+floor(phase/26)%5]?.[floor(phase%26)]??seq?.[7]?.[0]??0
 }
 function serviceBackground(skin,title,subtitle){
- photo(skin,0,0,W,H);gradient(0,0,W,H,'#07111d95','#040e1af7');
  header();
  text(title,W/2,106,32,white,'center',W-144,true);
- text(subtitle,W/2,139,17,'#ffe7ac','center',W-80)
+ text(subtitle,W/2,139,17,palace(),'center',W-80)
 }
 function well(t,skin){
  serviceBackground(skin,L('Recruit creatures','Наём существ'),L('Population and weekly growth','Численность и недельный прирост'));
@@ -427,12 +520,12 @@ function paragraph(source,width,maxHeight){
  return {lines,size,h:lines.length*size*1.32}
 }
 function offer(t,skin){
- photo(skin,0,0,W,H);gradient(0,0,W,H,'#061125b3','#020d1ce3');
+ gradient(-wing,0,W+2*wing,H,'#06091556','#06091112');
  const hero=view.heroes[0],slot=view.offer,req=slot?.requirement?.trim();
  const textBlock=paragraph(view.date+(req?'\n'+L('Requires','Требуется')+'   '+req.replace(/\n+/g,' · '):''),606,302);
  const buttons=!!view.controls[8],height=337+textBlock.h+(buttons?80:0),m=W/2,y=(H-height)/2;
  c.save();c.shadowColor='#041021';c.shadowBlur=33;
- panel(m-358,y,716,height,ink,gold,9);c.restore();
+ inset(m-358,y,716,height,false,1.5);c.restore();
  panel(m-353,y+5,706,height-10,null,'#ebcf874d',5);
  c.save();c.beginPath();c.roundRect(m-353,y+5,706,238,6);c.clip();
  if(hero||slot?.tile>=18)photo(skin,m-353,y+5,706,238);
@@ -452,7 +545,8 @@ function offer(t,skin){
  }
  if(buttons){
   button(L('Cancel','Отмена'),m-239,y+height-84,223,55,0);
-  button(hero?L('Recruit','Нанять'):L('Build','Построить'),m+16,y+height-84,223,55,8,true)
+  button(hero?L('Recruit','Нанять'):L('Build','Построить'),m+16,y+height-84,223,55,8,true);
+  if(!view.controls[8].active)badge(m+207,y+height-57,5)
  }
 }
 let panorama;
@@ -481,7 +575,6 @@ function paint(t){
    W=max(1120,800*view.w/view.h);H=W*view.h/view.w;
    targets=[];hint='';
    resizeCity();
-   c.fillStyle=ink;c.fillRect(0,0,W,H);
    painted=true;
    const skin=skins[view.race]||skins[0];
    [homes,construction,guild,well,offer,offer][view.mode](t,skin)

@@ -71,15 +71,22 @@
 
 namespace
 {
+    // Gold indexes a two-cell stack by the rear cell. fheroes2 stores
+    // its forward cell first. The tail follows the unit when it turns.
+    int referenceCell( const Battle::Unit & unit )
+    {
+        return unit.isWide() ? unit.GetTailIndex() : unit.GetHeadIndex();
+    }
+
     HeirsAI::BattleTarget evaluateStack( const Battle::Unit & unit )
     {
         const Monster creature = unit.GetMonster();
         return { { creature.GetID(), unit.GetCount(), creature.isArchers(), creature.isFlying() },
-                 unit.GetHeadIndex(), creature.GetHitPoints(), unit.GetHitPoints(), unit.isArchers(), unit.Modes( Battle::CAP_MIRRORIMAGE ),
+                 referenceCell( unit ), creature.GetHitPoints(), unit.GetHitPoints(), unit.isArchers(), unit.Modes( Battle::CAP_MIRRORIMAGE ),
                  unit.Modes( Battle::SP_BLIND | Battle::IS_PARALYZE_MAGIC ), unit.Modes( Battle::SP_BERSERKER | Battle::SP_HYPNOTIZE ) };
     }
 
-    // A cloud is centred on the target's head. Each adjacent stack contributes
+    // A cloud is centred on the target's reference cell. Each adjacent stack contributes
     // once even when both halves are in range. Allies count against the shot.
     float scoreCloud( Battle::Arena & arena, const Battle::Unit & caster, const Battle::Unit & enemy )
     {
@@ -89,9 +96,9 @@ namespace
         constexpr Battle::CellDirection clockwise[] = { Battle::CellDirection::TOP_RIGHT, Battle::CellDirection::RIGHT, Battle::CellDirection::BOTTOM_RIGHT,
                                                        Battle::CellDirection::BOTTOM_LEFT, Battle::CellDirection::LEFT, Battle::CellDirection::TOP_LEFT };
         for ( const auto dir : clockwise ) {
-            if ( !Battle::Board::isValidDirection( enemy.GetHeadIndex(), dir ) )
+            if ( !Battle::Board::isValidDirection( referenceCell( enemy ), dir ) )
                 continue;
-            const Battle::Unit * unit = arena.GetTroopBoard( Battle::Board::GetIndexDirection( enemy.GetHeadIndex(), dir ) );
+            const Battle::Unit * unit = arena.GetTroopBoard( Battle::Board::GetIndexDirection( referenceCell( enemy ), dir ) );
             if ( !unit || !unit->isValid() || std::find( hit.begin(), end, unit ) != end )
                 continue;
             *end++ = unit;
@@ -1271,7 +1278,7 @@ Battle::Actions AI::BattlePlanner::archerDecision( Battle::Arena & arena, const 
             }
             continue;
         }
-        const auto rank = evaluateStack( *enemy ).attack( currentUnit.GetHeadIndex(), true, blocked, false );
+        const auto rank = evaluateStack( *enemy ).attack( referenceCell( currentUnit ), true, blocked, false );
         if ( !target || highest < rank ) {
             target = enemy;
             highest = rank;
@@ -1279,7 +1286,7 @@ Battle::Actions AI::BattlePlanner::archerDecision( Battle::Arena & arena, const 
     }
 
     if ( target ) {
-        actions.emplace_back( Battle::Command::ATTACK, currentUnit.GetUID(), target->GetUID(), -1, cloud ? target->GetHeadIndex() : -1, blocked ? -1 : 0 );
+        actions.emplace_back( Battle::Command::ATTACK, currentUnit.GetUID(), target->GetUID(), -1, blocked ? -1 : referenceCell( *target ), blocked ? -1 : 0 );
     }
 
     return actions;
@@ -1305,7 +1312,7 @@ double AI::BattlePlanner::getMeleeBestOutcome( Battle::Arena & arena, const Batt
         }
 
         const auto rank = [&currentUnit]( const Battle::Unit & unit ) {
-            return evaluateStack( unit ).attack( currentUnit.GetHeadIndex(), false, false, currentUnit.GetID() == Monster::GHOST );
+            return evaluateStack( unit ).attack( referenceCell( currentUnit ), false, false, currentUnit.GetID() == Monster::GHOST );
         };
         if ( !bestTarget.unit || rank( *enemy ) > rank( *bestTarget.unit ) ) {
             bestOutcome = outcome;
@@ -1346,7 +1353,7 @@ AI::BattleTargetPair AI::BattlePlanner::meleeUnitOffense( Battle::Arena & arena,
     // prefer active archers, then walkers, then flyers, breaking ties by proximity.
     HeirsAI::BattleTarget::Rank best{};
     for ( const Battle::Unit * enemy : enemies ) {
-        const auto rank = evaluateStack( *enemy ).approach( currentUnit.GetHeadIndex() );
+        const auto rank = evaluateStack( *enemy ).approach( referenceCell( currentUnit ) );
         if ( target.cell != -1 && rank <= best )
             continue;
         const CellDistanceInfo next = findNearestCellNextToUnit( arena, currentUnit, *enemy );

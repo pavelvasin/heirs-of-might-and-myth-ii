@@ -78,3 +78,48 @@ Limits of this comparison
 * The independent WASM target linked in an isolated copy. This test compares
   compiled native C++ rules against DOS emulation and does not run 193,248
   interactive browser encounters.
+
+## Battle modifiers
+
+The arena driver calls `Battle::Unit::CalculateDamageUnit` in the WebAssembly
+engine on each of the 66 × 66 ordered creature pairs. The initial damage
+is a fixed roll for 17 creatures, set to the floor of the midpoint of the
+stack's range. The two units have no commanders. Cases deliberately set
+the individual spell flags directly to isolate damage from eligibility.
+The DOS comparison begins after rolling damage and skips the separate
+Genie lottery. Both calculations include single-precision scaling,
+rounding and the minimum hit.
+
+Run these commands with the Emscripten build and local DOS file described
+above. The first step works with the checked-in numerical matrix alone.
+The second repeats the DOS observations against the new transcript.
+
+```sh
+python3 -B ../ai/arena.py --dump /tmp/heirs-arena.txt
+python3 -B modifiers.py "$HEROES2_EXE" /tmp/heirs-arena.txt
+```
+
+Each line in `../ai/damage-matrix.txt` contains the modifier name, the
+zero-based attacking species, then one damage result per defender in
+creature order. The same harness ran on the b13e173 gameplay sources
+and on the corrected sources.
+
+| Modifier | Pairs | Differences before fix | After |
+| --- | ---: | ---: | ---: |
+| Ordinary melee | 4,356 | 0 | 0 |
+| Moat at cell 49 | 4,356 | 858 | 0 |
+| Petrified target | 4,356 | 0 | 0 |
+| Dragon Slayer | 4,356 | 0 | 0 |
+| Blind retaliation | 4,356 | 0 | 0 |
+| Ranged attack | 1,122 | 0 | 0 |
+| Ranged attack against Shield | 1,122 | 0 | 0 |
+| Melee after exhausting ammunition | 1,122 | 924 | 0 |
+| **Total** | **25,146** | **1,782** | **0** |
+
+The moat gives a full three-point advantage against targets with low
+defense. In the peasant mirror matchup, 17 became 22. A shooter with an
+empty quiver still incurs its melee penalty unless it is a mage, archmage
+or titan. An archer attacking a peasant with this fixture now deals 29
+instead of 59. Only the modifier is staged in the moat case. Full siege
+movement, gate transitions and shot paths through walls remain outside
+the scope of these measurements.

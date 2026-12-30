@@ -23,6 +23,9 @@
 
 #include <algorithm>
 #include <cassert>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <cstdint>
 #include <vector>
 
@@ -612,6 +615,15 @@ bool Heroes::Move( const bool jumpToNextTile /* = false */ )
         if ( const int frontDirection = _path.GetFrontDirection(); GetDirection() != frontDirection ) {
             // The hero is changing the direction of movement.
             _angleStep( frontDirection );
+#ifdef __EMSCRIPTEN__
+            // In the painted view a 45 degree turn has no indexed intermediate
+            // sprites. At high speed advance to the next visible facing.
+            if ( isControlHuman() && Game::HumanHeroAnimSpeedMultiplier() == 4
+                 && EM_ASM_INT({ return window.HeirsMap && window.HeirsMap.active ? 1 : 0; }) ) {
+                for ( int i = 0; i < 2 && _spriteIndex >= 45; ++i )
+                    _angleStep( frontDirection );
+            }
+#endif
         }
         else {
             // Set valid direction sprite in case of AI hero appearing from fog.

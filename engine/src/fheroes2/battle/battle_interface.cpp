@@ -54,6 +54,7 @@
 #include "battle_troop.h"
 #include "bin_info.h"
 #include "castle.h"
+#include "color.h"
 #include "game.h"
 #include "game_assets.h"
 #include "game_hotkeys.h"
@@ -1094,6 +1095,13 @@ fheroes2::Point Battle::OpponentSprite::GetCastPosition() const
 
 void Battle::OpponentSprite::Redraw( fheroes2::Image & dst ) const
 {
+#ifdef __EMSCRIPTEN__
+    if ( EM_ASM_INT({
+        return window.HeirsBattle && window.HeirsBattle.prop && window.HeirsBattle.prop(HEAPU8,$0,1,$1,$2,$3,$4,$5,$6,$7,$8,$9) ? 1 : 0;
+    }, dst.image(), _area.x, _area.y, _area.width, _area.height, _heroBase->GetRace(), _isFlippedHorizontally,
+        static_cast<int>(_animationType), _currentAnim.getFrame(), _heroBase->isCaptain() ) )
+        return;
+#endif
     const fheroes2::Sprite & hero = Assets::getImage( _heroIcnId, _currentAnim.getFrame() );
 
     fheroes2::Point offset( _offset );
@@ -1148,6 +1156,10 @@ Battle::Status::Status()
 
 void Battle::Status::setMessage( std::string messageString, const bool top )
 {
+#ifdef __EMSCRIPTEN__
+    EM_ASM({if(window.Muster && window.Muster.status)window.Muster.status(HEAPU8,$0,$1,$2);},
+           messageString.c_str(), messageString.size(), top );
+#endif
     if ( top ) {
         _upperText.set( messageString, fheroes2::FontType::normalWhite() );
         // The text cannot go beyond the text area so it is important to truncate it when necessary.
@@ -1182,6 +1194,9 @@ void Battle::Status::redraw( fheroes2::Image & output ) const
 
 void Battle::Status::clear()
 {
+#ifdef __EMSCRIPTEN__
+    EM_ASM({if(window.Muster && window.Muster.status)window.Muster.status();});
+#endif
     _upperText.set( "", fheroes2::FontType::normalWhite() );
     _lowerText.set( "", fheroes2::FontType::normalWhite() );
     _lastMessage = "";
@@ -1705,7 +1720,11 @@ void Battle::Interface::RedrawInterface()
 
     popup.redraw();
 
-    if ( listlog && listlog->isOpenLog() ) {
+    const bool showLog = listlog && listlog->isOpenLog();
+#ifdef __EMSCRIPTEN__
+    EM_ASM( { if ( window.Muster ) window.Muster.logOpen = !!$0; }, showLog );
+#endif
+    if ( showLog ) {
         listlog->Redraw();
     }
 }
@@ -1716,6 +1735,16 @@ namespace
     bool heirsEffectsEnabled()
     {
         return EM_ASM_INT( { return window.HeirsFX && window.HeirsFX.ready() ? 1 : 0; } ) != 0;
+    }
+
+    bool heirsOverlay( const Battle::UnitSpellEffectInfo & overlay, const fheroes2::Image & surface )
+    {
+        if ( overlay.icnId != ICN::MORALEG && overlay.icnId != ICN::MORALEB )
+            return heirsEffectsEnabled();
+        const auto & bounds = Assets::getImage( overlay.icnId, overlay.icnIndex );
+        return EM_ASM_INT({
+            return window.HeirsBattle && window.HeirsBattle.prop && window.HeirsBattle.prop(HEAPU8,$0,2,$1,$2,$3,$4,$5,$6) ? 1 : 0;
+        }, surface.image(), overlay.position.x,overlay.position.y,bounds.width(),bounds.height(),overlay.icnId==ICN::MORALEG,overlay.icnIndex ) != 0;
     }
 }
 #endif
@@ -1902,7 +1931,7 @@ void Battle::Interface::RedrawArmies()
             for ( const Battle::UnitSpellEffectInfo * overlaySprite : troopOverlaySpriteBeforeWall ) {
                 assert( overlaySprite->icnId != ICN::UNKNOWN );
 #ifdef __EMSCRIPTEN__
-                if ( overlaySprite->icnId != ICN::MORALEG && overlaySprite->icnId != ICN::MORALEB && heirsEffectsEnabled() ) {
+                if ( heirsOverlay( *overlaySprite, _mainSurface ) ) {
                     continue;
                 }
 #endif
@@ -1936,7 +1965,7 @@ void Battle::Interface::RedrawArmies()
             for ( const Battle::UnitSpellEffectInfo * overlaySprite : troopOverlaySpriteAfterWall ) {
                 assert( overlaySprite->icnId != ICN::UNKNOWN );
 #ifdef __EMSCRIPTEN__
-                if ( overlaySprite->icnId != ICN::MORALEG && overlaySprite->icnId != ICN::MORALEB && heirsEffectsEnabled() ) {
+                if ( heirsOverlay( *overlaySprite, _mainSurface ) ) {
                     continue;
                 }
 #endif
@@ -2012,7 +2041,7 @@ void Battle::Interface::RedrawArmies()
             for ( const Battle::UnitSpellEffectInfo * overlaySprite : troopOverlaySprite ) {
                 assert( overlaySprite->icnId != ICN::UNKNOWN );
 #ifdef __EMSCRIPTEN__
-                if ( overlaySprite->icnId != ICN::MORALEG && overlaySprite->icnId != ICN::MORALEB && heirsEffectsEnabled() ) {
+                if ( heirsOverlay( *overlaySprite, _mainSurface ) ) {
                     continue;
                 }
 #endif
@@ -2044,6 +2073,13 @@ void Battle::Interface::RedrawOpponents()
 
 void Battle::Interface::RedrawOpponentsFlags()
 {
+#ifdef __EMSCRIPTEN__
+    if ( EM_ASM_INT({
+        return window.HeirsBattle && window.HeirsBattle.banners && window.HeirsBattle.banners($0,$1,$2,$3,$4) ? 1 : 0;
+    }, Color::GetIndex( arena.getAttackingForce().GetColor() ), Color::GetIndex( arena.getDefendingForce().GetColor() ),
+        _flagAnimationFrameIndex, _attackingOpponent != nullptr, _defendingOpponent != nullptr ) )
+        return;
+#endif
     auto getFlagIcn = []( const PlayerColor color ) {
         switch ( color ) {
         case PlayerColor::BLUE:
@@ -2619,7 +2655,13 @@ void Battle::Interface::_redrawBattleGround()
     EM_ASM({if(window.HeirsLand)window.HeirsLand.base(HEAPU8,$0,$1,$2,$3);}, _battleGround.image(),_battleGround.width(),_battleGround.height(),terrain);
 #endif
     // Big obstacles in the center of the Battlefield.
-    if ( arena.GetICNCovr() != ICN::UNKNOWN ) {
+    bool paintedRidge = false;
+#ifdef __EMSCRIPTEN__
+    if ( arena.GetICNCovr() != ICN::UNKNOWN && !Arena::GetCastle() ) {
+        paintedRidge = EM_ASM_INT({ return window.HeirsLand && window.HeirsLand.ridge && window.HeirsLand.ridge() ? 1 : 0; }) != 0;
+    }
+#endif
+    if ( !paintedRidge && arena.GetICNCovr() != ICN::UNKNOWN ) {
         const fheroes2::Sprite & cover = Assets::getImage( arena.GetICNCovr(), 0 );
         fheroes2::Blit( cover, _battleGround, cover.x(), cover.y() );
     }
@@ -2915,6 +2957,10 @@ void Battle::Interface::RedrawCastleMainTower( const Castle & castle )
 
 void Battle::Interface::_redrawGroundObjects( const int32_t cellId )
 {
+#ifdef __EMSCRIPTEN__
+    if ( EM_ASM_INT({ return window.HeirsLand && window.HeirsLand.propsReady && window.HeirsLand.propsReady() ? 1 : 0; }) )
+        return; // Painted with the board row, including ground objects 16, 30 and 31.
+#endif
     const Cell * cell = Board::GetCell( cellId );
     if ( cell == nullptr )
         return;
@@ -2953,6 +2999,17 @@ void Battle::Interface::_redrawHighObjects( const int32_t cellId )
         return;
 
     const int cellObjectId = cell->GetObject();
+#ifdef __EMSCRIPTEN__
+    // 0x40 is also the tail of a two-cell object. Such tails are filtered in
+    // the browser using the same widths as the placement rules.
+    if ( cellObjectId == 0x40 || (cellObjectId >= 0x80 && cellObjectId <= 0x9F) ) {
+        const auto & area = cell->GetPos();
+        if ( EM_ASM_INT({
+            return window.HeirsBattle && window.HeirsBattle.prop && window.HeirsBattle.prop(HEAPU8,$0,0,$1,$2,$3,$4,$5,$6) ? 1 : 0;
+        }, _mainSurface.image(), area.x,area.y,area.width,area.height,cellObjectId,cellId ) )
+            return;
+    }
+#endif
     if ( cellObjectId == 0 ) {
         // No object exists.
         return;

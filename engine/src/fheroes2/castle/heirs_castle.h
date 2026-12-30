@@ -2,6 +2,17 @@
 // Presentation adapter for the browser. Widget actions stay in the native
 // dialog loops. The JS reader copies each record before returning to C++.
 #pragma once
+namespace CastleDialog
+{
+    // Both native fades block town input. Limit this to six display ticks
+    // in the web renderer, where each tick also composites a Retina frame.
+#ifdef __EMSCRIPTEN__
+    inline constexpr int fadeStep = 43;
+#else
+    inline constexpr int fadeStep = 9;
+#endif
+}
+
 #ifdef __EMSCRIPTEN__
 #include <cstdint>
 #include <emscripten.h>

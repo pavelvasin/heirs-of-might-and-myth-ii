@@ -176,8 +176,11 @@ void Interface::AdventureMap::redraw( const uint32_t force )
     if (!hideInterface) {
         auto & d=fheroes2::Display::instance();
         const auto & a=_radar.GetArea(), & b=_iconsPanel.GetArea(), & c=_buttonsPanel.GetArea(), & bar=_statusPanel.GetArea();
-        EM_ASM({if(window.HeirsMap)window.HeirsMap.view(HEAPU8,$0,$1,$2,[$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14]);},
-              d.image(),d.width(),d.height(),a.x,a.y,a.width,a.height,b.y,b.height,c.y,c.height,bar.y,bar.height,_iconsPanel.heirsTop(false),_iconsPanel.heirsTop(true));
+        const int32_t info[] = { a.x,a.y,a.width,a.height,b.y,b.height,c.y,c.height,bar.y,bar.height,
+            static_cast<int32_t>(_iconsPanel.heirsTop(false)),static_cast<int32_t>(_iconsPanel.heirsTop(true)),
+            _statusPanel.heirsStatus(), _statusPanel.heirsResource(), static_cast<int32_t>(_statusPanel.heirsAmount()), Settings::Get().HeroesMoveSpeed() };
+        EM_ASM({if(window.HeirsMap)window.HeirsMap.view(HEAPU8,$0,$1,$2,Array.from(HEAP32.subarray($3>>2,($3>>2)+16)));},
+              d.image(),d.width(),d.height(),info);
     }
 #endif
     _redraw = 0;

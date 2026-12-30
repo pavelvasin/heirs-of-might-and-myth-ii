@@ -22,6 +22,9 @@
  ***************************************************************************/
 
 #include "interface_buttons.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #include <algorithm>
 #include <cassert>
@@ -245,6 +248,7 @@ fheroes2::GameMode Interface::ButtonsPanel::queueEventProcessing()
 void Interface::ButtonsPanel::_setButtonStatus()
 {
     Heroes * currentHero = GetFocusHeroes();
+    [[maybe_unused]] int action = 0;
 
     if ( currentHero && currentHero->GetPath().isValidForMovement() && currentHero->MayStillMove( false, true ) ) {
         // Move button: to move the hero by the specified path.
@@ -254,10 +258,12 @@ void Interface::ButtonsPanel::_setButtonStatus()
     else if ( currentHero && MP2::isRevisitAllowedForObject( currentHero->getObjectTypeUnderHero(), currentHero->isShipMaster() ) ) {
         // Action button: to visit the action object hero is standing on.
         _buttonHeroMovement.setICNIndexes( 16, 17 );
+        action = 1;
         _buttonHeroMovement.enable();
     }
     else if ( currentHero && currentHero->GetPath().isValidForMovement() ) {
         // Inactive button: to show the hero's path can be reset.
+        action = 2;
         _buttonHeroMovement.setICNIndexes( 18, 19 );
         _buttonHeroMovement.enable();
     }
@@ -289,4 +295,14 @@ void Interface::ButtonsPanel::_setButtonStatus()
     else {
         _buttonNextHero.disable();
     }
+#ifdef __EMSCRIPTEN__
+    int disabled = 0, pressed = 0, bit = 1;
+    for ( const auto * button : { &_buttonNextHero, &_buttonHeroMovement, &_buttonKingdom, &_buttonSpell,
+                                 &_buttonEndTurn, &_buttonAdventure, &_buttonFile, &_buttonSystem } ) {
+        if ( button->isDisabled() ) disabled |= bit;
+        if ( button->isPressed() ) pressed |= bit;
+        bit <<= 1;
+    }
+    EM_ASM({ if(window.HeirsMap && window.HeirsMap.orders)window.HeirsMap.orders($0,$1,$2); }, disabled, pressed, action );
+#endif
 }

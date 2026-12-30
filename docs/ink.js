@@ -8,7 +8,7 @@ const mask=document.createElement('canvas'),mc=mask.getContext('2d');
 paper.id='lettering';paper.style.cssText='position:absolute;inset:0;z-index:5;pointer-events:none';
 document.getElementById('table').append(paper);
 let current=null,lines=[],boxes=[],last='',ticks=0;
-const W=960,H=600,stats={panels:0,captures:0,repairs:0,errors:0};
+const W=960,H=600,stats={panels:0,captures:0,repairs:0,errors:0,glyphs:0};
 function take(a,p,x,y,w,h){
  const arr=new Uint8Array(w*h);
  for(let r=0;r<h;r++){let j=p+(y+r)*W+x;arr.set(a.subarray(j,j+w),r*w)}
@@ -48,7 +48,7 @@ function panel(a,p,x,y,w,h,bg){
  if(x<0||y<0||w<16||h<16||x+w>W||y+h>H)return;
  const k=[p,x,y,w,h].join('/');
  const surface=take(a,p,x,y,w,h);
- frames.set(k,{p,x,y,w,h,bg,surface,k,controls:new Map(),shades:new Map(),id:++stats.panels});
+ frames.set(k,{p,x,y,w,h,bg,surface,k,controls:new Map(),shades:new Map(),glyphs:new Map(),id:++stats.panels});
  if(frames.size>12)frames.delete(frames.keys().next().value)
 }
 const keys=window.English?['Cancel','OK','Accept','Decline','Learn','Trade','Yes','No','Exit','Dismiss','Upgrade','Restart','Min','Max','Keyboard']:['Отмена','ОК','Принять','Отклонить','Изучить','Обмен','Да','Нет','Выход','Распустить','Улучшить','Сначала','Мин','Макс','Клавиши'];
@@ -84,6 +84,79 @@ function underpaint(s){
  ctx.restore()
 }
 const goods=HeirsMedia.picture();goods.src='world/bounty.webp';
+const relics=HeirsMedia.picture(),regalia=HeirsMedia.picture();
+relics.src='art/relics.webp';regalia.src='art/regalia.png';
+function caption(bytes,p){
+ if(!p)return '';
+ let end=p;while(end<p+256&&bytes[end])end++;
+ const data=bytes.subarray(p,end),word=utf.decode(data);
+ return word.includes('\ufffd')?(window.English?en:ru).decode(data):word
+}
+// A widget may be immediately covered by a child popup. Reuse the
+// exact source sample, never a guessed position or a localized prompt.
+function glyph(a,p,x,y,w,h,kind,id,title,detail){
+ const s=enclosing(p,x,y,w,h);
+ if(!s||w<8||h<8||id<0)return;
+ s.glyphs.set(x+'/'+y,{x,y,w,h,kind:caption(a,kind),id,title:caption(a,title),detail:caption(a,detail),sample:take(a,p,x,y,w,h)});
+ last=''
+}
+function intact(a,p,{x,y,w,h,sample}){
+ for(let j=0;j<h;j++){
+  const row=p+(y+j)*W+x;
+  for(let i=0;i<w;i++)if(a[row+i]!==sample[j*w+i])return false
+ }
+ return true
+}
+function heraldry(active){
+ for(const glyph of active){
+  const {x,y,w,h,kind,id,title,detail}=glyph;
+  let atlas=relics,cell,cols=6;
+  switch(kind){
+   case 'relic':cell=window.HeirsHero?.relicTile(id);break;
+   case 'secondary':cell=window.HeirsHero?.skillTile(id);break;
+   case 'resource':atlas=goods;cols=4;cell=id;break;
+   case 'primary':atlas=regalia;cols=4;cell=[8,13,14,9][id];break;
+   case 'luck':cell=32;break;
+   case 'morale':atlas=regalia;cols=4;cell=5;break;
+   case 'experience':atlas=regalia;cols=4;cell=12;break;
+   case 'unit':if(!window.Actors?.available(id))continue;atlas=null;break;
+   case 'spell':if(!window.Sorcery?.name(id))continue;atlas=null;break;
+   default:continue
+  }
+  if(atlas&&(!atlas.naturalWidth||!Number.isInteger(cell)||cell<0||cell>=cols*cols))continue;
+  const top=title?15:1,bottom=detail?16:1;
+  const side=Math.min(w-4,h-top-bottom-2),cx=x+w/2,cy=y+top+(h-top-bottom)/2;
+  if(side<6)continue;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  const plate=kind==='relic'||kind==='unit'||kind==='primary'||kind==='secondary';
+  const grad=ctx.createRadialGradient(cx,cy,1,cx,cy,Math.max(w,h)*.58);
+  grad.addColorStop(0,kind==='relic'?'#3b2754':plate?'#193c51':'#112c42');
+  grad.addColorStop(1,'#071522');ctx.fillStyle=grad;ctx.fillRect(x,y,w,h);
+  if(plate){
+   ctx.lineWidth=.7;ctx.strokeStyle='#a8804e';ctx.strokeRect(x+.6,y+.6,w-1.2,h-1.2);
+   ctx.strokeStyle='#9d804854';ctx.strokeRect(x+2.6,y+2.6,w-5.2,h-5.2)
+  }
+  if(kind==='unit'){
+   const pose=window.Sprites?.units?.[id]?.seq?.[7]?.[0]??1;
+   Actors.fit(ctx,id,pose,cx,cy,w-7,side);
+  }else if(kind==='spell')Sorcery.icon(ctx,id,cx,cy,side/2);
+  else{
+   const u=atlas.naturalWidth/cols,v=atlas.naturalHeight/cols;
+   const inset=atlas===goods?4:2,dim=side*(plate?.90:.98);
+   ctx.save();ctx.globalCompositeOperation='lighten';
+   ctx.drawImage(atlas,cell%cols*u+inset,Math.floor(cell/cols)*v+inset,u-2*inset,v-2*inset,cx-dim/2,cy-dim/2,dim,dim);
+   ctx.restore()
+  }
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f9e8bf';ctx.font='10.5px Georgia, serif';
+  if(title)ctx.fillText(title,cx,y+9,w-7);
+  if(detail){ctx.fillStyle='#ffda89';ctx.font='bold 11px Georgia, serif';ctx.fillText(detail,cx,y+h-9,w-7)}
+  if(kind==='luck'||kind==='morale'){
+   ctx.font='bold 18px Georgia, serif';ctx.fillStyle=id?'#9ff2bd':'#ff8978';
+   ctx.fillText(id?'+':'−',x+w-9,y+h-9,15)
+  }
+  stats.glyphs++;ctx.restore()
+ }
+}
 function recruits(a,p,x,y,id,count,buy,ptr,choice,minimum){
  const s=enclosing(p,x,y,299,272);
  if(!s||s.w!==331||s.h!==304||id<0||id>=66)return;
@@ -231,6 +304,13 @@ function paint(a,p,pal,stack){
  const s=stack.at(-1),{x,y,w,h}=s;
  const words=lines.filter(v=>v.x>=x+7&&v.x+v.w<=x+w-5&&v.y>=y+6&&v.y+v.h<=y+h-4);
  let signature=s.id+'|'+words.map(v=>[v.text,v.x,v.y].join('/')).join('|');
+ const active=[];
+ for(const glyph of s.glyphs.values()){
+  const visible=intact(a,p,glyph);
+  // The sparse window sample below can miss a small occlusion of an icon.
+  signature+=visible?'1':'0';
+  if(visible)active.push(glyph)
+ }
  for(let r=0;r<h;r+=5)for(let j=0;j<w;j+=5)signature+=String.fromCharCode(a[p+(y+r)*W+x+j]);
  if(signature===last&&!paper.hidden)return;
  last=signature;
@@ -266,7 +346,7 @@ function paint(a,p,pal,stack){
   ctx.fillStyle=v.y<y+42?'#ffe099':'#fff0cd';
   ctx.fillText(v.text,v.x+v.w/2,v.y+v.h*.55,v.w+.8)
  }
- ctx.shadowBlur=0;decorate(a,p,s);if(s.offer)hirePanel(s);
+ ctx.shadowBlur=0;heraldry(active);decorate(a,p,s);if(s.offer)hirePanel(s);
  const city=window.HeirsCastle?.backdrop;
  if(!window.HeirsBattle?.active&&city?.width&&stack.some(v=>v.w===672&&v.h===512)&&s.w<672){
   ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(x,y,w,h);ctx.clip('evenodd');
@@ -274,5 +354,5 @@ function paint(a,p,pal,stack){
  }
  stats.repairs++
 }
-return{start,finish,panel,control,shade,backdrop,recruits,display,stats,get lines(){return lines},get boxes(){return boxes}};
+return{start,finish,panel,control,shade,backdrop,glyph,recruits,display,stats,get lines(){return lines},get boxes(){return boxes}};
 })();

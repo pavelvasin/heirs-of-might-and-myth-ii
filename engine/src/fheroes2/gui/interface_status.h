@@ -71,6 +71,11 @@ namespace Interface
         }
 
         void NextState();
+#ifdef __EMSCRIPTEN__
+        int heirsStatus() const { return static_cast<int>( _state ); }
+        int heirsResource() const { return _lastResource; }
+        uint32_t heirsAmount() const { return _lastResourceCount; }
+#endif
 
         void SetState( const StatusType status );
         void SetResource( const int resource, const uint32_t count );

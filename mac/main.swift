@@ -223,7 +223,9 @@ final class GameHost: NSObject, NSApplicationDelegate, NSWindowDelegate,
           document.querySelector(selector).click();
         }
         await waitFor(() => window.HeirsMap?.stats.frames > 0, 'adventure map');
-        return JSON.stringify({map: HeirsMap.stats, actors: Actors.loaded, sheets:Actors.pages, title: document.title, width: innerWidth, height: innerHeight,
+        if (!HeirsMap.scene?.focus?.army?.some(t=>t?.count>0) || !HeirsMap.scene?.towns?.length || !HeirsMap.pose || HeirsMap.ui[15]!==9)
+          throw Error('Missing troops, towns or adventure speed');
+        return JSON.stringify({map: HeirsMap.stats, army: HeirsMap.scene.focus.army, speed:HeirsMap.ui[15], actors: Actors.loaded, sheets:Actors.pages, title: document.title, width: innerWidth, height: innerHeight,
           scale: devicePixelRatio, scripts: document.scripts.length, images: document.images.length,
           canvases: Array.from(document.querySelectorAll('canvas'), c => [c.width, c.height])});
         """

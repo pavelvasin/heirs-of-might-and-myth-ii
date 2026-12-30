@@ -45,6 +45,11 @@ async function init(){
  fs.mkdirTree('/storage/.fheroes2');const cfg='/storage/.fheroes2/fheroes2.cfg';
  let orig;try{orig=fs.readFile(cfg,{encoding:'utf8'})}catch{}orig ||= 'music = external\nmusic volume = 5\nsound volume = 5\nauto resolve battles = off\nauto spell casting = off';
  const keep=orig.split('\n').filter(x=>!/^\s*(videomode|first time game run|fullscreen|lang)\s*=/.test(x));
+ // Migrate the old default once. A subsequent speed picked in Options wins.
+ const speed=keep.findIndex(line=>/^\s*heroes speed\s*=/.test(line));
+ if(speed<0)keep.push('heroes speed = 9');
+ else if(stored('ride-v2','')!=='1'&&/\=\s*5\s*$/.test(keep[speed]))keep[speed]='heroes speed = 9';
+ remember('ride-v2','1');
  keep.push('videomode = 960x600:960x600','first time game run = off','fullscreen = off','lang = '+(English?'':'ru'));
  fs.writeFile(cfg,keep.join('\n')+'\n');
  fs.writeFile('/fheroes2.cfg',keep.join('\n')+'\n');

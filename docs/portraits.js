@@ -402,5 +402,6 @@ addEventListener('pointermove',e=>{
  mouse={x:(e.clientX-r.left)/r.width*state.w-state.x,y:(e.clientY-r.top)/r.height*state.h-state.y}
 },{capture:true,passive:true});
 addEventListener('blur',()=>{mouse=null});
-return Object.freeze({snapshot,pause,eventLoop,display,close,get active(){return visible},get view(){return state}})
+return Object.freeze({snapshot,pause,eventLoop,display,close,relicTile:id=>relic[id],skillTile:id=>emblem[id],
+ get active(){return visible},get view(){return state}})
 })();

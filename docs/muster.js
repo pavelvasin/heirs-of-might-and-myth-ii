@@ -10,6 +10,12 @@ const art=(name)=>{
  return pictures.get(name);
 };
 const frame=art('tracery'),scale=3;
+const messages=['',''];
+function status(heap,ptr,len,upper){
+ if(!heap){messages.fill('');return}
+ const bytes=heap.subarray(ptr,ptr+len),raw=new TextDecoder().decode(bytes);
+ messages[upper?0:1]=raw.includes('�')?new TextDecoder(window.English?'windows-1252':'windows-1251').decode(bytes):raw
+}
 let layer,toolbar,last='',lastBar='',mouseX=-1,mouseY=-1,held=false;
 function point(ev){
  const r=document.getElementById('canvas')?.getBoundingClientRect();
@@ -113,19 +119,16 @@ function drawCommands(field,w,h,mem,ptr){
  if(h-y-top!==37||fw!==640||!mem||!ptr)return;
  const X=mouseX*w,Y=mouseY*h,inBar=Y>=top&&Y<top+37&&X>=x&&X<x+fw;
  let hover=!inBar?0:X<x+49?Y<top+18?1:2:X>=x+fw-49?3:4;
- let valid=0,logPixel=0,stamp=0;
+ let valid=0,stamp=0;
  for(let i=x+70;i<x+fw-70;i+=5){
   const a=mem[ptr+(top+10)*w+i],b=mem[ptr+(top+25)*w+i];
   if(a>=43&&a<=50)valid++;if(b>=49&&b<=58)valid++;
-  for(let j=top-110;j<top-15;j+=9){
-   const v=mem[ptr+j*w+i];if(v>=48&&v<=51)logPixel++;
-  }
  }
  // The engine can draw dialogs without producing a new battle scene.
  // A dialog covering either rectangle takes precedence over the skin.
  const boxes=(window.HeirsInk?.boxes||[]).filter(r=>r.w<fw+20&&r.x+r.w>x&&r.x<x+fw);
  const hasDialog=(a,b)=>boxes.some(r=>r.y<=b&&r.y+r.h>a);
- const open=logPixel>825&&!hasDialog(top-130,top-1),bar=valid>100&&!hasDialog(top,top+36);
+ const open=window.Muster.logOpen&&!hasDialog(top-130,top-1),bar=valid>100&&!hasDialog(top,top+36);
  if(open&&X>=x+612&&X<x+634){
   if(Y>=top-124&&Y<top-103)hover=5;
   if(Y>=top-27&&Y<top-6)hover=6;
@@ -143,7 +146,7 @@ function drawCommands(field,w,h,mem,ptr){
    const a=mem[p+i];if(a>=10&&a<=26)stamp=Math.imul(stamp^((j<<12)+i),16777619);
   }
  }
- const sig=[bar,open,stamp,frame.naturalWidth,hover,held,window.English,...wordsHere.flatMap(l=>[l.x,l.y,l.text])].join('/');
+ const sig=[bar,open,stamp,frame.naturalWidth,hover,held,window.English,...messages,...wordsHere.flatMap(l=>[l.x,l.y,l.text])].join('/');
  if(sig===lastBar)return;lastBar=sig;
  toolbar||=canvas('muster-orders',4);
  const c=prepare(toolbar,w,h);
@@ -157,7 +160,12 @@ function drawCommands(field,w,h,mem,ptr){
  function row(y0,hh,log){
   const left=x+(log?16:78),right=x+(log?607:562);
   const entries=wordsHere.filter(l=>l.y>=y0-1&&l.y<y0+hh-1);
-  if(entries.length){
+  const full=!log&&messages[y0===top?0:1];
+  if(full){
+   c.save();c.textAlign='center';
+   type(c,full,cx,y0+hh*.52,full.length>76?11.2:12.6,ink,fw-116);
+   c.restore()
+  }else if(entries.length){
    c.save();c.textAlign=log?'left':'center';
    for(const line of entries)type(c,line.text,log?left+4:cx,y0+hh*.52,log?12:12.6,ink,right-left-7);
    c.restore();
@@ -185,5 +193,5 @@ function show(field,w,h,mem,ptr){
  if(!field||!window.Gold?.pref.hd||field.x<122||field.y<30||w-field.x-field.width<122)return hide();
  drawSides(field,w,h);drawCommands(field,w,h,mem,ptr);
 }
-return {show,hide};
+return {show,hide,status,logOpen:false};
 })();

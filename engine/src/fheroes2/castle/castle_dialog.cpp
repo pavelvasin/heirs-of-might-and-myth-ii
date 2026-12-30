@@ -494,6 +494,8 @@ Castle::CastleDialogReturnValue Castle::OpenDialog( const bool openConstructionW
     const auto pollEvents = [&]() {
 #ifdef __EMSCRIPTEN__
         HeirsCastle::begin( *this, display, false, GetKingdom().GetFunds(), currentDate );
+        // A tent offers a castle upgrade, while an existing castle opens all building options.
+        HeirsCastle::record( 12, isCastle() ? GetAllBuildingStatus( *this ) : CheckBuyBuilding( BUILD_CASTLE ) );
         HeirsCastle::control( 0, buttonExit.area() );
         HeirsCastle::control( 1, buttonPrevCastle.area(), buttonPrevCastle.isEnabled() );
         HeirsCastle::control( 2, buttonNextCastle.area(), buttonNextCastle.isEnabled() );
@@ -510,7 +512,9 @@ Castle::CastleDialogReturnValue Castle::OpenDialog( const bool openConstructionW
             }
             const uint32_t creature = GetActualDwelling( it->id );
             const uint32_t building = creature == BUILD_NOTHING ? static_cast<uint32_t>( it->id ) : creature;
-            HeirsCastle::record( 4, it->id, building, HeirsCastle::address( GetStringBuilding( building, _race ) ), getMonstersInDwelling( building ) );
+            const std::string hint = buildingStatusMessage( _race, building );
+            HeirsCastle::record( 4, it->id, building, HeirsCastle::address( GetStringBuilding( building, _race ) ), getMonstersInDwelling( building ),
+                                 HeirsCastle::address( hint.c_str() ) );
             for ( const auto & area : it->areas ) {
                 HeirsCastle::record( 5, area.x, area.y, area.width, area.height );
             }
@@ -813,7 +817,7 @@ Castle::CastleDialogReturnValue Castle::OpenDialog( const bool openConstructionW
         }
 
         if ( alphaHero < 255 && Game::validateAnimationDelay( Game::DelayType::CASTLE_ITEM_UPDATE_DELAY ) ) {
-            alphaHero += 9;
+            alphaHero += CastleDialog::fadeStep;
             if ( alphaHero >= 255 ) {
                 alphaHero = 255;
 

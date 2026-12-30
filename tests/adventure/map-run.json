@@ -1,0 +1,539 @@
+{
+  "check": {
+    "faces": [
+      {
+        "sheet": "riders",
+        "col": 1,
+        "flip": true,
+        "walking": false
+      },
+      {
+        "sheet": "riders",
+        "col": 0,
+        "flip": false,
+        "walking": false
+      },
+      {
+        "sheet": "riders",
+        "col": 1,
+        "flip": false,
+        "walking": false
+      },
+      {
+        "sheet": "profile",
+        "col": 0,
+        "flip": false,
+        "walking": false
+      },
+      {
+        "sheet": "riders",
+        "col": 2,
+        "flip": false,
+        "walking": false
+      },
+      {
+        "sheet": "riders",
+        "col": 3,
+        "flip": false,
+        "walking": false
+      },
+      {
+        "sheet": "riders",
+        "col": 2,
+        "flip": true,
+        "walking": false
+      },
+      {
+        "sheet": "profile",
+        "col": 0,
+        "flip": true,
+        "walking": false
+      }
+    ],
+    "loaded": 66,
+    "pages": 132,
+    "volumes": 34,
+    "maps": 97
+  },
+  "initial": {
+    "focus": {
+      "x": 28,
+      "y": 27,
+      "town": false,
+      "id": 53,
+      "type": 5,
+      "pic": 0,
+      "color": 0,
+      "current": 1,
+      "slot": 0,
+      "dx": 0,
+      "dy": 0,
+      "dir": 8,
+      "move": 1000,
+      "maxMove": 1000,
+      "mana": 20,
+      "maxMana": 20,
+      "step": 18,
+      "level": 1,
+      "army": [
+        {
+          "unit": 47,
+          "count": 10
+        },
+        {
+          "unit": 48,
+          "count": 2
+        },
+        null,
+        null,
+        null
+      ],
+      "name": "Sandro"
+    },
+    "towns": [
+      {
+        "x": 28,
+        "y": 25,
+        "town": true,
+        "id": 0,
+        "type": 5,
+        "pic": 1,
+        "color": 0,
+        "current": 0,
+        "slot": 0,
+        "dx": 0,
+        "dy": 0,
+        "dir": 0,
+        "move": 0,
+        "maxMove": 0,
+        "mana": 0,
+        "maxMana": 0,
+        "step": 0,
+        "level": 0,
+        "army": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "build": 1,
+        "name": "Erliquin"
+      }
+    ],
+    "day": 1,
+    "stats": {
+      "frames": 14,
+      "changes": 1,
+      "hidden": 0,
+      "errors": 0
+    },
+    "ui": [
+      800,
+      16,
+      144,
+      144,
+      176,
+      224,
+      416,
+      72,
+      488,
+      96,
+      0,
+      0,
+      1,
+      0,
+      0,
+      9
+    ],
+    "controls": {
+      "disabled": 2,
+      "pressed": 0,
+      "movement": 0
+    }
+  },
+  "final": {
+    "focus": {
+      "x": 28,
+      "y": 27,
+      "town": false,
+      "id": 53,
+      "type": 5,
+      "pic": 0,
+      "color": 0,
+      "current": 1,
+      "slot": 0,
+      "dx": 0,
+      "dy": 0,
+      "dir": 128,
+      "move": 800,
+      "maxMove": 1000,
+      "mana": 20,
+      "maxMana": 20,
+      "step": 18,
+      "level": 1,
+      "army": [
+        {
+          "unit": 47,
+          "count": 10
+        },
+        {
+          "unit": 48,
+          "count": 2
+        },
+        null,
+        null,
+        null
+      ],
+      "name": "Sandro"
+    },
+    "towns": [
+      {
+        "x": 28,
+        "y": 25,
+        "town": true,
+        "id": 0,
+        "type": 5,
+        "pic": 1,
+        "color": 0,
+        "current": 0,
+        "slot": 0,
+        "dx": 0,
+        "dy": 0,
+        "dir": 0,
+        "move": 0,
+        "maxMove": 0,
+        "mana": 0,
+        "maxMana": 0,
+        "step": 0,
+        "level": 0,
+        "army": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "build": 1,
+        "name": "Erliquin"
+      }
+    ],
+    "day": 1,
+    "stats": {
+      "frames": 77,
+      "changes": 3,
+      "hidden": 0,
+      "errors": 0
+    },
+    "ui": [
+      800,
+      16,
+      144,
+      144,
+      176,
+      224,
+      416,
+      72,
+      488,
+      96,
+      0,
+      0,
+      3,
+      0,
+      0,
+      9
+    ],
+    "controls": {
+      "disabled": 2,
+      "pressed": 0,
+      "movement": 0
+    }
+  },
+  "traces": [
+    {
+      "key": "Numpad6",
+      "elapsed": 868,
+      "frames": [
+        {
+          "time": 4707,
+          "x": 28,
+          "y": 27,
+          "dir": 8,
+          "dx": 0,
+          "dy": 0,
+          "step": 18,
+          "move": 1000,
+          "pose": {
+            "sheet": "profile",
+            "col": 0,
+            "flip": false,
+            "walking": false
+          }
+        },
+        {
+          "time": 5350,
+          "x": 28,
+          "y": 27,
+          "dir": 8,
+          "dx": 0,
+          "dy": 0,
+          "step": 19,
+          "move": 1000,
+          "pose": {
+            "sheet": "profile",
+            "col": 1,
+            "flip": false,
+            "walking": true
+          }
+        },
+        {
+          "time": 5384,
+          "x": 28,
+          "y": 27,
+          "dir": 8,
+          "dx": 4,
+          "dy": 0,
+          "step": 20,
+          "move": 1000,
+          "pose": {
+            "sheet": "profile",
+            "col": 1,
+            "flip": false,
+            "walking": true
+          }
+        },
+        {
+          "time": 5449,
+          "x": 28,
+          "y": 27,
+          "dir": 8,
+          "dx": 12,
+          "dy": 0,
+          "step": 22,
+          "move": 1000,
+          "pose": {
+            "sheet": "profile",
+            "col": 2,
+            "flip": false,
+            "walking": true
+          }
+        },
+        {
+          "time": 5481,
+          "x": 28,
+          "y": 27,
+          "dir": 8,
+          "dx": 20,
+          "dy": 0,
+          "step": 24,
+          "move": 1000,
+          "pose": {
+            "sheet": "profile",
+            "col": 3,
+            "flip": false,
+            "walking": true
+          }
+        },
+        {
+          "time": 5535,
+          "x": 28,
+          "y": 27,
+          "dir": 8,
+          "dx": 28,
+          "dy": 0,
+          "step": 26,
+          "move": 1000,
+          "pose": {
+            "sheet": "profile",
+            "col": 3,
+            "flip": false,
+            "walking": true
+          }
+        },
+        {
+          "time": 5575,
+          "x": 29,
+          "y": 27,
+          "dir": 8,
+          "dx": 0,
+          "dy": 0,
+          "step": 18,
+          "move": 900,
+          "pose": {
+            "sheet": "profile",
+            "col": 0,
+            "flip": false,
+            "walking": false
+          }
+        }
+      ]
+    },
+    {
+      "key": "Numpad4",
+      "elapsed": 458,
+      "frames": [
+        {
+          "time": 6889,
+          "x": 29,
+          "y": 27,
+          "dir": 16,
+          "dx": 0,
+          "dy": 0,
+          "step": 27,
+          "move": 900,
+          "pose": {
+            "sheet": "riders",
+            "col": 2,
+            "flip": false,
+            "walking": false
+          }
+        },
+        {
+          "time": 6985,
+          "x": 29,
+          "y": 27,
+          "dir": 32,
+          "dx": 0,
+          "dy": 0,
+          "step": 36,
+          "move": 900,
+          "pose": {
+            "sheet": "riders",
+            "col": 3,
+            "flip": false,
+            "walking": false
+          }
+        },
+        {
+          "time": 7019,
+          "x": 29,
+          "y": 27,
+          "dir": 64,
+          "dx": 0,
+          "dy": 0,
+          "step": 27,
+          "move": 900,
+          "pose": {
+            "sheet": "riders",
+            "col": 2,
+            "flip": true,
+            "walking": false
+          }
+        },
+        {
+          "time": 7076,
+          "x": 29,
+          "y": 27,
+          "dir": 128,
+          "dx": 0,
+          "dy": 0,
+          "step": 18,
+          "move": 900,
+          "pose": {
+            "sheet": "profile",
+            "col": 0,
+            "flip": true,
+            "walking": false
+          }
+        },
+        {
+          "time": 7110,
+          "x": 29,
+          "y": 27,
+          "dir": 128,
+          "dx": 0,
+          "dy": 0,
+          "step": 19,
+          "move": 900,
+          "pose": {
+            "sheet": "profile",
+            "col": 1,
+            "flip": true,
+            "walking": true
+          }
+        },
+        {
+          "time": 7163,
+          "x": 29,
+          "y": 27,
+          "dir": 128,
+          "dx": -4,
+          "dy": 0,
+          "step": 20,
+          "move": 900,
+          "pose": {
+            "sheet": "profile",
+            "col": 1,
+            "flip": true,
+            "walking": true
+          }
+        },
+        {
+          "time": 7202,
+          "x": 29,
+          "y": 27,
+          "dir": 128,
+          "dx": -12,
+          "dy": 0,
+          "step": 22,
+          "move": 900,
+          "pose": {
+            "sheet": "profile",
+            "col": 2,
+            "flip": true,
+            "walking": true
+          }
+        },
+        {
+          "time": 7257,
+          "x": 29,
+          "y": 27,
+          "dir": 128,
+          "dx": -20,
+          "dy": 0,
+          "step": 24,
+          "move": 900,
+          "pose": {
+            "sheet": "profile",
+            "col": 3,
+            "flip": true,
+            "walking": true
+          }
+        },
+        {
+          "time": 7291,
+          "x": 29,
+          "y": 27,
+          "dir": 128,
+          "dx": -28,
+          "dy": 0,
+          "step": 26,
+          "move": 900,
+          "pose": {
+            "sheet": "profile",
+            "col": 3,
+            "flip": true,
+            "walking": true
+          }
+        },
+        {
+          "time": 7347,
+          "x": 28,
+          "y": 27,
+          "dir": 128,
+          "dx": 0,
+          "dy": 0,
+          "step": 18,
+          "move": 800,
+          "pose": {
+            "sheet": "profile",
+            "col": 0,
+            "flip": true,
+            "walking": false
+          }
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

@@ -30,6 +30,10 @@
 #include <string>
 #include <utility>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include "army_troop.h"
 #include "cursor.h"
 #include "dialog.h"
@@ -58,6 +62,19 @@ class HeroBase;
 
 namespace
 {
+#ifdef __EMSCRIPTEN__
+    // Record the actual widget, not the translated prompt. The renderer
+    // owns neither the click target nor the pixels outside this rectangle.
+    void dialogGlyph( const fheroes2::Image & output, const fheroes2::Point & offset, const fheroes2::Size & size, const char * kind, const int32_t id,
+                      const char * title = nullptr, const char * detail = nullptr )
+    {
+        EM_ASM( {
+            if ( window.HeirsInk && window.HeirsInk.glyph )
+                window.HeirsInk.glyph( HEAPU8, $0, $1, $2, $3, $4, $5, $6, $7, $8 );
+        }, output.image(), offset.x, offset.y, size.width, size.height, kind, id, title, detail );
+    }
+#endif
+
     const int32_t textOffsetY = 10;
 
     const int32_t elementOffsetX = 10;
@@ -490,6 +507,11 @@ namespace fheroes2
 
         const Sprite & artifact = Assets::getImage( ICN::ARTIFACT, icnIndex );
         Copy( artifact, 0, 0, output, offset.x + 6, offset.y + 6, artifact.width(), artifact.height() );
+#ifdef __EMSCRIPTEN__
+        if ( _artifact.isValid() ) {
+            dialogGlyph( output, offset, _area, "relic", _artifact.GetID() - 1 );
+        }
+#endif
     }
 
     void ArtifactDialogElement::processEvents( const Point & offset ) const
@@ -537,6 +559,9 @@ namespace fheroes2
 
             quantityText.draw( offset.x + ( maxWidth - quantityText.width() ) / 2, offset.y + icn.height() + textOffsetFromElement, output );
         }
+#ifdef __EMSCRIPTEN__
+        dialogGlyph( output, offset, { _area.width, icn.height() }, "resource", _icnIndex );
+#endif
     }
 
     void ResourceDialogElement::processEvents( const Point & offset ) const
@@ -629,6 +654,9 @@ namespace fheroes2
         Blit( icn, 0, 0, output, offset.x + ( maxWidth - icn.width() ) / 2, offset.y, icn.width(), icn.height() );
 
         spellNameText.draw( offset.x + ( maxWidth - spellNameText.width() ) / 2, offset.y + icn.height() + textOffsetFromElement, output );
+#ifdef __EMSCRIPTEN__
+        dialogGlyph( output, offset, { _area.width, icn.height() }, "spell", _spell.GetID() - 1 );
+#endif
     }
 
     void SpellDialogElement::processEvents( const Point & offset ) const
@@ -655,6 +683,9 @@ namespace fheroes2
     {
         const Sprite & icn = Assets::getImage( ICN::EXPMRL, ( _goodLuck ? 0 : 1 ) );
         Blit( icn, 0, 0, output, offset.x, offset.y, icn.width(), icn.height() );
+#ifdef __EMSCRIPTEN__
+        dialogGlyph( output, offset, _area, "luck", _goodLuck );
+#endif
     }
 
     void LuckDialogElement::processEvents( const Point & offset ) const
@@ -683,6 +714,9 @@ namespace fheroes2
     {
         const Sprite & icn = Assets::getImage( ICN::EXPMRL, ( _goodMorale ? 2 : 3 ) );
         Blit( icn, 0, 0, output, offset.x, offset.y, icn.width(), icn.height() );
+#ifdef __EMSCRIPTEN__
+        dialogGlyph( output, offset, _area, "morale", _goodMorale );
+#endif
     }
 
     void MoraleDialogElement::processEvents( const Point & offset ) const
@@ -746,6 +780,9 @@ namespace fheroes2
                 Blit( icn, 0, 0, output, innerArea.x + 1, innerArea.y, icn.width(), icn.height() );
             }
 
+#ifdef __EMSCRIPTEN__
+            dialogGlyph( output, offset, _area, "experience", 0, nullptr, _experience == 0 ? nullptr : std::to_string( _experience ).c_str() );
+#endif
             return;
         }
 
@@ -760,6 +797,9 @@ namespace fheroes2
         else {
             Blit( icn, 0, 0, output, offset.x, offset.y, icn.width(), icn.height() );
         }
+#ifdef __EMSCRIPTEN__
+        dialogGlyph( output, offset, { _area.width, icn.height() }, "experience", 0 );
+#endif
     }
 
     void ExperienceDialogElement::processEvents( const Point & offset ) const
@@ -823,6 +863,9 @@ namespace fheroes2
             const Text descriptionText( _text, FontType::normalWhite() );
             descriptionText.draw( offset.x + ( background.width() - descriptionText.width() ) / 2, offset.y + 82, output );
         }
+#ifdef __EMSCRIPTEN__
+        dialogGlyph( output, offset, _area, "primary", icnId, skillName.text().c_str(), _text.c_str() );
+#endif
     }
 
     void PrimarySkillDialogElement::processEvents( const Point & offset ) const
@@ -877,6 +920,9 @@ namespace fheroes2
             const Text descriptionText( _text, FontType::smallWhite() );
             descriptionText.draw( offset.x, offset.y + _iconSize.height + 2, _iconSize.width, output );
         }
+#ifdef __EMSCRIPTEN__
+        dialogGlyph( output, offset, _iconSize, "primary", _skillType - Skill::Primary::ATTACK );
+#endif
     }
 
     SecondarySkillDialogElement::SecondarySkillDialogElement( const Skill::Secondary & skill, const Heroes & hero )
@@ -911,6 +957,9 @@ namespace fheroes2
         Text skillDescription( Skill::Level::StringWithBonus( _hero, _skill ), FontType::smallWhite() );
         skillDescription.fitToOneRow( icnRect.width );
         skillDescription.drawInRoi( offset.x + ( background.width() - skillDescription.width() ) / 2 - 1, offset.y + 56, output, icnRect );
+#ifdef __EMSCRIPTEN__
+        dialogGlyph( output, offset, _area, "secondary", _skill.Skill(), skillName.text().c_str(), skillDescription.text().c_str() );
+#endif
     }
 
     void SecondarySkillDialogElement::processEvents( const Point & offset ) const
@@ -1046,6 +1095,9 @@ namespace fheroes2
 
         if ( _monster.isValid() ) {
             renderMonsterFrame( _monster, output, { offset.x + 6, offset.y + 6 } );
+#ifdef __EMSCRIPTEN__
+            dialogGlyph( output, offset, _area, "unit", _monster.GetID() - 1 );
+#endif
         }
         else {
             const Sprite & background = Assets::getImage( ICN::STRIP, 2 );
@@ -1088,6 +1140,9 @@ namespace fheroes2
 
             const fheroes2::Text text{ std::to_string( _count ), fheroes2::FontType::normalWhite() };
             text.draw( offset.x - 6 + sprite.width() - text.width() - 3, offset.y - 6 + sprite.height() - text.height() + 1, output );
+#ifdef __EMSCRIPTEN__
+            dialogGlyph( output, offset, _area, "unit", _monster.GetID() - 1, nullptr, std::to_string( _count ).c_str() );
+#endif
         }
     }
 

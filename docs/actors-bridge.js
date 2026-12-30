@@ -39,13 +39,33 @@ window.HeirsBattle = (() => {
     function begin(x, y, width, height) {
         try {
             if (!window.Gold?.pref.hd) reset();
-            draft = ready() ? { x, y, width, height, actors: [], counters: [] } : null;
+            draft = ready() ? { x, y, width, height, actors: [], counters: [], layers: [], tails: new Set() } : null;
         } catch (e) {
             draft = null;
             warn(e);
         }
     }
 
+    function prop(mem,ptr,kind,x,y,w,h,code,slot,action,frame,captain) {
+        if (!draft || !window.HeirsLand?.prop) return false;
+        const p=HeirsLand.prop(kind,x,y,w,h,code,slot,action,frame,captain,draft.tails);
+        if (!p) return false;
+        const headroom=kind?26:4;
+        const left=Math.max(0,Math.floor(p.x-p.w*.55-4)),top=Math.max(0,Math.floor(p.y-p.h-headroom));
+        const width=Math.min(draft.width-left,Math.ceil(p.w*1.1+8)),height=Math.min(draft.height-top,Math.ceil(p.h+headroom+4));
+        if (width<=0 || height<=0)return false;
+        const backdrop=new Uint8Array(width*height);
+        for(let j=0,a=ptr+top*draft.width+left;j<height;j++,a+=draft.width)
+            backdrop.set(mem.subarray(a,a+width),j*width);
+        draft.layers.push({decoration:p,left,top,width,height,backdrop});
+        return true;
+    }
+    function banners(attacker,defender,phase,first,second){
+        const mounts=draft?.layers.filter(a=>a.decoration?.kind===1);
+        if(!mounts?.length||mounts.length!==Number(first)+Number(second))return false;
+        for(const {decoration:p} of mounts)p.banner={index:p.reverse?defender:attacker,phase};
+        return true
+    }
     function reserve(x, y, width, height) {
         if (draft) draft.counters.push({ x, y, width, height });
     }
@@ -102,6 +122,7 @@ window.HeirsBattle = (() => {
                 flip: !!(flags & 1), wide, name: window.UnitNames?.[id] || unit.key,
                 left, top, width, height, backdrop, mx, my, mw, mh
             });
+            draft.layers.push(draft.actors.at(-1));
             seen.add(id);
             return true;
         } catch (e) {
@@ -244,7 +265,13 @@ window.HeirsBattle = (() => {
                 ctx.clip();
                 if (scene.flash) ctx.translate(scene.flash.x, scene.flash.y);
                 window.HeirsLand?.draw(ctx,scene,mem,ptr,width);
-                for (const a of scene.actors) paint(mem, ptr, width, a);
+                for (const a of scene.layers) {
+                    if(!a.decoration){ paint(mem,ptr,width,a); continue; }
+                    ctx.save();
+                    try {
+                        if(scene.flash?.mode || clipForeground(mem,ptr,width,a)) HeirsLand.paintProp(ctx,a.decoration);
+                    } finally {ctx.restore()}
+                }
             } finally {
                 ctx.restore();
             }
@@ -267,7 +294,7 @@ window.HeirsBattle = (() => {
     }
 
     return Object.freeze({
-        begin, troop, reserve, flash, present, display, reset,
+        begin, troop, prop, banners, reserve, flash, present, display, reset,
         get active() { return !!scene?.actors.length; },
         get units() { return (scene?.actors || []).map(({ id, frame, uid, count, x, y, h, flags, flip, name }) =>
             ({ id, frame, uid, count, x, y, h, flags, flip, name })); },
