@@ -71,8 +71,7 @@
     layout();
   }
 
-  // A persistent player per edition is unnecessary. Release blob URLs after
-  // fading out the old track, even when the user skips several towns at once.
+  // Drop the old town before another preview or the title can start.
   let music, edition = 0, volume = .6, playing = true, waitForMusic;
   const records = [tr('The Price of Loyalty','Цена верности'),tr('The Succession Wars','Войны за наследство')];
   function stopMusic() {
@@ -80,17 +79,11 @@
     const item = music;
     music = null;
     if (!item) return;
-    const start = performance.now(), level = item.el.volume;
     clearInterval(item.fade);
-    const fade = setInterval(() => {
-      const progress = clamp((performance.now()-start)/380,0,1);
-      item.el.volume = level*(1-progress);
-      if (progress === 1 || item.el.paused || document.hidden) {
-        clearInterval(fade);
-        item.el.pause(); item.el.removeAttribute('src'); item.el.load();
-        URL.revokeObjectURL(item.url);
-      }
-    },25);
+    item.el.pause();
+    item.el.removeAttribute('src');
+    item.el.load();
+    URL.revokeObjectURL(item.url);
   }
   function updatePlayer() {
     const el = music?.el;
@@ -108,7 +101,7 @@
   }
   function resumeSong() {
     const item = music;
-    if (!item || document.hidden || !playing || !volume) return;
+    if (!item || document.hidden || !document.hasFocus() || window.Gold?.playing || !playing || !volume) return;
     item.el.play().catch(() => {
       if (music === item) updatePlayer();
     });
@@ -459,6 +452,10 @@
       if (!dialog.open) return;
       cancelAnimationFrame(renderId);layout();frame(performance.now());
     });
+    window.addEventListener('blur', () => music?.el.pause());
+    window.addEventListener('focus', resumeSong);
+    window.addEventListener('pagehide', () => music?.el.pause());
+    window.addEventListener('pageshow', e => { if (e.persisted) resumeSong(); });
     document.addEventListener('visibilitychange',()=>{
       if (!dialog.open || !music) return;
       if (document.hidden) music.el.pause(); else resumeSong();

@@ -21,7 +21,8 @@ DOCS = Path(__file__).resolve().parents[1] / 'docs'
 RATE = 32000
 TAU = np.pi * 2
 # Pulse (BPM), downbeat in source beats, loop length in bars, groove.
-# Slow triple-metre themes use the dotted pulse or a 3:2 cross-rhythm.
+# Split the dotted pulses in thirds to keep the drums in the orchestral meter.
+TRIPLET = {'05s', '08s', '10s', '16', '28'}
 CUES = {
     'map': (108, .47, 36, 'silk'),
     'battle': (120, 0, 24, 'steel'),
@@ -65,48 +66,25 @@ def filter_audio(x, hz, kind, order=2):
     return signal.sosfilt(sos.astype('f'), x.astype('f', copy=False), axis=0)
 
 
-def harmony(x, beat, count):
-    # Infer the bass and the upper voices separately. The low strings usually
-    # carry the progression, including inversions, while the soprano may hold
-    # a passing tone across the bar line. Penalize unnecessary changes.
-    mono = x.mean(axis=1)
-    fft_size = 16384
-    hz = np.fft.rfftfreq(fft_size, 1 / RATE)
-    pitch = 69 + 12 * np.log2(np.maximum(1, hz) / 440)
-    bins = np.rint(pitch).astype(int) % 12
-    weight = np.maximum(0, 1 - abs(pitch - np.rint(pitch))) ** 2
-    low = (hz >= 37) & (hz < 177)
-    high = (hz >= 120) & (hz < 1550)
-    bass, treble = [], []
-    width = min(fft_size, round(beat * RATE * .72))
-    win = np.hanning(width)
-    for i in range(count * 2):
-        start = max(0, round((i * .5 + .28) * beat * RATE - width / 2))
-        sample = mono[start:start + width]
-        mag = abs(np.fft.rfft(sample * win[:len(sample)], fft_size)) ** 1.55 * weight
-        for mask, out in ((low, bass), (high, treble)):
-            c = np.bincount(bins[mask], mag[mask], minlength=12)
-            out.append(c / (c.sum() + .0001))
-    bass = np.array(bass).reshape(count, 2, 12).mean(axis=1)
-    treble = np.array(treble).reshape(count, 2, 12).mean(axis=1)
-    triads = [(root, third) for root in range(12) for third in (3, 4)]
-    scores = []
-    for root, third in triads:
-        tone, other, fifth = root, (root + third) % 12, (root + 7) % 12
-        scores.append(1.27 * bass[:, tone] + .32 * bass[:, fifth]
-                      + treble[:, tone] + .85 * treble[:, other] + .77 * treble[:, fifth])
-    scores = np.array(scores).T
-    distance = np.abs(np.subtract.outer(np.arange(24) // 2, np.arange(24) // 2))
-    cost = (.22 + .12 * (distance != 0) - .07 * np.isin(distance, (5, 7))) * (1 - np.eye(24))
-    back = []
-    for i in range(1, count):
-        options = scores[i - 1][:, None] - cost * (.72 if not i % 2 else 1.18)
-        back.append(options.argmax(axis=0))
-        scores[i] += options.max(axis=0)
-    pick = [scores[-1].argmax()]
-    for b in reversed(back):
-        pick.append(b[pick[-1]])
-    return [triads[c] for c in reversed(pick)]
+def beat_levels(audio, count):
+    return np.array([np.sqrt(np.mean(part ** 2)) for part in np.array_split(audio, count)])
+
+
+def envelope(levels, length):
+    # The measurement belongs at the centre of each beat, including at the loop.
+    at = (np.arange(len(levels)) + .5) * length / len(levels)
+    return np.interp(np.arange(length), at, levels, period=length).astype('f')[:, None]
+
+
+def accompany(score, drums, count, ratio):
+    # Keep the source's own bass and harmony. Limit percussion against the
+    # actual local orchestra level so a piano solo never competes with a band.
+    tune = beat_levels(score, count)
+    pulse = beat_levels(drums, count)
+    target = ratio * np.minimum(tune, gaussian_filter1d(tune, 1.5, mode='wrap'))
+    trim = np.minimum(1., target / np.maximum(pulse, 1e-6))
+    drums *= envelope(gaussian_filter1d(trim, .65, mode='wrap'), len(drums))
+    return score + drums
 
 
 def arrange(key, source):
@@ -121,24 +99,22 @@ def arrange(key, source):
     # Preserve the attack just ahead of the downbeat and wrap that pickup
     # around the loop. Avoid an edit click through the original ambience.
     x = np.pad(x, ((0, max(0, start + length - len(x))), (0, 0)))
-    piano = x[start:start + length].copy()
+    score = x[start:start + length].copy()
     tail = min(start, round(beat * RATE * .40))
     if tail:
         cross = np.linspace(0, np.pi / 2, tail, dtype='f')[:, None]
-        piano[-tail:] = piano[-tail:] * np.cos(cross) + x[start-tail:start] * np.sin(cross)
-    chords = harmony(piano, beat, count)
-    # Parallel midrange preserves the texture and presence of the original
-    # vocals, horns and strings. Leave low-end headroom for the new kick.
-    piano = filter_audio(piano, 108 if steel else 86, 'high')
-    piano += .27 * filter_audio(piano, (470, 4300), 'band')
-    energies = np.array([np.mean(a * a) for a in np.array_split(piano, count * 2)])
-    env = np.sqrt(gaussian_filter1d(energies, 3, mode='wrap') + 1e-7)
-    level = np.median(env)
-    gain = .123 / level * np.clip((level / env) ** .72, .28, 2.85)
-    piano *= np.interp(np.arange(length), np.arange(len(gain)) * beat * RATE / 2, gain).astype('f')[:, None]
+        score[-tail:] = score[-tail:] * np.cos(cross) + x[start-tail:start] * np.sin(cross)
+    # The original performance is the only tonal layer. Keep the dynamics
+    # between phrases and leave a little space below the orchestral bass.
+    score = filter_audio(score, 39, 'high')
+    env = gaussian_filter1d(beat_levels(score, count), 1.5, mode='wrap')
+    level = max(np.median(env), 1e-5)
+    gain = .135 / level * np.clip((level / np.maximum(env, 1e-5)) ** .55, .28, 2.6)
+    score *= envelope(gain, length)
 
-    rhythm = np.zeros_like(piano)
-    keys = np.zeros_like(piano)
+    rhythm = np.zeros_like(score)
+    triplet = key in TRIPLET
+    offbeat = 2 / 3 if triplet else .5
     duck = np.ones(length, 'f')
 
     def put(stem, pos, wave, amp=1., pan=0):
@@ -154,7 +130,7 @@ def arrange(key, source):
         return w / np.std(w)
 
     # Pitch envelopes rather than drum samples. Vary the room, metallic
-    # partials, swing and bass pattern between kingdoms.
+    # partials and swing between kingdoms.
     t = seconds(.43)
     bottom = rng.uniform(45, 50) if steel else rng.uniform(48, 54)
     pitch = TAU * (bottom * t + 2.05 * (1 - np.exp(-t / .032)) + .24 * (1 - np.exp(-t / .0012)))
@@ -174,10 +150,9 @@ def arrange(key, source):
     hand += .15 * noise(tap, 300, 1700) * np.exp(-tap * 102)
     swing = rng.uniform(.012, .033)
     pattern = rng.choice(3)
-    notes = [[(.5, .42, 1)], [(.50, .29, .93), (.83, .16, .56)], [(.32, .46, .98)]]
     # Melodic score and rhythm share the same sample clock. The last two
     # bars of each long phrase breathe before a full downbeat returns.
-    for i, (root, third) in enumerate(chords):
+    for i in range(count):
         bar, q = divmod(i, 4)
         section = bar % 16
         bridge = section in (12, 13)
@@ -188,14 +163,16 @@ def arrange(key, source):
             strength = (.46 if steel else .41) * (1 if q == 0 else .93)
             put(rhythm, i, kick, strength * (.72 if bridge else 1))
             a = round(i * beat * RATE)
-            amount = (.34 if steel else .27) * (1 - np.exp(-t * 270)) * np.exp(-t * 11)
+            amount = (.18 if steel else .12) * (1 - np.exp(-t * 270)) * np.exp(-t * 11)
             duck[a:a + len(t)] -= amount
         if q % 2 and not bridge:
             put(rhythm, i + .014, clap, .096 if steel else .077, .09)
             put(rhythm, i + .004, rim, .055 if silk else .039, -.13)
         if not bridge:
-            put(rhythm, i + .5, open_hat if lift else hat, rng.uniform(.052, .067), -.24)
-        if lift:
+            put(rhythm, i + offbeat, open_hat if lift else hat, rng.uniform(.052, .067), -.24)
+        if lift and triplet:
+            put(rhythm, i + 1 / 3, brush, rng.uniform(.017, .023), .26)
+        if lift and not triplet:
             put(rhythm, i, hat, .023, .2)
             put(rhythm, i + .25 + swing, brush, rng.uniform(.012, .021), .33)
             put(rhythm, i + .75 + swing, hat, rng.uniform(.02, .033), .26)
@@ -203,7 +180,7 @@ def arrange(key, source):
                 put(rhythm, i + .75 + swing, hand, .085, .42)
             if (i + pattern) % 8 == 5:
                 put(rhythm, i + .25 + swing, rim, .051, -.4)
-        if fill:
+        if fill and not triplet:
             put(rhythm, i + .50, clap, .04, -.22)
             put(rhythm, i + .75, hand, .084, -.2)
         if q == 0 and section in (0, 8, 14):
@@ -211,41 +188,16 @@ def arrange(key, source):
             put(rhythm, i, noise(spread, 4400, 11800) * np.exp(-3.5 * spread), .035, -.14)
             if bar:
                 put(rhythm, i - 2.15, noise(spread, 1600, 7400) * np.exp(4.5 * (spread - spread[-1])), .048, .22)
-        # Keep the bass in the 41-78 Hz register and give it a second
-        # harmonic for laptop speakers. The off-beat articulation leaves
-        # space for the kick even at the fastest combat tempo.
-        f = 440 * 2 ** ((28 + (root - 4) % 12 - 69) / 12)
-        if not bridge and not (fill and q == 3):
-            figure = notes[(pattern + q) % 3 if q in (1, 3) and lift else 0]
-            for onset, duration, velocity in figure:
-                s = seconds(duration * beat)
-                a = TAU * f * s
-                tone = np.sin(a) + .39 * np.sin(2 * a + .2) + .16 * np.sin(3 * a) + .08 * np.sin(5 * a)
-                tone *= (1 - np.exp(-s * 245)) * np.exp(-s * 4) * np.minimum(1, (s[-1] - s) * 64)
-                put(rhythm, i + onset, np.tanh(tone * 1.35), .221 * velocity)
-        # Syncopated electric piano and a soft detuned pad in the break.
-        if q == (pattern % 2) or q == 2 and lift:
-            accent = (i + pattern) % 8 == 0
-            s = seconds((3.3 if bridge else 1.5) * beat)
-            env = (1 - np.exp(-s * (8 if bridge else 132))) * np.exp(-s * (2.2 if bridge else 5.8))
-            for j, n in enumerate([0, third, 7, 12] if not accent else [0, 7, 12, 12 + third]):
-                freq = 440 * 2 ** ((48 + root + n - 69) / 12)
-                a = TAU * freq * s
-                tine = np.sin(a + .62 * np.sin(2 * a) * np.exp(-s * 19)) + .56 * np.sin(a * 1.004)
-                put(keys, i + (.02 if bridge else .75 + swing), env * tine, .022, (j - 1.5) * .39)
-    for beats, amp in ((.75, .3), (1.5, .18), (2.25, .10)):
-        keys += np.roll(keys[:, ::-1], round(beats * beat * RATE), axis=0) * amp
-    piano += keys
-    piano *= duck[:, None]
-    piano += rhythm
+    score *= duck[:, None]
+    score = accompany(score, rhythm, count, .44 if steel else .37)
     # Gentle bus saturation, matching the level of the engine's original music.
-    piano = .685 * np.tanh(piano * 1.02)
+    score = .685 * np.tanh(score * 1.02)
     # SDL can reopen the file at the loop point. Return both sides of the
     # cut to zero in 3 ms without shifting the pulse or extending the loop.
     edge = np.sin(np.linspace(0, np.pi / 2, round(RATE * .003), dtype='f'))[:, None] ** 2
-    piano[:len(edge)] *= edge
-    piano[-len(edge):] *= edge[::-1]
-    return piano
+    score[:len(edge)] *= edge
+    score[-len(edge):] *= edge[::-1]
+    return score
 
 
 def render(key, source):

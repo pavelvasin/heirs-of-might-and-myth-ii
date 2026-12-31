@@ -20,6 +20,12 @@ The Mac app bundles the same game in WebKit. It targets macOS 13 or later on App
 
 The package contains six campaigns with 47 mission files, 184 illustrated scene and audio files and 48 original music tracks, including alternate town themes in Settings. The game runs without a separate installation or a file import.
 
+## Version 1.3.3
+
+Only the focused game plays audio. The title, gallery and game release the previous track before starting the next. All 30 Deep House & Lounge arrangements keep the original bass and melody, with softer drums that follow the performance.
+
+On the snow map, a rock spanning several passable tiles could appear as a cluster of floating blue ice blocks. Walkable tiles now stay clear.
+
 ## Version 1.3.2
 
 Each faction has new fortifications. The gate, towers, breached walls, moat and catapult follow the battle state. Troops keep a consistent scale on approach and attack. The commander, combat settings, spoils and retreat screens share the new artwork. All 100 artifacts have painted illustrations.

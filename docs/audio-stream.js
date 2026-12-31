@@ -94,7 +94,7 @@ window.HeirsMusic=(()=>{
   try{
    if(mix){
     try{
-     await HeirsMedia.volume('lounge/'+mix+'.js?v=136',mix);
+     await HeirsMedia.volume('lounge/'+mix+'.js?v=139',mix);
      if(active.bytes)stats.arrangements++
     }catch(error){
      if(wanted!==source)return;
@@ -136,6 +136,7 @@ window.HeirsMusic=(()=>{
  }
  function want(id){
   if(!playing||!available(id))return;
+  window.Score?.gameAudio();
   if(resident.has(id)){
    const length=resident.get(id);resident.delete(id);resident.set(id,length);
    wanted=null;stats.hits++;return

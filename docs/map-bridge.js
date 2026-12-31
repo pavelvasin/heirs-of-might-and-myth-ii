@@ -640,7 +640,12 @@ function tilePick(q){
  if(o===106||o===107)return ['wild',5,1.13];
  if(o===101)return ['wild',12,1.44];
  if(o===113||o===102||o===105)return ['wild',15,.8];
- if(o===103||o===110||o===115)return ['wild',b===2?14:9,.91];
+ if(o===103||o===110||o===115){
+  // One snow outcrop can label four walkable tiles, including the
+  // overhang. Keep routes clear and anchor a crag only on solid ground.
+  if(b===2)return q.block?['biomes',23,.98]:null;
+  return ['wild',9,.91]
+ }
  // The same artwork set can mean a trunk, an overhanging crown or a
  // shadow. Only the first is a reason to place an entire tree here.
  const tree=woods.includes(f)?f:over;

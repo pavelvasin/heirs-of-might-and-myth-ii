@@ -133,6 +133,18 @@ async function probe(){
   const coastView=pixels();
   scene(22,false,0,false,fixture);
   landings.drift=check(pixels(1),coastView).drift;
+  // Broken Alliance (46,3) to (47,4) is one rock with four passable
+  // centres. A separate blocked rock is the only visible obstacle.
+  sprites.length=0;
+  scene(36,false,0,false,(x,y)=>{
+   const snow=(obj=0,set=0,frame=255,over=0,pass=1)=>[137,obj,set,frame,over,-1,-1,0,obj,0,pass];
+   if(y===27&&x===46)return snow(103,0,255,52);
+   if(y===27&&x===47)return snow(103,42,29,52);
+   if(y===28&&(x===46||x===47))return snow(103,52,26+x-46);
+   if(y===28&&x===50)return snow(103,52,37,0,0);
+   return snow()
+  });
+  landings.snowRocks=sprites.map(a=>Math.floor((a[4]+a[6]/2)/32)-3+36);
   return {sea,first,steps,reverse,back,forward,again,sideImmediate,grove,revisit,silhouettes,landings,errors:M.stats.errors}
  }finally{
   window.requestAnimationFrame=request;proto.putImageData=put;proto.drawImage=drawSprite;ctx.drawImage=draw
@@ -162,6 +174,7 @@ async function run(){
   assert(result.silhouettes>=30);
   const {buildings,reefs,gate,road,grass,lake,across,drift}=result.landings;
   assert.equal(buildings,5);assert.equal(reefs,2);
+  assert.deepEqual(result.landings.snowRocks,[50]);
   assert.equal(across,0);assert(drift<40);
   for(const [r,g,b] of [gate,road])assert(r>g&&g>b);
   assert(grass[1]>grass[2]);assert(lake[2]>lake[1]);

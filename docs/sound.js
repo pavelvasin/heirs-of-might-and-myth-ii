@@ -10,50 +10,50 @@
   let current = 'map', volume = .65, lounge = false, unlocked = false, frame = 0;
   let ctx, effects, noise;
 
-  function play(track) {
-    if (!track.player.paused || track.pending || track.player.error) return;
-    track.pending = true;
-    Promise.resolve(track.player.play()).catch(() => {
-      // A later input can retry if the browser blocked media on this gesture.
-    }).finally(() => { track.pending = false; });
+  function play(player) {
+    if (!player.paused || player.error) return;
+    player.play().catch(() => {
+      // Switching scenes may abort a pending play. A later gesture can retry.
+    });
   }
 
   // Load just the chosen edition on the first gesture. Older tracks stay
   // paused so the title can resume after a visit to the atlas or bestiary.
   function selected(arranged = lounge) {
-    if (current === 'off') return;
+    if (current === 'off' || window.Gold?.playing) return;
     const key = arranged ? current + '-lounge' : current;
     if (!tracks.has(key)) {
-      const player = new Audio(new URL('audio/' + key + '.mp3', base).href);
+      const url = new URL('audio/' + key + '.mp3', base);
+      if (arranged && /^https?:$/.test(url.protocol)) url.search = '?v=139';
+      const player = new Audio(url.href);
       player.loop = true;
       player.volume = 0;
       if (arranged) player.addEventListener('error', () => mix(180), {once:true});
-      tracks.set(key, { player, pending: false });
+      tracks.set(key, player);
     }
     const track = tracks.get(key);
-    return arranged && track.player.error ? selected(false) : track;
+    return arranged && track.error ? selected(false) : track;
   }
 
-  function mix(duration = 720) {
-    const audible = unlocked && volume > 0 && !document.hidden;
+  function mix(duration = 240) {
+    const audible = unlocked && volume > 0 && !document.hidden && document.hasFocus();
     if (effects) effects.gain.setTargetAtTime(audible ? volume : 0, ctx.currentTime, .015);
     if (!unlocked) return;
     cancelAnimationFrame(frame);
     const next = audible && selected();
-    for (const t of tracks.values()) {
-      t.from = t.player.volume;
-      t.to = t === next ? volume * .64 : 0;
-      if (t.to) play(t);
+    // The album, gallery and game have separate clocks. Release the old
+    // player synchronously before the next one can start, even mid-fade.
+    for (const player of tracks.values()) {
+      if (player === next) continue;
+      player.volume = 0;
+      player.pause();
     }
-    const start = performance.now();
+    if (!next) return;
+    play(next);
+    const start = performance.now(), from = next.volume, to = volume * .64;
     function step(now) {
       const x = duration ? Math.max(0, Math.min(1, (now - start) / duration)) : 1;
-      const angle = x * Math.PI / 2;
-      for (const t of tracks.values()) {
-        // Equal power crossfade even when the user changes scenes mid-fade.
-        t.player.volume = x === 1 ? t.to : Math.min(1, Math.hypot(t.from * Math.cos(angle), t.to * Math.sin(angle)));
-        if (x === 1 && !t.to) t.player.pause();
-      }
+      next.volume = from + (to - from) * Math.sin(x * Math.PI / 2);
       if (x < 1) frame = requestAnimationFrame(step);
     }
     step(start);
@@ -93,8 +93,9 @@
       unlocked = true;
       try { initEffects(); } catch { effects = null; }
       mix(450);
-    } else if (volume && !document.hidden && current !== 'off') {
-      play(selected());
+    } else if (volume && !document.hidden && document.hasFocus()) {
+      const player = selected();
+      if (player) play(player);
     }
     if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
   }
@@ -102,8 +103,8 @@
   function scene(name) {
     if ((!names.includes(name) && name !== 'off') || name === current) return;
     current = name;
-    if (unlocked && volume && name === 'battle') selected().player.currentTime = 0;
-    mix(name === 'battle' ? 430 : 890);
+    if (unlocked && volume && name === 'battle' && !window.Gold?.playing) selected().currentTime = 0;
+    mix();
   }
 
   function setVolume(value, arranged = lounge) {
@@ -112,7 +113,7 @@
     volume = Math.max(0, Math.min(1, level));
     const changed = lounge !== arranged;
     lounge = arranged;
-    mix(volume ? (changed ? 440 : 75) : 0);
+    mix(volume ? (changed ? 180 : 75) : 0);
   }
 
   // Frequencies are in Hz. Each source stops itself, including scheduled tails.
@@ -219,11 +220,36 @@
     }
   }
 
-  document.addEventListener('visibilitychange', () => mix(document.hidden ? 0 : 350));
+  // The engine needs the SDL callback to keep advancing while the tab is
+  // hidden (e.g. movie timing). Mute the output without suspending its clock.
+  let processor, output;
+  function gameAudio() {
+    const node = window.Module?.SDL2?.audio?.scriptProcessorNode;
+    if (!node) return;
+    if (node !== processor) {
+      const gate = node.context.createGain();
+      node.disconnect(node.context.destination);
+      node.connect(gate);
+      gate.connect(node.context.destination);
+      output?.disconnect();
+      processor = node;
+      output = gate;
+    }
+    output.gain.value = !document.hidden && document.hasFocus() ? 1 : 0;
+  }
+
+  function focusChanged() {
+    gameAudio();
+    mix();
+  }
+  window.addEventListener('blur', focusChanged);
+  window.addEventListener('focus', focusChanged);
+  document.addEventListener('visibilitychange', focusChanged);
   window.addEventListener('pagehide', () => {
     cancelAnimationFrame(frame);
-    for (const t of tracks.values()) t.player.pause();
+    for (const player of tracks.values()) player.pause();
+    if (output) output.gain.value = 0;
   });
-  window.addEventListener('pageshow', e => { if (e.persisted) mix(350); });
-  window.Score = Object.freeze({ unlock, scene, setVolume, fx });
+  window.addEventListener('pageshow', e => { if (e.persisted) focusChanged(); });
+  window.Score = Object.freeze({ unlock, scene, setVolume, fx, gameAudio });
 })();
