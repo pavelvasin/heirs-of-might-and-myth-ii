@@ -131,15 +131,15 @@ test('only salted pseudonyms reach storage and reports omit all identifiers', as
 
 test('newer snapshots replace totals once, stale or conflicting writes cannot refresh a visit', async t => {
   const { visit, rows, report } = setup(t);
-  await visit({}, now - 300);
+  await visit({}, now - 2400);
   const update = {
     seq: 3, active: 90, playing: 50, counts: { ...sample.counts, resume: 1 }, maps: { 0: 2 }
   };
-  await visit(update, now - 91);
+  await visit(update, now - 1801);
   const saved = rows();
   assert.equal(saved.length, 1);
-  assert.equal(saved[0].created, now - 300);
-  assert.equal(saved[0].seen, now - 91);
+  assert.equal(saved[0].created, now - 2400);
+  assert.equal(saved[0].seen, now - 1801);
   for (const change of [
     { seq: 3 }, { seq: 2 }, { uid: id(102) }, { lang: 'ru' }, { active: 89 }, { playing: 49 },
     { counts: { play: 1, resume: 1 } }, { counts: { ...update.counts, enter: 0 } },
@@ -155,6 +155,19 @@ test('newer snapshots replace totals once, stale or conflicting writes cannot re
   assert.equal(totals.playing, 50);
   assert.deepEqual(maps, [{ map: 0, starts: 2, people: 1 }]);
   assert.equal(online, 0);
+});
+
+test('recent browsers use the last 30 minutes of reports, including visits across midnight', async t => {
+  const { visit, report } = setup(t);
+  await visit({}, midnight - 1);
+  await visit({ seq: 2 }, now - 1800);
+  await visit({ sid: id(2), uid: id(102) }, now - 1801);
+  await visit({ sid: id(3), uid: id(103), lang: 'ru' }, now - 60);
+  await visit({ sid: id(4), uid: id(103), lang: 'ru' }, now);
+  assert.equal((await report('?days=1&lang=en')).online, 1);
+  assert.equal((await report('?days=1&lang=ru')).online, 1);
+  assert.equal((await report('?days=1')).online, 2);
+  assert.equal((await report('?days=30')).online, 2);
 });
 
 test('UTC reporting windows count people once and preserve visit and play time denominators', async t => {

@@ -9,6 +9,7 @@ const script = new Script(readFileSync(join(__dirname,'../../docs/analytics.js')
 const url = 'https://pavelvasin.github.io/heirs-of-might-and-myth-ii/';
 const disabled = 'enroth.stats.disabled', visitor = 'enroth.stats.visitor';
 const DAY = 86400000;
+const FIRST = 30000, INTERVAL = 15 * 60000;
 
 // Isolated page with a monotonic clock, simulated visibility and no real network.
 function open({href=url, storage=new Map(), age=0, english=true, privacy={}, blocked=false,
@@ -82,7 +83,9 @@ test('restricted to the published game, with browser privacy signals taking prio
 test('early visit, cumulative batches and strict payload accepted by collector', async () => {
  const {valid} = await import('../../analytics/service.mjs');
  const p = open({href:url+'index.html?private=secret#title', english:false});
- p.advance(1000);
+ p.advance(FIRST-1);
+ assert.equal(p.calls.length,0);
+ p.advance(1);
  const {target,options,data} = p.calls[0];
  assert.match(target,/^https:\/\/[^/]+\/v1\/collect$/);
  assert.equal(options.method,'POST');
@@ -92,7 +95,7 @@ test('early visit, cumulative batches and strict payload accepted by collector',
  assert.equal(options.keepalive,true);
  assert.equal(options.redirect,'error');
  assert.equal(valid(data),true);
- assert.deepEqual(data,{v:1,uid:data.uid,sid:data.sid,seq:1,lang:'ru',active:0,playing:0,counts:{},maps:{}});
+ assert.deepEqual(data,{v:1,uid:data.uid,sid:data.sid,seq:1,lang:'ru',active:30,playing:0,counts:{},maps:{}});
  const names = ('ready enter play resume battle town turn move save spell recruit victory defeat '+
                 'atlas gallery bestiary grimoire settings error').split(' ');
  for (const name of names) p.stats.event(name,0);
@@ -101,9 +104,9 @@ test('early visit, cumulative batches and strict payload accepted by collector',
  for (let i=0;i<300;i++) p.stats.event('move');
  p.fire('pointerdown',{x:9999,y:8888});
  p.fire('keydown',{key:'secret'});
- p.advance(9000);
+ p.advance(INTERVAL-1);
  assert.equal(p.calls.length,1);
- p.advance(1000);
+ p.advance(1);
  assert.equal(p.calls.length,2);
  const batch = p.latest();
  assert.equal(valid(batch),true);
@@ -112,16 +115,59 @@ test('early visit, cumulative batches and strict payload accepted by collector',
  assert.deepEqual(batch.maps,{0:2,96:1});
  assert.deepEqual(batch.counts,{...Object.fromEntries(names.map(n => [n,1])),play:9,move:301});
  assert.doesNotMatch(p.calls[1].options.body,/secret|github\.io/);
- p.advance(35000);
- assert.equal(p.latest().seq,3);
+ p.advance(INTERVAL*2);
+ assert.equal(p.latest().seq,2);
  assert.equal(p.latest().counts.move,301);
+});
+
+test('one busy hour takes four uploads and a final snapshot with every move', () => {
+ const p=open();
+ p.stats.event('play',16);
+ for(let i=0;i<3600;i++) {
+  p.fire('keydown');
+  p.stats.event('move');
+  p.advance(1000);
+ }
+ assert.deepEqual(p.calls.map(c=>c.data.active),[30,930,1830,2730]);
+ p.fire('visibilitychange',{hidden:true});
+ p.fire('pagehide');
+ assert.equal(p.calls.length,5);
+ assert.equal(p.latest().playing,3600);
+ assert.deepEqual(p.latest().counts,{play:1,move:3600});
+ assert.deepEqual(p.latest().maps,{16:1});
+});
+
+test('switching tabs cannot force rapid uploads and hiding pauses timers', () => {
+ const p=open();
+ p.advance(3000);
+ p.fire('visibilitychange',{hidden:true});
+ assert.equal(p.calls.length,1);
+ for(let i=0;i<25;i++) {
+  p.fire('visibilitychange',{hidden:false});
+  p.stats.event('town');
+  p.advance(3000);
+  p.fire('visibilitychange',{hidden:true});
+  p.advance(3000);
+ }
+ p.advance(INTERVAL*3);
+ assert.equal(p.calls.length,1);
+ p.fire('visibilitychange',{hidden:false});
+ p.advance(1);
+ assert.equal(p.calls.length,2);
+ assert.equal(p.latest().counts.town,25);
+ assert.equal(p.latest().active,78);
+ p.stats.event('save');
+ p.fire('visibilitychange',{hidden:true});
+ p.fire('pagehide');
+ assert.equal(p.calls.length,3);
+ assert.equal(p.latest().counts.save,1);
 });
 
 test('one session per page and a random browser ID with fixed 30-day expiry', () => {
  const storage = new Map();
  function load(age) {
   const p = open({storage,age});
-  p.advance(1000);
+  p.advance(FIRST);
   return p.latest();
  }
  const first = load(0), next = load(29*DAY), fresh = load(30*DAY);
@@ -137,8 +183,8 @@ test('one session per page and a random browser ID with fixed 30-day expiry', ()
 test('a tab left open cannot reuse an expired, removed or replaced ID', () => {
  const storage = new Map();
  const old = open({storage});
- const nearExpiry = open({storage,age:30*DAY-1000});
- nearExpiry.advance(1500);
+ const nearExpiry = open({storage,age:30*DAY-FIRST-1000});
+ nearExpiry.advance(FIRST+1500);
  nearExpiry.fire('pagehide');
  assert.equal(nearExpiry.calls.length,1);
  assert.equal(nearExpiry.stats.enabled,false);
@@ -176,7 +222,7 @@ test('time excludes blur, hidden tabs and idle gaps, and stops playing on a resu
  p.fire('pageshow');
  p.fire('visibilitychange',{hidden:false});
  p.fire('focus');
- p.advance(180000);
+ p.advance(INTERVAL);
  assert.equal(p.latest().active,132);
  assert.equal(p.latest().playing,127);
  const idle = p.calls.length;
@@ -229,8 +275,8 @@ test('standalone battles count as play and pagehide flushes even before the firs
 
 test('opt-out stops other tabs, clears IDs and discards queued actions until a fresh opt-in', () => {
  const storage = new Map();
- const a = open({storage}), b = open({storage,age:1000});
- a.advance(1000);
+ const a = open({storage}), b = open({storage,age:FIRST});
+ a.advance(FIRST);
  b.stats.event('play',4);
  a.stats.setEnabled(false);
  b.fire('storage',{key:disabled});
@@ -246,8 +292,8 @@ test('opt-out stops other tabs, clears IDs and discards queued actions until a f
  assert.deepEqual([a.calls.length,b.calls.length,c.calls.length],[1,0,0]);
  a.stats.setEnabled(true);
  b.fire('storage',{key:disabled});
- a.advance(1000);
- b.advance(1000);
+ a.advance(FIRST);
+ b.advance(FIRST);
  assert.equal(a.latest().uid,b.latest().uid);
  assert.notEqual(a.latest().sid,a.calls[0].data.sid);
  assert.notEqual(a.latest().uid,a.calls[0].data.uid);
@@ -272,13 +318,26 @@ test('storage failures and unavailable networks cannot disrupt the game', () => 
  for (const onFetch of [() => { throw Error('Offline') }, () => Promise.reject(Error('Offline'))]) {
   const p = open({onFetch});
   p.stats.event('resume',7);
-  p.advance(5000);
+  p.advance(FIRST);
   p.stats.event('move');
   p.fire('pagehide');
   assert.equal(p.latest().seq,2);
   assert.equal(p.latest().counts.resume,1);
-  assert.equal(p.latest().playing,5);
+  assert.equal(p.latest().playing,30);
  }
+});
+
+test('failed deliveries wait for the next scheduled opportunity or exit', async () => {
+ const p=open({onFetch:()=>Promise.resolve({ok:false})});
+ p.advance(FIRST);
+ await Promise.resolve();
+ p.fire('blur');
+ p.advance(60000);
+ assert.equal(p.calls.length,1);
+ p.fire('pagehide');
+ assert.equal(p.calls.length,2);
+ assert.equal(p.latest().active,30);
+ assert.equal(p.latest().seq,2);
 });
 
 test('high event volume and long sessions stay inside collector limits', async () => {
@@ -289,6 +348,7 @@ test('high event volume and long sessions stay inside collector limits', async (
   p.fire('wheel');
   p.advance(90000);
  }
+ p.fire('pagehide');
  assert.equal(p.latest().counts.play,100000);
  assert.equal(p.latest().maps['0'],1000);
  assert.equal(p.latest().active,86400);

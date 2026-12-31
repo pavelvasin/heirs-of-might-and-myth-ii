@@ -7,6 +7,38 @@ const game='https://pavelvasin.github.io/heirs-of-might-and-myth-ii/';
 const origin='https://heirs-ii-stats.infraviolet.workers.dev';
 const docs=path.resolve(__dirname,'../../docs'),out=process.argv[2];
 const key='a'.repeat(43);
+async function checkRefresh(dash){
+  const minute=60000;
+  const visible=show=>dash.evaluate(show=>{
+    Object.defineProperty(document,'hidden',{value:!show,configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+  },show);
+  // Use a deterministic clock for this dashboard only, after closing the game.
+  await dash.clock.install({time:new Date('2026-01-01T00:00:00Z')});
+  await dash.clock.pauseAt(new Date('2026-01-01T00:00:30Z'));
+  await dash.addInitScript(()=>{
+    const fetch=window.fetch;
+    window.reportCalls=0;
+    window.fetch=(...args)=>{window.reportCalls++;return fetch(...args)};
+  });
+  const check=async n=>assert.equal(await dash.evaluate(()=>window.reportCalls),n);
+  const ready=()=>dash.waitForSelector('#report:not([hidden]) #refresh:enabled');
+  await dash.reload();await ready();await check(1);
+  await dash.click('[data-days="1"]');await ready();await check(2);
+  await dash.click('[data-days="1"]');await check(2);
+  await dash.clock.fastForward(20*minute);
+  await visible(false);await visible(true);await check(2);
+  await dash.click('#refresh');await ready();await check(3);
+  await dash.clock.fastForward(30*minute-1);await check(3);
+  await dash.clock.fastForward(1);await ready();await check(4);
+  await visible(false);await dash.clock.fastForward(90*minute);await check(4);
+  await visible(true);await ready();await visible(false);await visible(true);await check(5);
+  await dash.evaluate(()=>{location.hash='b'.repeat(43)});
+  await dash.waitForSelector('#locked:visible');await check(6);
+  await dash.clock.fastForward(60*minute);await check(6);
+  await dash.fill('#token',key);await dash.click('#unlock button');await ready();await check(7);
+  await dash.click('#logout');await dash.clock.fastForward(60*minute);await check(7);
+}
 (async()=>{
  const {handle}=await import('../../analytics/service.mjs');
  const db=new DatabaseSync(':memory:');
@@ -64,6 +96,7 @@ const key='a'.repeat(43);
   await dash.locator('[data-days="1"]').click();await dash.selectOption('#language','ru');
   await dash.waitForFunction(()=>document.querySelector('#players').textContent==='1');
   await dash.waitForSelector('.map');
+  assert.equal(await dash.textContent('#live'),'За 30 мин · 1');
   await shot(dash,'active');
   await dash.selectOption('#language','en');await dash.waitForSelector('#empty:visible');
   await dash.selectOption('#language','all');await dash.waitForSelector('#empty',{state:'hidden'});
@@ -72,8 +105,9 @@ const key='a'.repeat(43);
   assert(await dash.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   const [download]=await Promise.all([dash.waitForEvent('download'),dash.click('#csv')]);
   assert(fs.readFileSync(await download.path(),'utf8').includes('Посетители'));
-  await dash.click('#logout');await dash.reload();await dash.waitForSelector('#locked:visible');
+  await p.close();await checkRefresh(dash);
+  await dash.reload();await dash.waitForSelector('#locked:visible');
   assert.deepEqual(errors,[]);
-  console.log('PASS protected report, game, filters, mobile layout, CSV and logout')
+  console.log('PASS protected report, game, filters, mobile layout, CSV, 30-minute refresh, visibility, key change and logout')
  }finally{await browser.close();db.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

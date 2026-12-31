@@ -102,7 +102,7 @@ footer button{font-size:13px;padding:5px 10px}
  <div class="actions"><div class="tabs" aria-label="Период">
  <button data-days="1" aria-pressed="false">Сегодня</button><button data-days="7" aria-pressed="true">7 дней</button><button data-days="30" aria-pressed="false">30 дней</button></div>
  <select id="language" aria-label="Язык игры"><option value="all">Все языки</option><option value="ru">Русский</option><option value="en">Английский</option></select></div>
- <div class="actions"><span id="live" title="Браузеры, отправившие статистику за последние 90 секунд"></span>
+ <div class="actions"><span id="live" title="Уникальные браузеры, отправившие статистику за последние 30 минут к моменту обновления отчёта"></span>
  <button id="refresh" aria-label="Обновить"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg><span>Обновить</span></button>
  <button id="csv" aria-label="Скачать CSV"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>CSV</button>
  </div>
@@ -130,7 +130,8 @@ footer button{font-size:13px;padding:5px 10px}
 <section class="card"><h2>Популярные карты</h2><small>По числу запусков известных сценариев</small><div id="maps"></div></section>
 </div>
 <details><summary>Как считаются показатели</summary>
-<p>Один посетитель — один браузер со случайным кодом на 30 дней. Перезагрузка страницы начинает новый визит. Вернувшиеся посетители уже бывали в игре в предыдущие дни. Онлайн учитывает обновления за последние 90 секунд.</p>
+<p>Один посетитель — один браузер со случайным кодом на 30 дней. Перезагрузка страницы начинает новый визит. Вернувшиеся посетители уже бывали в игре в предыдущие дни.</p>
+<p>«За 30 мин» показывает, сколько разных браузеров прислали статистику за полчаса до обновления отчёта. Во время игры данные отправляются раз в 15 минут. Отчёт обновляется каждые 30 минут, пока вкладка видна. Чтобы проверить данные раньше, нажмите «Обновить».</p>
 <p>Игроки открыли карту, загрузили партию или начали отдельный бой. Партии включают новые карты и загрузки, без отдельных боёв. Время считается только в активной вкладке после начала игры. После двух минут без действий счётчик времени приостанавливается.</p>
 <p>Данные сгруппированы по началу визита в UTC. Показываем визиты из онлайн-версии с включённой статистикой. Браузеры с DNT или GPC и офлайн-сборки в отчёт не попадают. Архив охватывает последние 30 дней.</p></details>
 <footer><span>Heirs II · GitHub Pages · <a href="https://pavelvasin.github.io/heirs-of-might-and-myth-ii/" rel="noreferrer" target="_blank">Открыть игру ↗</a></span><button id="logout">Закрыть отчёт</button></footer>
@@ -149,12 +150,15 @@ const time=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0');
 const date=(unix,options)=>new Date(unix*1000).toLocaleString('ru-RU',{timeZone:'UTC',...options});
 const day=d=>date(d,{day:'numeric',month:'short'}),hm=d=>date(d,{hour:'2-digit',minute:'2-digit'});
 const tags=document.querySelectorAll('[data-days]');
+const REFRESH_MS=30*60*1000;
+let refreshTimer,nextRefresh=0;
 let key=location.hash.slice(1),days=7,seq=0,data,rows=[];
 if(key)history.replaceState(null,'',location.pathname);
 else try{key=sessionStorage.getItem('view')||''}catch{}
 function message(text){$('notice').textContent=text;$('notice').hidden=!text}
 function closeReport(reason=''){
  seq++;key='';data=null;rows=[];
+ clearTimeout(refreshTimer);nextRefresh=0;
  try{sessionStorage.removeItem('view')}catch{}
  $('locked').hidden=false;$('report').hidden=true;$('token').value='';
  $('stamp').textContent='GitHub Pages · Онлайн-версия';message(reason)
@@ -220,7 +224,7 @@ function render(){
  const t=data.totals;
  $('report').hidden=true;$('locked').hidden=true;
  $('stamp').textContent=(days===1?day(data.now):day(data.from)+' — '+day(data.now))+'   ·   Обновлено в '+hm(data.now)+' UTC';
- $('live').textContent=fmt(data.online)+' онлайн';$('live').classList.remove('stale');
+ $('live').textContent='За 30 мин · '+fmt(data.online);$('live').classList.remove('stale');
  for(const k of ['people','players','starts'])$(k).textContent=fmt(t[k]);
  $('visits').textContent='Визитов '+fmt(t.visits)+' · Вернулись '+fmt(t.returning_people);
  $('returns').textContent=t.people?pct(t.players,t.people)+' посетителей':'Пока нет посетителей';
@@ -235,9 +239,19 @@ function render(){
  for(const m of data.maps)line($('maps'),titles[m.map],m.starts,pct(m.starts,t.starts),m.starts/data.maps[0].starts);
  activity();$('report').hidden=false;chart()
 }
+// Reuse the last request's deadline when returning from a hidden tab.
+function scheduleRefresh(){
+ clearTimeout(refreshTimer);
+ if(!key||document.hidden)return;
+ const delay=nextRefresh-Date.now();
+ if(delay>0)refreshTimer=setTimeout(scheduleRefresh,delay);
+ else load()
+}
 async function load(){
  if(!key)return closeReport();
  const request=++seq;
+ nextRefresh=Date.now()+REFRESH_MS;
+ scheduleRefresh();
  $('refresh').disabled=$('csv').disabled=true;message('');
  try{
   const url='/v1/report?days='+days+'&lang='+$('language').value;
@@ -258,7 +272,7 @@ async function load(){
  }finally{if(request===seq)$('refresh').disabled=$('csv').disabled=false}
 }
 function selectDays(){for(const b of tags)b.setAttribute('aria-pressed',+b.dataset.days===days)}
-for(const b of tags)b.onclick=()=>{days=+b.dataset.days;selectDays();load()};
+for(const b of tags)b.onclick=()=>{if(+b.dataset.days===days)return;days=+b.dataset.days;selectDays();load()};
 $('group').onchange=activity;$('language').onchange=load;$('refresh').onclick=load;
 $('logout').onclick=()=>closeReport();
 $('unlock').onsubmit=e=>{e.preventDefault();key=$('token').value.trim().split('#').pop();$('token').value='';load()};
@@ -274,10 +288,14 @@ $('csv').onclick=()=>{
  link.download='heirs-'+new Date(data.now*1000).toISOString().slice(0,10)+'-'+days+'d-'+data.lang+'.csv';
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 };
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key)load()});
-setInterval(()=>{if(!document.hidden&&key)load()},60000);
+document.addEventListener('visibilitychange',scheduleRefresh);
+window.addEventListener('hashchange',()=>{
+ const next=location.hash.slice(1);
+ history.replaceState(null,'',location.pathname);
+ closeReport();key=next;scheduleRefresh()
+});
 window.addEventListener('resize',()=>{if(data)chart()});
-load();
+if(key)scheduleRefresh();else closeReport();
 </script>
 </body>
 </html>

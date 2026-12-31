@@ -58,9 +58,9 @@ const measures = 'count(*) visits,count(distinct visitor) people,'+users(played)
 
 export async function report(db,days,lang,now) {
   const from=Math.floor(now/DAY)*DAY-(days-1)*DAY;
-  const clause='WHERE created>=?'+(lang==='all'?'':' AND lang=?');
-  const args=lang==='all'?[from]:[from,lang];
-  const query = sql=>db.prepare(sql).bind(...args);
+  const language=lang==='all'?'':' AND lang=?';
+  const clause='WHERE created>=?'+language;
+  const query = (sql,since=from)=>db.prepare(sql).bind(...(lang==='all'?[since]:[since,lang]));
   const summary = [
     measures, users(val('ready')+'>0')+' ready_people',users(val('enter')+'>0')+' entered',
     'coalesce(sum(active),0) active','coalesce(sum(playing),0) playing',
@@ -74,7 +74,8 @@ export async function report(db,days,lang,now) {
     query('SELECT created/'+step+'*'+step+' at_time,'+measures+' FROM visits '+clause+' GROUP BY 1 ORDER BY 1'),
     query('SELECT cast(j.key as integer) map,sum(j.value) starts,count(distinct visitor) people '+
           'FROM visits v,json_each(v.maps) j '+clause+' AND j.value>0 GROUP BY 1 ORDER BY 2 DESC,1'),
-    query('SELECT count(distinct visitor) online FROM visits '+clause+' AND seen>='+(now-90))
+    // A recent report can belong to a visit that started before midnight UTC.
+    query('SELECT count(distinct visitor) online FROM visits WHERE seen>=?'+language,now-30*60)
   ]);
   return {now,from,days,lang,totals:totals.results[0],online:live.results[0].online,
           series:times.results,maps:maps.results};

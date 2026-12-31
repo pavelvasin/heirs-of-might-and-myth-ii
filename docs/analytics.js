@@ -5,7 +5,10 @@
  const published = location.origin === 'https://pavelvasin.github.io' &&
   /^\/heirs-of-might-and-myth-ii\/(?:index\.html)?$/.test(location.pathname);
  const disabled = 'enroth.stats.disabled', visitor = 'enroth.stats.visitor';
- const DAY = 86400000, IDLE = 120000, HEARTBEAT = 35000;
+ const DAY = 86400000, IDLE = 120000;
+ // Include loading and the first actions in one request. Subsequent events
+ // only change local counters, never the next upload deadline.
+ const FIRST = 30000, INTERVAL = 15 * 60000;
  const events = new Set(['ready','enter','play','resume','battle','town','turn','move','save',
   'spell','recruit','victory','defeat','atlas','gallery','bestiary','grimoire','settings','error']);
  let visit;
@@ -50,9 +53,9 @@
     visit = {
      sid:randomId(), uid, expiry, seq:0, counts:Object.create(null), maps:Object.create(null),
      active:0, playing:0, inGame:false, foreground:!document.hidden && document.hasFocus(),
-     last:now, input:now, sent:-Infinity, dirty:true
+     last:now, input:now, next:now+FIRST, timer:null, dirty:true
     };
-    schedule(600);
+    schedule();
    }
   } catch { stop() }
   if (wasOn !== !!visit) window.dispatchEvent(new Event('heirsstatschange'));
@@ -86,7 +89,7 @@
   tick(now);
   if (on && !visit.foreground) {
    visit.input = now;
-   schedule(HEARTBEAT);
+   schedule();
   }
   visit.foreground = on;
  }
@@ -95,7 +98,7 @@
   const now = performance.now();
   if (now >= visit.input + IDLE) {
    tick(now);
-   schedule(HEARTBEAT);
+   schedule();
   }
   visit.input = now;
  }
@@ -117,14 +120,11 @@
   } else if (name === 'battle') v.inGame = true;
   else if (name === 'victory' || name === 'defeat' || name === 'error') v.inGame = false;
   v.dirty = true;
-  schedule(Math.max(4000, v.sent + 10000 - now));
+  schedule();
  }
- function schedule(delay) {
-  const due = performance.now() + delay;
-  if (visit.due <= due) return;
-  clearTimeout(visit.timer);
-  visit.due = due;
-  visit.timer = setTimeout(flush, delay);
+ function schedule() {
+  if (visit.timer !== null || document.hidden) return;
+  visit.timer = setTimeout(flush, Math.max(0, visit.next - performance.now()));
  }
  function flush() {
   const v = visit;
@@ -132,27 +132,29 @@
   sync(); // Recheck privacy before sending, even after a suspended tab wakes.
   if (v !== visit) return;
   clearTimeout(v.timer);
-  v.due = Infinity;
+  v.timer = null;
   const now = performance.now();
   tick(now);
-  if (v.foreground && now < v.input + IDLE && v.active < DAY) schedule(HEARTBEAT);
+  v.next = now + INTERVAL;
+  if (v.foreground && now < v.input + IDLE && v.active < DAY) schedule();
   const active = Math.floor(v.active / 1000), playing = Math.floor(v.playing / 1000);
   if (!v.dirty && active === v.lastActive && playing === v.lastPlaying) return;
   v.dirty = false;
   v.lastActive = active;
   v.lastPlaying = playing;
-  v.sent = now;
+  const seq = ++v.seq;
   const body = JSON.stringify({
-   v:1, sid:v.sid, uid:v.uid, seq:++v.seq, lang:window.English === false ? 'ru' : 'en',
+   v:1, sid:v.sid, uid:v.uid, seq, lang:window.English === false ? 'ru' : 'en',
    active, playing, counts:v.counts, maps:v.maps
   });
-  // A later cumulative snapshot also covers lost or out-of-order requests.
+  // Retry only at the next regular opportunity, including page exit.
+  function failed() { if (visit === v && v.seq === seq) v.dirty = true }
   try {
    fetch(endpoint, {
     method:'POST', headers:{'Content-Type':'text/plain'}, body,
     credentials:'omit', referrerPolicy:'no-referrer', redirect:'error', keepalive:true
-   }).catch(() => {});
-  } catch {}
+   }).then(r => { if (r && !r.ok) failed() }, failed);
+  } catch { failed() }
  }
 
  for (const type of ['pointerdown','pointermove','keydown','wheel','touchstart'])
@@ -160,8 +162,16 @@
  window.addEventListener('blur', () => foreground(false));
  window.addEventListener('focus', () => foreground(!document.hidden));
  function resume() { foreground(!document.hidden && document.hasFocus()) }
- function hide() { foreground(false); flush() }
- window.addEventListener('pagehide', hide);
+ function hide() {
+  foreground(false);
+  if (!visit) return;
+  clearTimeout(visit.timer);
+  visit.timer = null;
+  // First hide covers short visits on mobile. Rapid tab switches cannot
+  // bypass the interval. A real page exit still sends unsent progress.
+  if (!visit.seq || performance.now() >= visit.next) flush();
+ }
+ window.addEventListener('pagehide', () => { foreground(false); flush() });
  window.addEventListener('pageshow', resume);
  document.addEventListener('visibilitychange', () => document.hidden ? hide() : resume());
  window.addEventListener('storage', e => {
