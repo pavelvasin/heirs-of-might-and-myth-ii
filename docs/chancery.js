@@ -58,6 +58,8 @@ function resume(suffix){
  $('play').click()
 }
 function main(){
+ window.HeirsStats?.menu?.();
+ window.HeirsMap?.opening?.();
  if(resumeMode){
   result=resumeMode;resumeMode=0;arrived();return
  }
@@ -115,7 +117,15 @@ function maps(){
  };
  input.oninput=filter;filter();scroll.querySelector('.active')?.scrollIntoView({block:'nearest'});
 }
-function close(){host.hidden=true;host.replaceChildren();canvas.focus();fit()}
+function close(){
+ // Scenario list indices are filtered by the engine for this player count.
+ // Retain only the public catalogue index until the game actually starts.
+ if(host.querySelector('.folio')){
+  if(result>0)window.HeirsMap?.opening?.('play',AtlasData.findIndex(m=>m.file.toLowerCase()===available[result%1000-1]))
+ }else if(result>=5&&result<=7)window.HeirsMap?.opening?.('resume');
+ else if(result>=20&&result<=25)window.HeirsMap?.opening?.('play');
+ host.hidden=true;host.replaceChildren();canvas.focus();fit()
+}
 $('more').onclick=()=>{
  const dialog=$('pausemenu');dialog.replaceChildren();
  for(const [label,fn] of [[L('Continue','Продолжить'),()=>canvas.focus()],[L('Transfer saves','Перенос сохранений'),()=>HeirsSaves.open()],[L('Full screen','На весь экран'),()=>$('full').click()],[L('Grimoire','Гримуар'),()=>Grimoire.open()],[L('Bestiary','Бестиарий'),()=>Bestiary.open(0)],[L('Title screen','На обложку'),()=>document.querySelector('[data-act=home]').click()]])btn(dialog,label,()=>{dialog.close();fn()});

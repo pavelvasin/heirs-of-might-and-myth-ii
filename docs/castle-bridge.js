@@ -17,7 +17,7 @@ for(const name of [...skins,...skins.map(key=>'houses-'+key),'lords0','lords1','
  img.src=new URL((name==='bounty'||name==='keeps'?'world/':'art/')+name+'.webp',src)
 }
 let draft,view,stage,base,c,raf=0,live=false,enabled=true,painted=false,broken=false;
-let inTownPoll=false,visits=0,departing=false;
+let inTownPoll=false,visits=0,departing=false,interrupted=null;
 let W=1280,H=800,mouse=[-1,-1],targets=[],hint='',lastFrame=-90,prev='';
 function packet(bytes,loc,len){
  if(!enabled||broken||window.Gold?.pref?.hd===false)return;
@@ -633,6 +633,7 @@ function attach(){
 function enter(race){
  if(!enabled||window.Gold?.pref?.hd===false||!attach())return;
  if(visits++)return;
+ window.HeirsStats?.event('town');
  departing=false;broken=false;
  base.parentElement.dataset.court='';
  if(painted)return;
@@ -654,7 +655,7 @@ function suspend(){
 }
 function leave(){
  if(!visits||--visits)return;
- suspend();departing=true;draft=null
+ suspend();departing=true;draft=null;interrupted=null
 }
 function handoff(){
  if(departing)clear()
@@ -697,6 +698,16 @@ function paint(t){
 function present(){
  if(!enabled||broken||!draft||window.Gold?.pref?.hd===false)return;
  if(!attach())return;
+ if(interrupted){
+  // On return from a child window, a purchase reduces both gold and
+  // dwelling stock. A bulk purchase at the well is one action.
+  const prior=interrupted;interrupted=null;
+  if(prior.mode===draft.mode&&draft.funds[6]<prior.funds[6]){
+   const bought=draft.mode===3?draft.stock.some((s,i)=>s.count<prior.stock[i]?.count):
+    draft.spots.some(s=>s.actual>=20&&s.count<prior.spots.find(p=>p.actual===s.actual)?.count);
+   if(bought)window.HeirsStats?.event('recruit')
+  }
+ }
  const changed=!live||!view||view.mode!==draft.mode||view.name!==draft.name||view.race!==draft.race;
  live=true;inTownPoll=true;
  if(changed){
@@ -711,7 +722,7 @@ function pause(){
 // the same dialog. Only a new, unmarked native event loop owns a child UI.
 function eventLoop(){
  if(!inTownPoll&&live){
-  if(visits)suspend();
+  if(visits){interrupted=draft;suspend()}
   else clear()
  }
 }

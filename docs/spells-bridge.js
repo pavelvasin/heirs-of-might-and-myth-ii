@@ -124,6 +124,9 @@ window.HeirsFX = (() => {
     }
     function journey(raw, x, y, departure) {
         const id = index(raw);
+        // Native adventures emit one accepted effect, plus a departure for
+        // transfers. Count the arrival even when the user disabled effects.
+        if (!departure && id >= 48 && id <= 64) window.HeirsStats?.event('spell');
         if (id < 48 || id > 64 || !camera || !ready()) return false;
         enter(4);
         focus = { x, y };

@@ -10,6 +10,7 @@ const pref={hd:true, magic:stored('magic','1')==='1', intro:stored('intro','0')=
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>$('toast').classList.remove('show'),3000)}
 function loading(s,f){$('status').textContent=s;$('rail').firstChild.style.width=100*f+'%'}
 function fail(e){
+ window.HeirsStats?.event('error');
  window.Chancery?.arrived?.();
  console.error('Gold',e);
  const s=tr("Unable to start the game. ",'Не удалось запустить игру. ')+(e?.message || e);
@@ -69,7 +70,7 @@ async function init(){
  for(const key of ['data','music','anim']) {try {fs.symlink('/game/'+key,'/'+key)}catch(e){console.warn('alias',key,e.message)}}
  await Promise.all([Actors.ready,window.HeirsTreasury?.ready,window.HeirsMap?.ready,window.HeirsPanels?.ready,window.Sorcery?.ready]);
  $('play').disabled=false;loading(tr("97 scenarios   \u00b7   6 campaigns",'97 сценариев   ·   6 кампаний'),1);
- window.__amberReady=true;release();
+ window.__amberReady=true;release();window.HeirsStats?.event('ready');
  if(window.HeirsSaves)$('saves').disabled=false
 }
 // Decoded copies live in WebAssembly and in the file system now.
@@ -80,6 +81,7 @@ function release(){
 function file(path){if(/\.ogg$/i.test(path))return HeirsMusic.preview(path);return Module.FS.readFile(path)}
 function begin(){
  if(playing||!window.__amberReady)return;
+ window.HeirsStats?.event('enter');
  playing=true;window.goldIntro=pref.intro;
  HeirsMusic.begin(pref.sw);
  if(!pref.intro)window.Chancery?.arrive?.('Heirs of Might & Myth II');
@@ -100,6 +102,33 @@ function show(html){
  const panel=$('scroll');panel.querySelector('article').innerHTML=html;
  if(!panel.open)panel.showModal();
 }
+// Only the online edition offers statistics. Keep the preference separate
+// from exported saves and from settings that affect the game engine.
+const privacy=$('statsPrivacy');
+function privacyState(){
+ const stats=window.HeirsStats;
+ privacy.hidden=!stats?.available;
+ privacy.textContent=stats?.enabled?tr('Statistics on · Manage','Статистика включена · Настроить'):tr('Statistics off · Manage','Статистика отключена · Настроить');
+ const input=$('scroll').querySelector('#shareStats');
+ if(input)input.checked=!!stats?.enabled
+}
+function statOption(){
+ return window.HeirsStats?.available?
+  '<label><input id="shareStats" type="checkbox">'+tr('Share game statistics','Передавать статистику игры')+
+  '<small>'+tr('We count visits, game actions, maps and active time using a random browser ID for up to 30 days. Turning this off stops collection and clears the ID. Saves and names stay on your device.',
+  'Для подсчёта визитов, действий, карт и времени игры используется случайный код браузера сроком до 30 дней. Отключение останавливает сбор и удаляет код. Имена и сохранения остаются на устройстве.')+'</small></label>':''
+}
+function wirePrivacy(){
+ const input=$('scroll').querySelector('#shareStats');
+ if(input)input.onchange=()=>{window.HeirsStats.setEnabled(input.checked);privacyState()};
+ privacyState()
+}
+privacy.onclick=()=>{
+ show('<h2>'+tr('Game statistics','Статистика игры')+'</h2>'+statOption()+'<button id="accept">'+tr('Done','Готово')+'</button>');
+ wirePrivacy();$('accept').onclick=()=>$('scroll').close()
+};
+addEventListener('heirsstatschange',privacyState);
+privacyState();
 function settings(){
  show('<h2>'+tr("Settings",'Настройки')+'</h2>'+[
 
@@ -107,8 +136,9 @@ function settings(){
   ['sw',tr("The Succession Wars town themes",'Темы замков из «Войн за наследство»'),tr("Choose the alternate arrangement for each of the six towns.",'Включает вторую аранжировку для каждого из шести городов.')],
   ['intro',tr("Play the opening movie",'Показать заставку'),tr("Press Esc to skip the movie.",'Заставку можно прервать клавишей Esc.')],
   ['menuMusic',tr("Title music",'Музыка главного меню'),tr("Adjust game audio in the in-game options.",'Звук самой игры меняется в её настройках.')]
- ].map(([k,title,desc])=>'<label><input type="checkbox" data-k="'+k+'" '+(pref[k]?'checked':'')+'>'+title+'<small>'+desc+'</small></label>').join('')+'<button id="accept">'+tr("Done",'Готово')+'</button>');
- $('scroll').querySelectorAll('input').forEach(b=>b.onchange=()=>toggle(b.dataset.k,b.checked));
+ ].map(([k,title,desc])=>'<label><input type="checkbox" data-k="'+k+'" '+(pref[k]?'checked':'')+'>'+title+'<small>'+desc+'</small></label>').join('')+statOption()+'<button id="accept">'+tr("Done",'Готово')+'</button>');
+ $('scroll').querySelectorAll('input[data-k]').forEach(b=>b.onchange=()=>toggle(b.dataset.k,b.checked));
+ wirePrivacy();
  $('accept').onclick=()=>$('scroll').close()
 }
 function update(){
@@ -147,6 +177,9 @@ const actions={expand:full,guide,home,town:realms,beast,display:()=>toast(tr('Ma
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{actions[b.dataset.act]();if(!$('scroll').open&&!overlay())$('canvas').focus()});
 $('scroll').querySelector('button').onclick=()=>$('scroll').close();
 $('scroll').onclose=()=>{if(playing)$('canvas').focus()};
+for(const [button,action] of Object.entries({maps:'atlas',gallery:'gallery',beasts:'bestiary',incantations:'grimoire',settings:'settings'})){
+ $(button).addEventListener('click',()=>window.HeirsStats?.event(action))
+}
 $('maps').onclick=()=>Atlas.open();$('settings').onclick=settings;
 $('gallery').onclick=realms;$('beasts').onclick=beast;$('unit').onclick=beast;
 $('sound').onclick=()=>{toggle('menuMusic');toast(pref.menuMusic?tr("Music on",'Музыка включена'):tr("Title music off",'Музыка меню выключена'))};
@@ -180,6 +213,7 @@ window.HeirsReels=(()=>{
  }
  function want(name){
   const file=name.toUpperCase(),volume=Module.reels&&holder(file);
+  if(file==='WIN.SMK'||file==='LOSE.SMK')window.HeirsStats?.event(file==='WIN.SMK'?'victory':'defeat');
   if(!volume)return;
   clearTimeout(idle);idle=setTimeout(()=>{if(!pending)evict(0)},60000);
   if(resident.has(volume)){

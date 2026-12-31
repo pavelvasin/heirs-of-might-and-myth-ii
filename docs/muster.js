@@ -355,5 +355,10 @@ function show(field,w,h,mem,ptr){
  if(!field||!window.Gold?.pref.hd||field.x<122||field.y<30||w-field.x-field.width<122)return hide();
  drawSides(field,w,h);drawCommands(field,w,h,mem,ptr);
 }
-return {show,hide,prepare:prepareBanners,status,logOpen:false};
+// Actors requests this once per battle, never for summoned reinforcements.
+function prepareBattle(){
+ window.HeirsStats?.event('battle');
+ return prepareBanners()
+}
+return {show,hide,prepare:prepareBattle,status,logOpen:false};
 })();

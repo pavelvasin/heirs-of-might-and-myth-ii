@@ -1105,11 +1105,34 @@ function ground(heap,ptr){
  d.signature=[d.ox,d.oy,d.nx,d.ny,d.color,sig].join('.')
 }
 function route(x,y,left){if(draft)draft.path.push({x,y,left})}
+// Native map snapshots, independent of the renderer and its animation clock.
+// A cancelled menu choice cannot produce an event without an actual map.
+let pendingGame=null;
+function opening(kind,mapId=-1){pendingGame=kind?{kind,mapId}:null}
+function actions(before,after){
+ // New maps (including restarts) begin with a covered, month-zero map.
+ if(!after.month)return;
+ if(pendingGame||!before?.month){
+  const {kind='play',mapId=-1}=pendingGame||{};
+  pendingGame=null;
+  window.HeirsStats?.event(kind,mapId);
+  return
+ }
+ if(before.day!==after.day||before.week!==after.week||before.month!==after.month||before.color!==after.color){
+  window.HeirsStats?.event('turn');
+  return
+ }
+ const a=before.focus,b=after.focus;
+ if(a&&b&&!a.town&&!b.town&&a.slot>=0&&b.slot>=0&&a.id===b.id&&Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))===1)
+  window.HeirsStats?.event('move')
+}
 function seal(heap,p){
  if(!draft)return;
+ const before=m;
  m=draft;draft=null;
  if(!prev||prev.length!==m.w*m.h)prev=new Uint8Array(m.w*m.h);
  prev.set(heap.subarray(p,p+prev.length));redraw=true;
+ actions(before,m)
 }
 // The native radar contains a crest, not terrain, while it is covered.
 // Leave its pixels out of both the visible overview and the colour cache.
@@ -1518,7 +1541,7 @@ function town(c,race,castle,x,y,w,h){
  const i=31-Math.clz32(race);
  sprite(c,'keeps',i+(castle?0:8),x,y,w,h)
 }
-return{ready,begin,town,ground,piece,army,orders,pose,route,seal,view,display,stats,royal,icon,portrait,flag,
+return{ready,opening,begin,town,ground,piece,army,orders,pose,route,seal,view,display,stats,royal,icon,portrait,flag,
  keep(ctx,type,castle,x,y,size){sprite(ctx,'keeps',type+(castle?0:8),x,y,size,size)},
  get controls(){return {disabled,pressed,movement}},get active(){return shown},get scene(){return m},get ui(){return ui},get dialog(){return modal}};
 })();

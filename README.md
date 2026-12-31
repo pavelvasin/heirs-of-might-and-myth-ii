@@ -10,6 +10,8 @@ The offline edition works by opening `Browser/index.html` after extracting the e
 
 The Mac app bundles the same game in WebKit. It targets macOS 13 or later on Apple silicon and Intel. The app has a local ad hoc signature and has not been notarized by Apple. The repository includes the Swift project and a local build script.
 
+The [web edition](analytics/README.md) counts visits, active play time, scenarios and game actions with a random browser ID that expires after 30 days. You can turn statistics off on the title screen or in Settings. Saves and player names stay on your device. The offline browser edition and Mac app do not send statistics.
+
 ## The world
 
 | ![Adventure map](preview/world.jpg) | ![Town](preview/town.jpg) |

@@ -1,0 +1,21 @@
+name = "heirs-ii-stats"
+main = "worker.mjs"
+compatibility_date = "2026-05-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "heirs-ii-stats"
+database_id = "REPLACE_WITH_D1_ID"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "14727160"
+simple = { limit = 100, period = 60 }
+
+[triggers]
+crons = ["17 0 * * *"]

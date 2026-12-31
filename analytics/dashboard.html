@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Статистика игры · Heirs of Might &amp; Myth II</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill='%23edc67d' d='M2 6l6 5 6-9 6 9 6-5-3 15H5zM5 23h18v2H5z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#0a131c;--panel:#101f2c;--line:#273948;--gold:#f3cd89;--mint:#67d1be;--white:#fff7e9;--dim:#a4b6c5}
+body{margin:0;color:var(--white);font:15px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:var(--ink)}
+h1,h2,p{margin:0}h1,h2,.number{font-family:Georgia,'Times New Roman',serif;font-weight:400}
+button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button:disabled{opacity:.48;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+a{color:var(--gold)}[hidden]{display:none!important}
+main,.wrap{width:min(1220px,92%);margin:auto}
+header{position:relative;isolation:isolate;background:#10202c;overflow:hidden;border-bottom:1px solid #78613d}
+header:before,header:after{content:'';position:absolute;inset:0;z-index:-1}
+header:before{background:url(https://pavelvasin.github.io/heirs-of-might-and-myth-ii/art/field.webp) right top/ max(78%,980px) auto no-repeat;opacity:.87}
+header:after{background:linear-gradient(90deg,#081420 6%,#0a1623ed 26%,#09172942 66%,#09172945),linear-gradient(0deg,#0a131cc9,transparent 65%)}
+.wrap{padding:27px 0 31px}.brand{color:var(--gold);display:flex;align-items:center;gap:12px;letter-spacing:2.1px;font:small-caps 19px Georgia,serif}
+.brand svg{width:34px;height:27px}.brand i{width:70px;height:1px;background:linear-gradient(90deg,#d3b781,transparent)}
+h1{font-size:clamp(32px,4vw,50px);line-height:1.1;margin:20px 0 9px;text-shadow:0 2px 16px #051525}
+#stamp{color:#d4dee6;font-size:13px}
+main{padding-bottom:36px}nav,.row,.tabs,.actions,.sectiontitle,.legend,.lockline{display:flex;align-items:center}
+nav,.row,.sectiontitle{justify-content:space-between}
+nav{gap:16px;margin:23px 0;flex-wrap:wrap}
+.actions{gap:10px;flex-wrap:wrap}
+.tabs,button,select,input{background:#10202d;border:1px solid #334654;border-radius:7px}
+.tabs{padding:3px}.tabs button{background:none;border:0;padding:7px 16px;border-radius:4px;color:#bdcad5}
+.tabs [aria-pressed=true],button.primary{background:var(--gold);color:#1d1d19}
+button,select,input{padding:10px 14px;font-size:14px;line-height:20px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s}
+button:hover:not(:disabled):not([aria-pressed=true]):not(.primary),select:hover{background:#1b3041}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px;flex:none}
+#live{display:flex;align-items:center;gap:9px;font-size:14px;color:#d9e6e6;padding-right:8px}
+#live:before{content:'';height:8px;width:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px #67d1be1c}
+#live.stale:before{background:var(--dim);box-shadow:none}
+.card{background:linear-gradient(120deg,#132432,var(--panel));border:1px solid var(--line);border-radius:12px;padding:24px;min-width:0}
+.summary{padding:23px 0;display:grid;grid-template-columns:repeat(4,1fr)}
+.metric{padding:0 clamp(15px,2vw,30px)}.metric+.metric{border-left:1px solid #35434d}
+.metric .label{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:#cfdae3}
+.label svg{color:var(--gold);width:22px;height:22px}
+.number{display:block;font-size:clamp(34px,3.3vw,46px);line-height:1.15;margin:9px 0 5px;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+small,.dim{color:var(--dim);font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(330px,1fr);gap:18px;margin-top:18px}
+h2{font-size:24px;line-height:1.2}h2+small{display:block;margin-top:6px}
+.legend{gap:16px;font-size:13px;color:#c9d5de}.legend span{white-space:nowrap}.legend span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--gold);margin-right:6px}
+.legend span+span:before{background:var(--mint)}
+#chart{height:213px;position:relative;margin:25px 0 8px;padding:0 0 22px 35px}
+#ticks,#plot{position:absolute;inset:5px 0 26px 35px}
+.tick{position:absolute;width:100%;border-top:1px dashed #314452}
+.tick b{position:absolute;right:calc(100% + 9px);transform:translateY(-50%);color:var(--dim);font-size:12px;font-weight:400}
+#plot{display:flex;isolation:isolate}
+.bucket{flex:1;display:flex;justify-content:center;align-items:end;gap:min(4%,4px);position:relative;cursor:crosshair}
+.bucket:hover,.bucket:focus-visible{background:#c0d7ed0c}
+.bucket span{display:block;width:32%;max-width:24px;background:linear-gradient(#f5d491,#d79e58);border-radius:3px 3px 0 0;min-height:2px}
+.bucket span+span{background:linear-gradient(#7adac9,#3ca595)}
+.bucket time{position:absolute;bottom:-24px;font-size:12px;white-space:nowrap;color:var(--dim)}
+#tip{position:absolute;z-index:2;pointer-events:none;background:#08121c;border:1px solid #496070;padding:10px 14px;border-radius:7px;line-height:1.7;white-space:pre;font-size:13px;box-shadow:0 6px 18px #0004}
+#empty{position:absolute;inset:0;display:grid;place-content:center;pointer-events:none}
+#empty span{font-size:14px;color:#bfced8;background:#11212e;padding:9px 14px;border-radius:6px}
+#stages{display:grid;gap:14px;margin-top:18px}
+.row{gap:12px;font-size:14px}.row b{font-weight:600;font-variant-numeric:tabular-nums}
+.row em{font-style:normal;font-size:13px;color:var(--dim);min-width:50px;display:inline-block;text-align:right}
+.bar{height:6px;background:#293d4d;border-radius:4px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:#e7bc79}
+#stages>div:last-child i{background:var(--mint)}
+#activity{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;margin-top:15px}
+#activity .row,.map{padding:10px 0;border-bottom:1px solid var(--line)}
+#activity b{font-size:16px;color:var(--gold);font-weight:500}
+.map{display:block}.map span{overflow-wrap:anywhere}.map .bar{height:4px}.map i{background:#66c4ba}
+#maps{margin-top:10px;max-height:330px;overflow:auto}
+.nomaps{padding:34px 20px;color:var(--dim);text-align:center;font-size:14px;max-width:310px;margin:auto}
+.nomaps svg{width:61px;height:61px;color:#ba9e71;display:block;margin:0 auto 15px;stroke-width:1.1}
+details{margin-top:18px;color:var(--dim);font-size:14px}summary{color:#ded3bc;cursor:pointer;padding:5px 0}
+details p{max-width:900px;margin-top:10px}.lock{max-width:530px;margin:50px auto}#locked p{margin:13px 0 18px;color:var(--dim)}
+.lockline{gap:10px}.lockline input{min-width:0;flex:1}
+#notice{padding:13px 17px;margin:18px 0;border:1px solid #876a41;color:var(--gold);background:#362b21;border-radius:8px}
+footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 0;border-top:1px solid var(--line);margin-top:28px;color:var(--dim);font-size:13px}
+footer button{font-size:13px;padding:5px 10px}
+@media(max-width:980px){.grid{grid-template-columns:1fr 1fr}#trends .sectiontitle{display:grid;gap:14px}#chart{height:177px}#activity{grid-template-columns:1fr}.summary .label{font-size:14px}}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.summary{grid-template-columns:1fr 1fr;row-gap:22px}.metric:nth-child(3){border:0}nav{margin:16px 0;gap:12px}.card:not(.summary){padding:20px}.tabs{flex:1}.tabs button{padding:7px 9px;flex:1;white-space:nowrap}.actions{gap:8px}.actions:first-child{width:100%}.brand{font-size:15px;letter-spacing:1.4px}.brand i{display:none}.wrap{padding:22px 0}.metric .label{font-size:13px;gap:6px}.label svg{width:17px;height:17px}.number{font-size:32px}h2{font-size:22px}header:before{background-position:63% top;background-size:760px auto}header:after{background:linear-gradient(90deg,#081420ef,#08142055),linear-gradient(0deg,#0a131cce,transparent 90%)}#live{font-size:13px;padding:0 6px}.actions button,.actions select{font-size:13px;padding:7px 10px}footer{flex-wrap:wrap}#activity{grid-template-columns:1fr 1fr;gap:0 16px}#activity .row{font-size:13px}.row{gap:6px}}
+@media(max-width:500px){#activity{grid-template-columns:1fr}.summary small{font-size:12px}.metric{padding:0 12px}.actions{gap:6px}.actions button,.actions select{padding:7px 8px}#live{margin-right:auto}#legend{gap:10px}.actions:last-child{width:100%}#refresh span{display:none}.brand{font-size:14px}#empty span{font-size:12px}.tabs button{padding:7px 5px}.actions select{max-width:113px}h1{font-size:33px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><svg viewBox="0 0 36 28"><path d="M4 21 2 7l9 6 7-11 7 11 9-6-2 14zM5 25h26M18 13l2 2-2 2-2-2z"/></svg>Heirs of Might &amp; Myth II<i></i></div>
+<h1>Статистика игры</h1>
+<p id="stamp" aria-live="polite">GitHub Pages · Онлайн-версия</p>
+</div></header>
+<main>
+<div id="notice" role="alert" hidden></div>
+<section id="locked" class="lock card" hidden>
+<h2>Доступ к отчёту</h2><p>Откройте личную ссылку целиком или вставьте её сюда. Ключ даёт доступ только к просмотру статистики.</p>
+<form id="unlock" class="lockline"><input id="token" type="password" autocomplete="off" aria-label="Ссылка или ключ" placeholder="Личная ссылка" required><button class="primary">Открыть</button></form>
+</section>
+<div id="report" hidden>
+<nav aria-label="Параметры отчёта">
+ <div class="actions"><div class="tabs" aria-label="Период">
+ <button data-days="1" aria-pressed="false">Сегодня</button><button data-days="7" aria-pressed="true">7 дней</button><button data-days="30" aria-pressed="false">30 дней</button></div>
+ <select id="language" aria-label="Язык игры"><option value="all">Все языки</option><option value="ru">Русский</option><option value="en">Английский</option></select></div>
+ <div class="actions"><span id="live" title="Браузеры, отправившие статистику за последние 90 секунд"></span>
+ <button id="refresh" aria-label="Обновить"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg><span>Обновить</span></button>
+ <button id="csv" aria-label="Скачать CSV"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>CSV</button>
+ </div>
+</nav>
+<div class="summary card">
+ <div class="metric"><div class="label"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 7m2 3q4 1 4 7"/></svg>Посетители</div><b class="number" id="people"></b><small id="visits"></small></div>
+ <div class="metric"><div class="label"><svg viewBox="0 0 24 24"><path d="M12 22q9-4 9-13V5l-9-3-9 3v4q0 9 9 13zM12 6v11M8 10h8"/></svg>Игроки</div><b class="number" id="players"></b><small id="returns"></small></div>
+ <div class="metric"><div class="label"><svg viewBox="0 0 24 24"><path d="M5 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0"/></svg>Партии</div><b class="number" id="starts"></b><small id="split"></small></div>
+ <div class="metric"><div class="label"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 3"/></svg>Время игры</div><b class="number" id="duration"></b><small>В среднем за игровой визит</small></div>
+</div>
+<div class="grid">
+<section class="card" id="trends">
+ <div class="sectiontitle"><h2>Активность</h2><div class="legend"><span>Посетители</span><span>Игроки</span></div></div>
+ <div id="chart"><div id="ticks"></div><div id="plot"></div><div id="empty" hidden><span>За этот период визитов пока нет</span></div><div id="tip" hidden></div></div>
+ <div class="row dim"><small id="axis"></small><small id="total"></small></div>
+</section>
+<section class="card">
+ <h2>От визита до игры</h2><small>Доля от всех посетителей</small>
+ <div id="stages"></div>
+</section>
+<section class="card">
+ <div class="sectiontitle"><h2>Действия игроков</h2><select id="group" aria-label="Группа действий"><option value="game">В игре</option><option value="menu">В меню</option></select></div>
+ <div id="activity"></div>
+</section>
+<section class="card"><h2>Популярные карты</h2><small>По числу запусков известных сценариев</small><div id="maps"></div></section>
+</div>
+<details><summary>Как считаются показатели</summary>
+<p>Один посетитель — один браузер со случайным кодом на 30 дней. Перезагрузка страницы начинает новый визит. Вернувшиеся посетители уже бывали в игре в предыдущие дни. Онлайн учитывает обновления за последние 90 секунд.</p>
+<p>Игроки открыли карту, загрузили партию или начали отдельный бой. Партии включают новые карты и загрузки, без отдельных боёв. Время считается только в активной вкладке после начала игры. После двух минут без действий счётчик времени приостанавливается.</p>
+<p>Данные сгруппированы по началу визита в UTC. Показываем визиты из онлайн-версии с включённой статистикой. Браузеры с DNT или GPC и офлайн-сборки в отчёт не попадают. Архив охватывает последние 30 дней.</p></details>
+<footer><span>Heirs II · GitHub Pages · <a href="https://pavelvasin.github.io/heirs-of-might-and-myth-ii/" rel="noreferrer" target="_blank">Открыть игру ↗</a></span><button id="logout">Закрыть отчёт</button></footer>
+</div>
+</main>
+<script nonce="%%nonce%%">
+'use strict';
+const $=id=>document.getElementById(id);
+const titles=%%maps%%;
+const actions={
+ game:{battle:'Бои',town:'Входы в город',turn:'Смены хода',move:'Пройденные клетки',recruit:'Покупки войск',spell:'Заклинания на карте',save:'Ручные сохранения',victory:'Победы',defeat:'Поражения',error:'Ошибки игры'},
+ menu:{atlas:'Атлас карт',gallery:'Галерея замков',bestiary:'Бестиарий',grimoire:'Гримуар',settings:'Настройки',enter:'Входы в игру'}
+};
+const fmt=n=>n.toLocaleString('ru-RU'),pct=(n,d)=>!d?'—':(n*100/d).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%';
+const time=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0');
+const date=(unix,options)=>new Date(unix*1000).toLocaleString('ru-RU',{timeZone:'UTC',...options});
+const day=d=>date(d,{day:'numeric',month:'short'}),hm=d=>date(d,{hour:'2-digit',minute:'2-digit'});
+const tags=document.querySelectorAll('[data-days]');
+let key=location.hash.slice(1),days=7,seq=0,data,rows=[];
+if(key)history.replaceState(null,'',location.pathname);
+else try{key=sessionStorage.getItem('view')||''}catch{}
+function message(text){$('notice').textContent=text;$('notice').hidden=!text}
+function closeReport(reason=''){
+ seq++;key='';data=null;rows=[];
+ try{sessionStorage.removeItem('view')}catch{}
+ $('locked').hidden=false;$('report').hidden=true;$('token').value='';
+ $('stamp').textContent='GitHub Pages · Онлайн-версия';message(reason)
+}
+function line(target,label,n,share,ratio){
+ const row=document.createElement('div');row.className='row';
+ const text=document.createElement('span'),num=document.createElement('b');
+ text.textContent=label;num.textContent=fmt(n);row.append(text,num);
+ if(share!==undefined){
+  const badge=document.createElement('em');badge.textContent=share;num.append(badge)
+ }
+ if(ratio===undefined){target.append(row);return}
+ const item=document.createElement('div'),bar=document.createElement('div'),fill=document.createElement('i');
+ bar.className='bar';bar.append(fill);fill.style.width=100*ratio+'%';
+ item.append(row,bar);if(target.id==='maps')item.className='map';target.append(item)
+}
+function activity(){
+ $('activity').replaceChildren();
+ for(const [k,name] of Object.entries(actions[$('group').value]))line($('activity'),name,data.totals[k])
+}
+function chart(){
+ const hourly=data.days===1,n=hourly?24:data.days,step=hourly?3600:86400;
+ rows=Array.from({length:n},(_,i)=>{
+  const at_time=data.from+step*i;
+  return data.series.find(x=>x.at_time===at_time)||{at_time,people:0,players:0,visits:0,starts:0}
+ });
+ const max=Math.max(4,...rows.map(r=>r.people)),scale=4*Math.ceil(max/4);
+ const plot=$('plot'),ticks=$('ticks'),tip=$('tip');
+ plot.replaceChildren();ticks.replaceChildren();tip.hidden=true;
+ $('empty').hidden=data.totals.visits>0;
+ for(let i=0;i<5;i++){
+  const mark=document.createElement('div');mark.className='tick';mark.style.bottom=i*25+'%';
+  const count=document.createElement('b');count.textContent=fmt(scale*i/4);mark.append(count);ticks.append(mark)
+ }
+ rows.forEach((r,i)=>{
+  const label=hourly?hm(r.at_time):day(r.at_time);
+  const block=document.createElement('div');block.className='bucket';
+  const future=r.at_time>data.now;
+  const info=label+'\nПосетители   '+fmt(r.people)+'\nИгроки   '+fmt(r.players)+'\nВизиты   '+fmt(r.visits)+'\nПартии   '+fmt(r.starts);
+  for(const name of ['people','players']){
+   const col=document.createElement('span');col.style.height=r[name]*100/scale+'%';
+   if(!r[name])col.style.opacity=future?'0':'.22';block.append(col)
+  }
+  const narrow=plot.offsetWidth<420;
+  const skip=hourly?(narrow?6:4):n>7?(narrow?7:5):(narrow?2:1);
+  if(!(i%skip)){
+   const t=document.createElement('time');t.textContent=hourly?label:date(r.at_time,{day:'2-digit',month:'2-digit'});block.append(t)
+  }
+  if(!future && data.totals.visits){
+   block.tabIndex=0;block.setAttribute('aria-label',info);
+   const show=()=>{
+    tip.textContent=info;tip.hidden=false;
+    tip.style.left=Math.min($('chart').clientWidth-tip.offsetWidth,block.offsetLeft+49)+'px';
+    tip.style.top='2px'
+   };
+   block.onmouseenter=block.onfocus=show;block.onmouseleave=block.onblur=()=>tip.hidden=true
+  }
+  plot.append(block)
+ });
+ $('axis').textContent=hourly?'По часам · UTC':'По дням · UTC'
+}
+function render(){
+ const t=data.totals;
+ $('report').hidden=true;$('locked').hidden=true;
+ $('stamp').textContent=(days===1?day(data.now):day(data.from)+' — '+day(data.now))+'   ·   Обновлено в '+hm(data.now)+' UTC';
+ $('live').textContent=fmt(data.online)+' онлайн';$('live').classList.remove('stale');
+ for(const k of ['people','players','starts'])$(k).textContent=fmt(t[k]);
+ $('visits').textContent='Визитов '+fmt(t.visits)+' · Вернулись '+fmt(t.returning_people);
+ $('returns').textContent=t.people?pct(t.players,t.people)+' посетителей':'Пока нет посетителей';
+ $('split').textContent='Новых '+fmt(t.play)+' · Загрузок '+fmt(t.resume);
+ $('duration').textContent=t.game_visits?time(Math.round(t.playing/t.game_visits)):'—';
+ $('total').textContent='Всего в игре '+time(t.playing)+' мин';
+ $('stages').replaceChildren();
+ for(const [title,k] of [['Открыли страницу','people'],['Дождались загрузки','ready_people'],['Вошли в меню игры','entered'],['Начали играть','players']])
+  line($('stages'),title,t[k],pct(t[k],t.people),t.people?t[k]/t.people:0);
+ $('maps').replaceChildren();
+ if(!data.maps.length)$('maps').innerHTML='<div class="nomaps"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="21" stroke-dasharray="1 5.6"/><path d="M24 1v8m0 30v8M1 24h8m30 0h8M34 12l-6 16-14 8 6-16zM20 20l8 8"/></svg>Здесь появятся карты, когда игроки запустят сценарий из атласа.</div>';
+ for(const m of data.maps)line($('maps'),titles[m.map],m.starts,pct(m.starts,t.starts),m.starts/data.maps[0].starts);
+ activity();$('report').hidden=false;chart()
+}
+async function load(){
+ if(!key)return closeReport();
+ const request=++seq;
+ $('refresh').disabled=$('csv').disabled=true;message('');
+ try{
+  const url='/v1/report?days='+days+'&lang='+$('language').value;
+  const response=await fetch(url,{headers:{Authorization:'Bearer '+key},cache:'no-store',redirect:'error'});
+  if(request!==seq)return;
+  if(response.status===401)return closeReport('Эта ссылка недействительна. Проверьте, что скопировали её целиком.');
+  if(!response.ok)throw Error();
+  const next=await response.json();
+  if(request!==seq)return;
+  try{sessionStorage.setItem('view',key)}catch{}
+  data=next;render()
+ }catch{
+  if(request!==seq)return;
+  $('live').classList.add('stale');
+  if(data){days=data.days;$('language').value=data.lang;selectDays()}
+  else $('locked').hidden=false;
+  message('Не удалось обновить отчёт. Проверьте соединение и повторите попытку.')
+ }finally{if(request===seq)$('refresh').disabled=$('csv').disabled=false}
+}
+function selectDays(){for(const b of tags)b.setAttribute('aria-pressed',+b.dataset.days===days)}
+for(const b of tags)b.onclick=()=>{days=+b.dataset.days;selectDays();load()};
+$('group').onchange=activity;$('language').onchange=load;$('refresh').onclick=load;
+$('logout').onclick=()=>closeReport();
+$('unlock').onsubmit=e=>{e.preventDefault();key=$('token').value.trim().split('#').pop();$('token').value='';load()};
+$('csv').onclick=()=>{
+ const parts=[['UTC','Посетители','Визиты','Игроки','Партии'],...rows.filter(r=>r.at_time<=data.now).map(r=>
+  [new Date(r.at_time*1000).toISOString(),r.people,r.visits,r.players,r.starts]),[],['Показатель','Всего'],
+  ['Посетители',data.totals.people],['Вернулись',data.totals.returning_people],['Игроки',data.totals.players],
+  ['Новые партии',data.totals.play],['Загрузки',data.totals.resume],['Время игры в секундах',data.totals.playing],
+  ...Object.entries({...actions.game,...actions.menu}).map(([k,label])=>[label,data.totals[k]]),[],
+  ['Карта','Запуски','Посетители'],...data.maps.map(m=>[titles[m.map],m.starts,m.people])];
+ const csv=parts.map(row=>row.map(x=>'"'+String(x).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n');
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+ link.download='heirs-'+new Date(data.now*1000).toISOString().slice(0,10)+'-'+days+'d-'+data.lang+'.csv';
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key)load()});
+setInterval(()=>{if(!document.hidden&&key)load()},60000);
+window.addEventListener('resize',()=>{if(data)chart()});
+load();
+</script>
+</body>
+</html>

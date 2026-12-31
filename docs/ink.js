@@ -65,6 +65,13 @@ function finish(a,p,x2){
  if(strips.size>380)strips.delete(strips.keys().next().value)
 }
 function release(owner){
+ // Only the engine's fixed dialog messages matter. Never send any text,
+ // file name or save data. A load needs a subsequent map to count.
+ const s=frames.get(owner);
+ if(s&&s.controls.size===1&&s.bg===2&&lines.some(l=>l.text===tr('Game saved successfully.','Игра успешно сохранена.')))
+  window.HeirsStats?.event('save');
+ if(s&&s.bg===1&&lines.some(l=>l.text===tr('File to Load:','Загрузить файл:')))
+  window.HeirsMap?.opening?.('resume');
  if(frames.delete(owner))last=''
 }
 function panel(a,p,x,y,w,h,bg,owner){

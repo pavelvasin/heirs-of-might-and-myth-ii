@@ -4,3 +4,7 @@
 @media(max-aspect-ratio: 142/100){#left,#right{width:100%;height:40px;top:0;left:0;flex-direction:row;justify-content:flex-start;gap:10px;padding:0 8px;box-sizing:border-box;opacity:.15}#right{justify-content:flex-end}#left:hover,#right:hover{opacity:1}#place,#unit{display:none!important}#stage aside button{position:static;font-size:15px;width:31px;height:31px}}
 @media(max-aspect-ratio: 1/1){#book{width:77vw;left:11.5vw}#title{background:#08101db5}#legend{display:none}#book h1{font-size:14vw}.gold,#status{font-size:3vw}#book nav button,#book #play{font-size:4.8vw}}
 #corner #language{border-radius:3px;width:auto;padding:0 1em;font:clamp(14px,2vh,22px) Georgia}
+
+#statsPrivacy{position:absolute;bottom:1.25vh;right:3.3vw;color:#efdfc6;background:#071426c9;border:1px solid #cfa96a4d;border-radius:4px;font:clamp(11px,1.5vh,15px) Georgia,serif;padding:.36em .78em}
+#statsPrivacy:hover{border-color:var(--gold)}
+@media(max-aspect-ratio:1/1){#statsPrivacy{bottom:1vh;right:50%;transform:translateX(50%);white-space:nowrap}}

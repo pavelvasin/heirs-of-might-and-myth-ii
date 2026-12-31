@@ -25,6 +25,8 @@ function player(color,race,hand,human,computer,canSwitch,selected,name){
  if(model)model.slots.push({color:31-Math.clz32(color),race,hand,human,computer,canSwitch,selected,name})
 }
 function hide(){
+ // Setup can change the scenario after the initial selection.
+ if(model)window.HeirsMap?.opening?.('play',AtlasData.findIndex(m=>m.name===model.name));
  sheet.style.display='none';HeirsMedia.rest(sheet);
  stamp='';model=null;
 }
