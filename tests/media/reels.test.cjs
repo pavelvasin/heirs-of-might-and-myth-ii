@@ -17,6 +17,7 @@ function open(name){
  assert.equal(raw.length,volumes.find(([key])=>key===name)[1]);
  let cursor=0;
  const entries=index.map(([file,start,bytes])=>{
+  assert.doesNotMatch(file,/\.ogg$/i,'Unexpected soundtrack in '+name);
   assert.equal(start,cursor,'gap or overlap at '+file);
   cursor+=bytes;
   const contents=raw.subarray(start,start+bytes);
@@ -26,14 +27,23 @@ function open(name){
  assert.equal(cursor,raw.length,'unclaimed payload in '+name);
  return entries
 }
+test('Data books no longer contain soundtrack volumes or recordings',()=>{
+ const names=volumes.map(([name])=>name);
+ assert.deepEqual(fs.readdirSync(data).filter(name=>/^book-\d+\.js$/.test(name)).sort(),names.slice().sort());
+ for(const name of names){
+  assert.doesNotMatch(name,/^book-(0[6-9]|1[0-3])\.js$/);
+  // The reel test opens book 04 for its palette and books 14 onwards for the movies.
+  if(name<'book-14.js'&&name!=='book-04.js')open(name)
+ }
+});
 test('Every HRE1 reel has complete keyframes, a consistent palette and its original timing and PCM',()=>{
  const base=open('book-04.js').find(([k])=>k.endsWith('/heroes2.agg'))[1];
  const rgb=Buffer.from(palette(unpack(base).get('KB.PAL')).flat());
  const signatures=[],seen=new Set();
  let channels=0;
- for(const [name] of volumes.slice(14)){
+ for(const [name] of volumes){
+  if(name<'book-14.js')continue;
   for(const [file,raw] of open(name)){
-   if(file==='/sw/Track10.ogg')continue;
    const ref=movies.get(file);
    assert.ok(ref&&!seen.has(file),file);seen.add(file);
    assert.equal(raw.toString('ascii',0,4),'HRE1',file);

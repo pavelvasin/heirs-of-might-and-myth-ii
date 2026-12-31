@@ -1,4 +1,4 @@
-// Enroth · orchestral and lounge arrangements and synthesized game sounds
+// Enroth · lounge arrangements and synthesized game sounds
 (() => {
   'use strict';
 
@@ -7,7 +7,7 @@
   const tracks = new Map();
   const names = ['map', 'castle', 'battle'];
   const base = document.currentScript?.src || document.baseURI;
-  let current = 'map', volume = .65, lounge = false, unlocked = false, frame = 0;
+  let current = 'map', volume = .65, unlocked = false, frame = 0;
   let ctx, effects, noise;
 
   function play(player) {
@@ -17,22 +17,20 @@
     });
   }
 
-  // Load just the chosen edition on the first gesture. Older tracks stay
+  // Load each theme on its first use. Inactive tracks stay
   // paused so the title can resume after a visit to the atlas or bestiary.
-  function selected(arranged = lounge) {
+  function selected() {
     if (current === 'off' || window.Gold?.playing) return;
-    const key = arranged ? current + '-lounge' : current;
+    const key = current + '-lounge';
     if (!tracks.has(key)) {
       const url = new URL('audio/' + key + '.mp3', base);
-      if (arranged && /^https?:$/.test(url.protocol)) url.search = '?v=139';
+      if (/^https?:$/.test(url.protocol)) url.search = '?v=141';
       const player = new Audio(url.href);
       player.loop = true;
       player.volume = 0;
-      if (arranged) player.addEventListener('error', () => mix(180), {once:true});
       tracks.set(key, player);
     }
-    const track = tracks.get(key);
-    return arranged && track.error ? selected(false) : track;
+    return tracks.get(key);
   }
 
   function mix(duration = 240) {
@@ -107,13 +105,11 @@
     mix();
   }
 
-  function setVolume(value, arranged = lounge) {
+  function setVolume(value) {
     const level = Number(value);
     if (!Number.isFinite(level)) return;
     volume = Math.max(0, Math.min(1, level));
-    const changed = lounge !== arranged;
-    lounge = arranged;
-    mix(volume ? (changed ? 180 : 75) : 0);
+    mix(volume ? 75 : 0);
   }
 
   // Frequencies are in Hz. Each source stops itself, including scheduled tails.

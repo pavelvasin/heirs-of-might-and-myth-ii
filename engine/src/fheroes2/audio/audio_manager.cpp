@@ -25,6 +25,7 @@
 #include <atomic>
 #include <cassert>
 #include <climits>
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <deque>
@@ -229,18 +230,7 @@ namespace
         }
     }
 
-    void LoadMID( int xmi, std::vector<uint8_t> & v )
-    {
-        DEBUG_LOG( DBG_GAME, DBG_TRACE, XMI::GetString( xmi ) )
-        const std::vector<uint8_t> & body = getDataFromAggFile( XMI::GetString( xmi ), xmi >= XMI::MIDI_ORIGINAL_KNIGHT );
-
-        if ( !body.empty() ) {
-            v = Music::Xmi2Mid( body );
-        }
-    }
-
     std::map<int, std::vector<uint8_t>> wavDataCache;
-    std::map<int, std::vector<uint8_t>> MIDDataCache;
 
     const std::vector<uint8_t> & GetWAV( int m82 )
     {
@@ -252,6 +242,19 @@ namespace
         return v;
     }
 
+#if !defined( __EMSCRIPTEN__ )
+    std::map<int, std::vector<uint8_t>> MIDDataCache;
+
+    void LoadMID( int xmi, std::vector<uint8_t> & v )
+    {
+        DEBUG_LOG( DBG_GAME, DBG_TRACE, XMI::GetString( xmi ) )
+        const std::vector<uint8_t> & body = getDataFromAggFile( XMI::GetString( xmi ), xmi >= XMI::MIDI_ORIGINAL_KNIGHT );
+
+        if ( !body.empty() ) {
+            v = Music::Xmi2Mid( body );
+        }
+    }
+
     const std::vector<uint8_t> & GetMID( int xmi )
     {
         std::vector<uint8_t> & v = MIDDataCache[xmi];
@@ -261,6 +264,7 @@ namespace
 
         return v;
     }
+#endif
 
     // Returns the ID of the channel occupied by the sound being played, or a negative value (-1) in case of failure.
     int PlaySoundImpl( const int m82 );
@@ -597,6 +601,10 @@ namespace
             }
         }
 
+#if defined( __EMSCRIPTEN__ )
+        // A missing download must never turn into a MIDI lookup.
+        return;
+#else
         int xmi = XMI::UNKNOWN;
 
         // Check if music needs to be pulled from HEROES2X
@@ -618,6 +626,7 @@ namespace
         }
 
         DEBUG_LOG( DBG_GAME, DBG_TRACE, "Play MIDI music track " << XMI::GetString( xmi ) )
+#endif
     }
 
     std::pair<size_t, size_t> findPairOfClosestSoundEffects( const std::vector<AudioManager::AudioLoopEffectInfo> & effectsToAdd,
@@ -846,7 +855,9 @@ namespace AudioManager
         g_asyncSoundManager.stopWorker();
 
         wavDataCache.clear();
+#if !defined( __EMSCRIPTEN__ )
         MIDDataCache.clear();
+#endif
         currentAudioLoopEffects.clear();
     }
 
@@ -866,6 +877,15 @@ namespace AudioManager
     {
         if ( !Audio::isValid() ) {
             return;
+        }
+
+        // SDL applies (255 - distance) / 255 as the linear gain. Lower stream ambience
+        // by 10 dB while preserving its spatial falloff on both new and reused channels.
+        if ( const auto streams = soundEffects.find( M82::LOOP0014 ); streams != soundEffects.end() ) {
+            constexpr double streamGain = 0.316227766;
+            for ( AudioLoopEffectInfo & effect : streams->second ) {
+                effect.distance = static_cast<uint8_t>( 255 - std::lround( ( 255 - effect.distance ) * streamGain ) );
+            }
         }
 
         g_asyncSoundManager.pushLoopSound( std::move( soundEffects ), Settings::Get().is3DAudioEnabled() );

@@ -18,17 +18,18 @@ fs.mkdirSync(output,{recursive:true});
   const faces=[1,2,4,8,16,32,64,128].map(dir=>HeirsMap.pose({dir,step:0,dx:0,dy:0}));
   const parts=Gold.parts.map(([name])=>name);
   const movies=parts.filter(name=>Gold.reels?.[name]);
-  const audio=parts.filter(name=>HeirsMusic.defer(name));
-  const startup=parts.filter(name=>!movies.includes(name)&&!audio.includes(name));
+  const startup=parts.filter(name=>!movies.includes(name));
   return {faces,loaded:Actors.loaded,pages:Actors.pages,cache:Actors.cache,volumes:HeirsMedia.counters.volumes,
-   maps:AtlasData.length,startup,movies:movies.length,audio:audio.length,
+   maps:AtlasData.length,startup,movies:movies.length,audio:HeirsMusic.stats.loads,
    streaming:!!(Module.reels&&Module.streamMusic&&HeirsMusic.enabled)}
  });
  console.log('ready',check);
  // 'loaded' covers the standing portrait atlas. No individual animation
  // sheets or deferred movie/music volumes should be needed on the cover.
  assert.equal(check.loaded,66);assert.equal(check.pages,132);assert.equal(check.maps,97);
- assert(check.streaming&&check.movies&&check.audio);
+ assert(check.streaming&&check.movies);
+ assert.equal(check.audio,0);
+ assert(!requests.some(name=>name.includes('/Data/lounge/')));
  assert.equal(check.cache.requests,0);assert.deepEqual(check.cache.resident,[]);
  assert(!requests.some(name=>/\/actors\/\d+\.webp$/.test(name)));
  assert.equal(check.volumes,check.startup.length);

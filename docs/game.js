@@ -6,7 +6,7 @@ let persistent=false,flashTimer, playing=false, activeTown='knight', activeUnit=
 const stored=(k,d)=>{try{return localStorage.getItem('enroth.'+k)??d}catch{return d}};
 const remember=(k,v)=>{try{localStorage.setItem('enroth.'+k,v)}catch{}};
 const pref={hd:true, magic:stored('magic','1')==='1', intro:stored('intro','0')==='1', sw:stored('sw','0')==='1',
- lounge:stored('lounge','1')==='1',menuMusic:stored('menuMusic','1')==='1'};
+ menuMusic:stored('menuMusic','1')==='1'};
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>$('toast').classList.remove('show'),3000)}
 function loading(s,f){$('status').textContent=s;$('rail').firstChild.style.width=100*f+'%'}
 function fail(e){
@@ -27,7 +27,6 @@ function load(index,base64){
   const gzip=new Blob([bytes(base64)]).stream().pipeThrough(new DecompressionStream('gzip'));
   const data=new Uint8Array(await new Response(gzip).arrayBuffer());
   const fs=Module.FS;
-  if(window.HeirsMusic?.capture(index,data))return data.length;
   for(const [path,offset,length] of index){
    const dir=path.slice(0,path.lastIndexOf('/'));
    fs.mkdirTree(dir);
@@ -60,7 +59,7 @@ async function init(){
  // An engine that can wait for a movie gets it on request. An older build needs all of them now.
  fs.mkdirTree('/game/anim');
  window.HeirsMusic?.init();
- const parts=Gold.parts.filter(([name])=>!(Module.reels&&Gold.reels?.[name])&&!window.HeirsMusic?.defer(name));
+ const parts=Gold.parts.filter(([name])=>!(Module.reels&&Gold.reels?.[name]));
  const total=parts.reduce((n,p)=>n+p[1],0);
  let done=0;
  await HeirsMedia.each(parts,3,async([name,size])=>{
@@ -78,14 +77,11 @@ function release(){
  Module.wasmBinary=null;window.wasmBinary=null;Module.getPreloadedPackage=null;
  for(const el of document.querySelectorAll('script[src*="Data/wasm.js"],script[src*="Data/data.js"]'))el.remove()
 }
-function file(path){if(window.HeirsMusic?.enabled&&/\.ogg$/i.test(path))return HeirsMusic.preview(path);return Module.FS.readFile(path.replace('/game/MUSIC/','/game/music/'))}
+function file(path){if(/\.ogg$/i.test(path))return HeirsMusic.preview(path);return Module.FS.readFile(path)}
 function begin(){
  if(playing||!window.__amberReady)return;
  playing=true;window.goldIntro=pref.intro;
- if(!window.HeirsMusic?.begin(pref.sw)&&pref.sw)for(let n=5;n<=10;n++){
-  const name='Track'+String(n).padStart(2,'0')+'.ogg';
-  Module.FS.writeFile('/game/music/'+name,file('/sw/'+name));
- }
+ HeirsMusic.begin(pref.sw);
  if(!pref.intro)window.Chancery?.arrive?.('Heirs of Might & Myth II');
  Score.scene('off');$('title').hidden=$('corner').hidden=true;
  document.body.classList.add('play');$('stage').hidden=false;
@@ -108,8 +104,7 @@ function settings(){
  show('<h2>'+tr("Settings",'Настройки')+'</h2>'+[
 
   ['magic',tr("Spell light",'Сияние заклинаний'),tr("Particle effects and flashes in battle.",'Частицы и вспышки над полем боя.')],
-  ['lounge',tr("Music · Deep House & Lounge",'Музыка · Deep House & Lounge'),tr("New arrangements for the map, towns, battles and menus. Turn off for the original score.",'Новые аранжировки для карты, городов, боёв и меню. Выключите, чтобы вернуть оригинальную музыку.')],
-  ['sw',tr("The Succession Wars town themes",'Темы замков из «Войн за наследство»'),tr("Off selects the opera from The Price of Loyalty.",'При выключении звучит опера из «Цены верности».')],
+  ['sw',tr("The Succession Wars town themes",'Темы замков из «Войн за наследство»'),tr("Choose the alternate arrangement for each of the six towns.",'Включает вторую аранжировку для каждого из шести городов.')],
   ['intro',tr("Play the opening movie",'Показать заставку'),tr("Press Esc to skip the movie.",'Заставку можно прервать клавишей Esc.')],
   ['menuMusic',tr("Title music",'Музыка главного меню'),tr("Adjust game audio in the in-game options.",'Звук самой игры меняется в её настройках.')]
  ].map(([k,title,desc])=>'<label><input type="checkbox" data-k="'+k+'" '+(pref[k]?'checked':'')+'>'+title+'<small>'+desc+'</small></label>').join('')+'<button id="accept">'+tr("Done",'Готово')+'</button>');
@@ -117,7 +112,7 @@ function settings(){
  $('accept').onclick=()=>$('scroll').close()
 }
 function update(){
- Score.setVolume(pref.menuMusic?.7:0,pref.lounge);
+ Score.setVolume(pref.menuMusic?.7:0);
  $('sound').textContent=pref.menuMusic?'♫':'♩';
  $('sound').style.opacity=pref.menuMusic?'1':'.58';
  document.querySelector('[data-act=display]').innerText='±';

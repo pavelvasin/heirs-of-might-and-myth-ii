@@ -33,10 +33,10 @@ window.HeirsMedia=(()=>{
   await Promise.all(Array.from({length:Math.min(online?limit:1,list.length)},take))
  }
  async function volume(file,expected){
-  // The two artwork archives and every movie volume changed formats.
-  // Book 14 also holds an unchanged town song alongside the title films.
-  const renewed=/^book-(?:0[45]|1[4-9]|[2-9]\d)\.js$/.test(file);
-  const uri='Data/'+file+(online&&renewed?'?v=137':'');
+  // Books 04, 05 and 14 no longer contain music. Other movie volumes
+  // retain their existing cache keys.
+  const version=/^book-(?:04|05|14)\.js$/.test(file)?141:/^book-(?:1[5-9]|[2-9]\d)\.js$/.test(file)?137:0;
+  const uri='Data/'+file+(online&&version?'?v='+version:'');
   for(let i=0;;i++){
    const el=document.createElement('script');
    el.src=retryURL(uri,i);

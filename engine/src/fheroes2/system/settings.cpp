@@ -166,6 +166,7 @@ bool Settings::Read( const std::string & filePath )
 
     // music source
     _musicType = MUSIC_EXTERNAL;
+#if !defined( __EMSCRIPTEN__ )
     sval = config.StrParams( "music" );
 
     if ( !sval.empty() ) {
@@ -179,6 +180,8 @@ bool Settings::Read( const std::string & filePath )
             _musicType = MUSIC_EXTERNAL;
         }
     }
+
+#endif
 
     // sound volume
     if ( config.Exists( "sound volume" ) ) {

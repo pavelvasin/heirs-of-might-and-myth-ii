@@ -9,6 +9,8 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright-core')
   const p=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{
+   // A returning player could have disabled the arrangements in 1.3.3.
+   localStorage.setItem('enroth.lounge','0');
    window.players=[];window.overlaps=[];
    const connect=AudioNode.prototype.connect;
    AudioNode.prototype.connect=function(dest,...args){
@@ -33,16 +35,19 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright-core')
    players.some(a=>new URL(a.src).pathname.endsWith(name)&&!a.paused&&a.volume>0&&a.currentTime>0),file,{timeout:7500});
   await p.goto(process.env.ENTRY||pathToFileURL(path.resolve(__dirname,'../../docs/index.html')).href);
   await ready();
-  const toggle=p.locator('#scroll [data-k=lounge]');
   await p.click('#settings');
-  assert.ok(await toggle.isChecked());
+  assert.equal(await p.locator('#scroll [data-k=lounge]').count(),0);
+  assert.equal(await p.evaluate(()=>Object.hasOwn(Gold.pref,'lounge')),false);
   await audible('/map-lounge.mp3');
-  await toggle.uncheck();await audible('/map.mp3');
+  const titleMusic=p.locator('#scroll [data-k=menuMusic]');
+  await titleMusic.uncheck();
+  await p.waitForFunction(()=>players.every(a=>a.paused));
   assert.deepEqual(await p.evaluate(()=>overlaps),[]);
   await p.reload();await ready();await p.click('#settings');
-  assert.equal(await toggle.isChecked(),false);
-  await audible('/map.mp3');
-  await toggle.check();await audible('/map-lounge.mp3');
+  assert.equal(await titleMusic.isChecked(),false);
+  assert.equal(await p.evaluate(()=>players.some(a=>!a.paused)),false);
+  await titleMusic.check();await audible('/map-lounge.mp3');
+  await p.locator('#scroll [data-k=sw]').check();
   await p.click('#accept');
   for(const scene of ['castle','battle','map']){
    await p.evaluate(name=>Score.scene(name),scene);
@@ -50,6 +55,8 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright-core')
   }
   await p.evaluate(()=>{for(const scene of ['castle','battle','map','battle','map'])Score.scene(scene)});
   await audible('/map-lounge.mp3');
+  assert.deepEqual(await p.evaluate(()=>players.map(a=>new URL(a.src).pathname.split('/').pop()).sort()),
+   ['battle-lounge.mp3','castle-lounge.mp3','map-lounge.mp3']);
   for(const button of ['#gallery','.rg-next','.rg-edition']){
    const count=await p.evaluate(()=>players.length);
    await p.click(button);
@@ -88,8 +95,8 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright-core')
   });
   await signal();
   const stats=await p.evaluate(()=>HeirsMusic.stats);
-  assert.ok(stats.arrangements>0);assert.equal(stats.failures,0);assert.equal(stats.fallbacks,0);
+  assert.ok(stats.loads>=4);assert.equal(stats.arrangements,stats.loads);assert.equal(stats.failures,0);
   assert.deepEqual(errors,[]);
-  console.log('PASS one player across title, editions, quick changes, towns and game',stats)
+  console.log('PASS one player across title, quick changes, both town editions and game',stats)
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

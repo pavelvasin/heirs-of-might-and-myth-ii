@@ -18,11 +18,17 @@ The Mac app bundles the same game in WebKit. It targets macOS 13 or later on App
 | ![Live battle](preview/battle.jpg) | ![Spell practice](preview/magic.jpg) |
 | **66 creatures** with illustrated army rolls, combat animation and a frame viewer in the Bestiary | **67 effects** in the Grimoire, including two creature abilities |
 
-The package contains six campaigns with 47 mission files, 184 illustrated scene and audio files and 48 original music tracks, including alternate town themes in Settings. The game runs without a separate installation or a file import.
+The package contains six campaigns with 47 mission files, 184 illustrated scene and audio files and 48 newly recorded music tracks, including alternate town themes in Settings. The game runs without a separate installation or a file import.
+
+## Version 1.3.4
+
+The new [soundtrack](tools/lounge/README.md) includes 30 themes for the menus, map, towns and battles, plus 21 cues for events and endings. Each part was performed from a score using individual instrument samples. Both sets of town themes remain available in Settings and in the gallery.
+
+The browser and Mac editions now ship only the new score. The old recordings, MIDI sequences and music source selector have been removed. Campaign voices and sound effects are unchanged.
 
 ## Version 1.3.3
 
-Only the focused game plays audio. The title, gallery and game release the previous track before starting the next. All 30 Deep House & Lounge arrangements keep the original bass and melody, with softer drums that follow the performance.
+Only the focused game plays audio. The title, gallery and game release the previous track before starting the next.
 
 On the snow map, a rock spanning several passable tiles could appear as a cluster of floating blue ice blocks. Walkable tiles now stay clear.
 
@@ -32,7 +38,7 @@ Each faction has new fortifications. The gate, towers, breached walls, moat and 
 
 A captured mine flies its owner’s flag above the entrance. When the game hides the minimap during another player’s turn, an hourglass marks the wait.
 
-The **Music · Deep House & Lounge** setting starts on. It switches 30 arrangements for menus, exploration, towns and battles. Turn it off to hear the original music. Campaigns use illustrated scenes with the existing voice tracks and timings.
+Campaigns use illustrated scenes with the existing voice tracks and timings.
 
 The Mage Guild, spellbook and practice gallery share new paintings for all 65 spells and two creature abilities. In town, gold and enamel markers show how many troops you can recruit. Hover over a building to see its name.
 
@@ -90,4 +96,4 @@ bash mac/build.sh docs 'Heirs of Might & Myth II.app'
 
 ## Credits and licensing
 
-See the [GPL license for the engine](LICENSE), [upstream credits](engine/README.md) and [upstream artwork terms](engine/LICENSE-ART). The game retains scenarios, sound, music, voice recordings, palette and gameplay data from Heroes of Might and Magic II Gold. The engine license does not grant a license to those assets or trademarks. The proprietary game source, executable and installer are absent. This is an unofficial project.
+See the [GPL license for the engine](LICENSE), [upstream credits](engine/README.md) and [upstream artwork terms](engine/LICENSE-ART). The game retains scenarios, sound effects, musical themes, voice recordings, palette and gameplay data from Heroes of Might and Magic II Gold. The engine license does not grant a license to those assets or trademarks. The proprietary game source, executable and installer are absent. This is an unofficial project.

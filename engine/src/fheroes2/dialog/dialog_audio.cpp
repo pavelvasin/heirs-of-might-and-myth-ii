@@ -78,6 +78,7 @@ namespace
         fheroes2::drawOption( rects[1], soundVolumeOption, _( "Effects" ), value, fheroes2::UiOptionTextWidth::TWO_ELEMENTS_ROW,
                               fheroes2::OptionPicture::Effects, isAudioOn );
 
+#if !defined( __EMSCRIPTEN__ )
         // Music Type.
         const MusicSource musicType = conf.MusicType();
         const fheroes2::Sprite & musicTypeIcon = Assets::getImage( ICN::SPANEL, musicType == MUSIC_EXTERNAL ? 11 : 10 );
@@ -93,7 +94,7 @@ namespace
 
         fheroes2::drawOption( rects[2], musicTypeIcon, _( "Music Type" ), value, fheroes2::UiOptionTextWidth::TWO_ELEMENTS_ROW,
                               fheroes2::OptionPicture::MusicType );
-
+#endif
         // 3D Audio.
         const bool is3DAudioEnabled = conf.is3DAudioEnabled();
         const fheroes2::Sprite & interfaceStateIcon = is3DAudioEnabled ? Assets::getImage( ICN::SPANEL, 11 ) : Assets::getImage( ICN::SPANEL, 10 );
@@ -143,7 +144,12 @@ namespace Dialog
 
         const fheroes2::Rect & musicVolumeRoi = roi[0];
         const fheroes2::Rect & soundVolumeRoi = roi[1];
+#if defined( __EMSCRIPTEN__ )
+        // The browser and the bundled Mac app ship a single score.
+        roi[3].x = optionOffset.x + optionStep.x / 2;
+#else
         const fheroes2::Rect & musicTypeRoi = roi[2];
+#endif
         const fheroes2::Rect & audio3D = roi[3];
 
         drawDialog( roi );
@@ -210,6 +216,7 @@ namespace Dialog
                 }
             }
 
+#if !defined( __EMSCRIPTEN__ )
             if ( le.MouseClickLeft( musicTypeRoi ) ) {
                 int type = conf.MusicType() + 1;
                 // If there's no expansion files we skip this option
@@ -223,7 +230,7 @@ namespace Dialog
 
                 haveSettingsChanged = true;
             }
-
+#endif
             if ( le.MouseClickLeft( audio3D ) ) {
                 conf.set3DAudio( !conf.is3DAudioEnabled() );
 
@@ -241,9 +248,11 @@ namespace Dialog
             else if ( le.isMouseRightButtonPressedInArea( soundVolumeRoi ) ) {
                 fheroes2::showStandardTextMessage( _( "Effects" ), _( "Toggle foreground sounds level." ), 0 );
             }
+#if !defined( __EMSCRIPTEN__ )
             else if ( le.isMouseRightButtonPressedInArea( musicTypeRoi ) ) {
                 fheroes2::showStandardTextMessage( _( "Music Type" ), _( "Change the type of music." ), 0 );
             }
+#endif
             else if ( le.isMouseRightButtonPressedInArea( audio3D ) ) {
                 fheroes2::showStandardTextMessage( _( "3D Audio" ), _( "Toggle the 3D effect of foreground sounds." ), 0 );
             }
